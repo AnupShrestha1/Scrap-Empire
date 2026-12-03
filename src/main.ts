@@ -76,7 +76,7 @@ async function boot(): Promise<void> {
 
   const settings = new SettingsStore(platform.storage);
   const sfx = new Sfx(() => !settings.value.sound || platform.audioMuted());
-  new Music(() => sfx.context, () => !settings.value.music || platform.audioMuted());
+  const music = new Music(() => sfx.context, () => !settings.value.music || platform.audioMuted());
   // The settings window is created once the world exists; the HUD's gear reaches it through this.
   let openSettings = (): void => {};
   const hud = new Hud(uiEl, settings, () => sim.requestDrop(), () => openSettings());
@@ -132,9 +132,11 @@ async function boot(): Promise<void> {
     // The yard runs on behind the menu (the player just doesn't move).
     world.menu = true;
     world.paused = false;
+    music.setSong('menu');
     menu = new Menu(uiEl, menuInfo(state, settings.value), {
       play: async () => {
         menu = null;
+        music.setSong('game');
         if (back) await platform.commercialBreak();
         world.menu = false;
         world.paused = false;

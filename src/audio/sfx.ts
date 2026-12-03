@@ -72,9 +72,10 @@ export class Sfx {
 
   constructor(private readonly muted: () => boolean) {
     const unlock = () => this.unlock();
-    window.addEventListener('pointerdown', unlock);
-    window.addEventListener('keydown', unlock);
-    window.addEventListener('touchend', unlock);
+    // Capture phase: menus and buttons stop their taps from reaching the joystick, but not this.
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+    window.addEventListener('touchend', unlock, true);
   }
 
   /** Plays a sound; `pitch` scales every frequency (1 = as written). */
