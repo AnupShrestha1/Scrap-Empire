@@ -4,15 +4,11 @@ import { currentObjective } from '../sim/systems/objectives';
 import { BUSINESS_LEVELS, businessLevel } from '../data/balance';
 import type { GameState } from '../sim/state';
 
-const ICON_SOUND_ON =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
-const ICON_SOUND_OFF =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const ICON_HINT =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z" fill="currentColor"/><path d="M9.5 19h5M10.5 21.5h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
-const ICON_PAUSE =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>';
+const ICON_GEAR =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M9.97 4.68 10.05 1.99h3.9l.08 2.69 1.71.71 1.96-1.85 2.76 2.76-1.85 1.96.71 1.71 2.69.08v3.9l-2.69.08-.71 1.71 1.85 1.96-2.76 2.76-1.96-1.85-1.71.71-.08 2.69h-3.9l-.08-2.69-1.71-.71-1.96 1.85-2.76-2.76 1.85-1.96-.71-1.71-2.69-.08v-3.9l2.69-.08.71-1.71-1.85-1.96 2.76-2.76 1.96 1.85zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg>';
 
 const ICON_DROP =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 18h16v3H4z" fill="currentColor"/></svg>';
@@ -28,7 +24,6 @@ export class Hud {
   private readonly objectiveText: HTMLSpanElement;
   private readonly objectiveCount: HTMLSpanElement;
   private readonly objectiveReward: HTMLSpanElement;
-  private readonly soundButton: HTMLButtonElement;
   private readonly hintButton: HTMLButtonElement;
   private readonly dropButton: HTMLButtonElement;
   private shown = '';
@@ -37,7 +32,8 @@ export class Hud {
     layer: HTMLElement,
     private readonly settings: SettingsStore,
     onDrop: () => void,
-    onPause: () => void,
+    /** Opens the settings window. */
+    onSettings: () => void,
   ) {
     const bar = el('div', 'hud');
     const chip = el('div', 'hud-chip');
@@ -65,13 +61,12 @@ export class Hud {
     bar.append(chips, this.objective);
 
     const buttons = el('div', 'hud-buttons');
-    this.soundButton = iconButton(() => this.toggle('sound'));
     this.hintButton = iconButton(() => this.toggle('hints'));
     this.hintButton.innerHTML = ICON_HINT;
-    const pauseButton = iconButton(onPause);
-    pauseButton.innerHTML = ICON_PAUSE;
-    pauseButton.setAttribute('aria-label', t('hud.pause'));
-    buttons.append(pauseButton, this.soundButton, this.hintButton);
+    const settingsButton = iconButton(onSettings);
+    settingsButton.innerHTML = ICON_GEAR;
+    settingsButton.setAttribute('aria-label', t('pause.title'));
+    buttons.append(this.hintButton, settingsButton);
 
     // Drop everything carried, from the left edge where a thumb can reach it (Q on a keyboard).
     this.dropButton = el('button', 'hud-drop');
@@ -104,20 +99,17 @@ export class Hud {
     this.objectiveReward.textContent = `+$${objective.reward}`;
   }
 
-  private toggle(setting: 'sound' | 'hints'): void {
+  private toggle(setting: 'hints'): void {
     this.settings.set({ [setting]: !this.settings.value[setting] });
     this.refreshButtons();
   }
 
-  private refreshButtons(): void {
-    const { sound, hints } = this.settings.value;
-    this.soundButton.innerHTML = sound ? ICON_SOUND_ON : ICON_SOUND_OFF;
-    this.soundButton.setAttribute('aria-label', t(sound ? 'hud.soundOff' : 'hud.soundOn'));
-    this.soundButton.setAttribute('aria-pressed', String(sound));
+  /** Redraws the toggles (after the main menu's settings change them too). */
+  refreshButtons(): void {
+    const { hints } = this.settings.value;
     this.hintButton.setAttribute('aria-label', t(hints ? 'hud.hintsOff' : 'hud.hintsOn'));
     this.hintButton.setAttribute('aria-pressed', String(hints));
     this.hintButton.classList.toggle('off', !hints);
-    this.soundButton.classList.toggle('off', !sound);
   }
 }
 

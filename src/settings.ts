@@ -3,12 +3,14 @@ import type { KeyValueStore } from './platform';
 
 /** Player preferences. Kept apart from the game save, so resetting a game keeps them. */
 export interface Settings {
+  /** Sound effects. */
   sound: boolean;
+  music: boolean;
   hints: boolean;
 }
 
 const KEY = `${SAVE.keyPrefix}settings`;
-const DEFAULTS: Settings = { sound: true, hints: true };
+const DEFAULTS: Settings = { sound: true, music: true, hints: true };
 
 export class SettingsStore {
   private current: Settings;
@@ -35,9 +37,10 @@ export class SettingsStore {
       const raw = this.storage.getItem(KEY);
       const parsed: unknown = raw ? JSON.parse(raw) : {};
       if (typeof parsed !== 'object' || parsed === null) return {};
-      const { sound, hints } = parsed as Record<string, unknown>;
+      const { sound, music, hints } = parsed as Record<string, unknown>;
       return {
         ...(typeof sound === 'boolean' ? { sound } : {}),
+        ...(typeof music === 'boolean' ? { music } : {}),
         ...(typeof hints === 'boolean' ? { hints } : {}),
       };
     } catch {

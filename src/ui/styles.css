@@ -1237,46 +1237,6 @@ body {
   50% { transform: rotate(var(--angle, 0rad)) translateX(6px); }
 }
 
-/* Pause screen: dims the game, one big Resume button. */
-.pause-screen {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: rgba(29, 34, 56, 0.55);
-  pointer-events: auto;
-}
-
-.pause-screen[hidden] {
-  display: none;
-}
-
-.pause-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  padding: 22px 34px 26px;
-  background: var(--paper);
-  border: 3px solid var(--ink);
-  border-radius: 26px;
-  box-shadow: 0 3px 0 var(--ink);
-}
-
-.pause-panel h2 {
-  margin: 0;
-  font-family: var(--display);
-  font-weight: 400;
-  font-size: 38px;
-  color: var(--ink);
-}
-
-.pause-resume {
-  min-width: 200px;
-  padding: 12px 28px;
-  font-size: 26px;
-}
-
 /* Welcome back, with an optional rewarded video. The plain button is never the smaller one. */
 .offline-card {
   width: min(420px, calc(100% - 24px));
@@ -1328,4 +1288,814 @@ body {
 /* While loading, only the loading bar shows: no empty HUD boxes or buttons over it. */
 #ui.loading > :not(#loader) {
   visibility: hidden;
+}
+
+/* ---------------------------------------------------------------- main menu (src/ui/menu.ts) */
+
+/* Returning players: a title screen over the live yard. The logo top left, the nameplate and PLAY bottom
+   left, the settings gear top right; on a tall phone the logo sits on top and the buttons at the bottom.
+   Laid out like Cannon Catch Brainrot's menu. While it's up, the HUD and world labels are hidden. */
+body.menu-open #ui > :not(#menu) {
+  visibility: hidden;
+}
+
+#menu {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  color: var(--ink);
+  font-family: var(--font);
+  transition: opacity 0.35s ease;
+}
+
+#menu > * {
+  pointer-events: auto;
+}
+
+#menu.done {
+  opacity: 0;
+}
+
+#menu.done > * {
+  pointer-events: none;
+}
+
+.mhead {
+  position: absolute;
+  top: max(40px, env(safe-area-inset-top));
+  left: max(30px, env(safe-area-inset-left));
+}
+
+.mdock {
+  position: absolute;
+  left: max(30px, env(safe-area-inset-left));
+  bottom: max(22px, env(safe-area-inset-bottom));
+  width: min(420px, 40vw);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mcorner {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+}
+
+/* ---- the logo: an ink outline and extruded edge underneath, a glossy gradient face on top */
+
+.mlogo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
+  font: 400 16px / 0.86 var(--display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  transform-origin: 0 50%;
+  animation: mlogo-in 0.75s cubic-bezier(0.2, 1.5, 0.35, 1) both;
+}
+
+.mlogo span {
+  position: relative;
+  display: block;
+  color: transparent;
+  white-space: nowrap;
+}
+
+.mlogo span::before,
+.mlogo span::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+}
+
+.mlogo span::before {
+  color: var(--ink);
+  -webkit-text-stroke: 0.16em var(--ink);
+  text-shadow:
+    0 0.04em 0 var(--ink),
+    0 0.08em 0 var(--ink),
+    0 0.18em 0.16em rgba(29, 34, 56, 0.35);
+}
+
+.mlogo span::after {
+  background: var(--face);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.mlogo-top {
+  --face: linear-gradient(180deg, #ffffff 0%, #fff7d6 44%, #ffd45a 46%, #ffb000 100%);
+  margin-left: 0.06em;
+  font-size: clamp(44px, 6.2vw, 96px);
+}
+
+.mlogo-main {
+  --face: linear-gradient(180deg, #ffe6cc 0%, #ffb36b 42%, #ff8a3d 44%, #d95a10 100%);
+  margin-top: 0.04em;
+  font-size: clamp(58px, 8.4vw, 132px);
+}
+
+@keyframes mlogo-in {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(0.6);
+  }
+}
+
+/* ---- the nameplate */
+
+.mplate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 9px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.mplate-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-content: center;
+  width: 62px;
+  height: 62px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff1a8 0%, #ffc21a 55%, #e09000 100%);
+  box-shadow: inset 0 -3px 0 rgba(29, 34, 56, 0.2);
+  line-height: 1;
+  text-align: center;
+}
+
+.mplate-badge small {
+  font: 800 10px / 1 var(--font);
+  text-transform: uppercase;
+}
+
+.mplate-badge b {
+  font: 400 28px / 1 var(--display);
+}
+
+.mplate-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mplate-name {
+  overflow: hidden;
+  font: 400 22px / 1.05 var(--display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mplate-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.mstat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 800 13px / 1 var(--font);
+}
+
+.mstat svg {
+  width: 18px;
+  height: 18px;
+}
+
+.mstat svg * {
+  fill: #ffc21a;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.mstat svg .line {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.mplate-bar {
+  position: relative;
+  height: 18px;
+  margin-top: 2px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.mplate-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(180deg, #ffe27a, #ffb000);
+  border-right: 2px solid var(--ink);
+}
+
+.mplate-bar span {
+  position: relative;
+  display: block;
+  font: 800 11px / 14px var(--font);
+  text-align: center;
+}
+
+/* ---- PLAY, the one hero button */
+
+.mplay {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 10px 24px 10px 10px;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 26px;
+  background: linear-gradient(180deg, #a8f7b4 0%, #3ccf5a 45%, #1f9e3c 100%);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 3px 0 rgba(255, 255, 255, 0.5);
+  color: #fff;
+  font-family: var(--display);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.08s;
+}
+
+/* A light sweeps across it now and then: the screen's one ambient motion, pointing at the thing to press. */
+.mplay::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0));
+  transform: translateX(-160%) skewX(-18deg);
+  animation: mplay-sheen 3.6s ease-in-out 1.4s infinite;
+  pointer-events: none;
+}
+
+@keyframes mplay-sheen {
+  0% {
+    transform: translateX(-160%) skewX(-18deg);
+  }
+  35%,
+  100% {
+    transform: translateX(380%) skewX(-18deg);
+  }
+}
+
+.mplay:hover {
+  transform: translateY(-2px);
+}
+
+.mplay:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--ink),
+    inset 0 3px 0 rgba(255, 255, 255, 0.5);
+}
+
+.mplay:focus-visible,
+.mround:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.mplay-ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 -4px 0 #dfe6f2;
+}
+
+.mplay-ic svg {
+  width: 34px;
+  height: 34px;
+  margin-left: 4px;
+}
+
+.mplay-ic path {
+  fill: #3ccf5a;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.mplay-tx {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.mplay-lb {
+  font-size: 52px;
+  letter-spacing: 0.02em;
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+.mplay-key {
+  margin-top: 4px;
+  font-size: 17px;
+  letter-spacing: 0.03em;
+  -webkit-text-stroke: 1px var(--ink);
+  paint-order: stroke fill;
+}
+
+@media (pointer: coarse) {
+  .mplay-key {
+    display: none;
+  }
+}
+
+/* ---- the settings gear and its panel */
+
+.mround {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--safety);
+  box-shadow: 0 3px 0 var(--ink);
+  cursor: pointer;
+}
+
+.mround svg {
+  width: 28px;
+  height: 28px;
+  transition: transform 0.3s ease;
+}
+
+.mround svg * {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.mgear.on svg {
+  transform: rotate(60deg);
+}
+
+.msettings {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(300px, calc(100vw - 32px));
+  padding: 12px 14px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 var(--ink);
+  transform-origin: calc(100% - 24px) 0;
+  animation: msettings-in 0.22s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.msettings[hidden] {
+  display: none;
+}
+
+@keyframes msettings-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+.msettings-title {
+  margin: 0;
+  font: 400 26px / 1 var(--display);
+}
+
+.msettings-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mswitch {
+  display: flex;
+  align-items: center;
+  padding: 7px 10px 7px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 0 var(--ink);
+  color: var(--ink);
+  font: 400 19px / 1 var(--display);
+  cursor: pointer;
+}
+
+.mswitch-ic svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin-right: 10px;
+}
+
+.mswitch-ic svg * {
+  fill: var(--safety);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.mswitch-ic svg .line {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.mswitch-lb {
+  flex-grow: 1;
+  text-align: left;
+}
+
+.mswitch-knob {
+  position: relative;
+  width: 48px;
+  height: 26px;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: #3ccf5a;
+  transition: background 0.15s;
+}
+
+.mswitch-knob::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(100% - 20px);
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.15s ease;
+}
+
+.mswitch.off .mswitch-knob {
+  background: var(--track);
+}
+
+.mswitch.off .mswitch-knob::after {
+  left: 2px;
+}
+
+/* A tall phone: the logo centred on top, the dock full width at the bottom, the yard in between. */
+@media (max-aspect-ratio: 3/4) {
+  .mhead {
+    left: 0;
+    right: 0;
+    top: max(70px, env(safe-area-inset-top));
+    display: flex;
+    justify-content: center;
+  }
+
+  .mlogo {
+    align-items: center;
+    transform-origin: 50% 50%;
+  }
+
+  .mlogo-top {
+    font-size: 15vw;
+  }
+
+  .mlogo-main {
+    font-size: 19vw;
+  }
+
+  .mdock {
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+}
+
+/* ---------------------------------------------------------------- settings window (src/ui/pause.ts) */
+
+/* Laid out like Cannon Catch Brainrot's: over the dimmed game, a title, CONTINUE and MAIN MENU as two big
+   buttons one under the other, How to play (unfolds the controls), Sound and Music as two halves, and a
+   small "i" in the corner for the About note. */
+#pause {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: rgba(29, 34, 56, 0.55);
+  pointer-events: auto;
+  font-family: var(--font);
+  color: var(--ink);
+  animation: pause-in 0.2s ease-out;
+}
+
+#pause[hidden] {
+  display: none;
+}
+
+@keyframes pause-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.pause-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(420px, 100%);
+  margin: auto;
+}
+
+.pause-title {
+  margin: 0 0 4px;
+  color: #fff;
+  font: 400 52px / 1 var(--display);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  -webkit-text-stroke: 2.5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 var(--ink);
+}
+
+.pause-big {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 84px;
+  padding: 10px 24px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #a0f5ad 0%, #3ccf5a 45%, #1fa33f 100%);
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 3px 0 rgba(255, 255, 255, 0.55);
+  color: #fff;
+  font: 400 40px / 1 var(--display);
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.08s;
+}
+
+.pause-big:hover {
+  transform: translateY(-2px);
+}
+
+.pause-big:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--ink),
+    inset 0 3px 0 rgba(255, 255, 255, 0.55);
+}
+
+.pause-big:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
+/* MAIN MENU: orange, like its house icon, so it doesn't read as a second CONTINUE. */
+.pause-menu {
+  background: linear-gradient(180deg, #ffd28a 0%, #ff9f1c 45%, #e07b00 100%);
+}
+
+.pause-big-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pause-big-row svg {
+  width: 0.85em;
+  height: 0.85em;
+  overflow: visible;
+}
+
+.pause-big-row svg path {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.pause-big .key {
+  display: block;
+  margin-top: 4px;
+  font: 800 13px / 1 var(--font);
+  -webkit-text-stroke: 0;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+@media (pointer: coarse) {
+  .pause-big .key {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .pause-big {
+    padding-inline: 12px;
+    font-size: 32px;
+    white-space: nowrap;
+  }
+}
+
+/* How to play: a white button that unfolds the controls in a paper card under it. */
+.pause-howto-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 16px;
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--ink);
+  color: var(--ink);
+  font: 400 21px / 1 var(--display);
+  cursor: pointer;
+}
+
+/* A chevron: down when closed, up when open. */
+.pause-howto-btn::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  margin-top: -5px;
+  border: solid var(--ink);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.pause-howto-btn[aria-expanded='true']::after {
+  margin-top: 5px;
+  transform: rotate(-135deg);
+}
+
+.pause-howto {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: -4px;
+  padding: 12px 16px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.pause-howto[hidden] {
+  display: none;
+}
+
+.pause-howto-goal {
+  margin: 0 0 10px;
+  font: 700 14px / 1.35 var(--font);
+}
+
+.pause-controls {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+  font: 600 13px / 1.3 var(--font);
+}
+
+.pause-controls dt {
+  font-weight: 800;
+}
+
+.pause-controls dd {
+  margin: 0;
+  opacity: 0.8;
+}
+
+/* Sound and Music: two equal halves, as wide together as the buttons above. */
+.pause-toggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.pause-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: var(--safety);
+  box-shadow: 0 3px 0 var(--ink);
+  color: var(--ink);
+  font: 400 18px / 1 var(--display);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pause-toggle.off {
+  background: var(--track);
+  color: var(--muted);
+}
+
+.pause-toggle svg {
+  width: 22px;
+  height: 22px;
+}
+
+.pause-toggle svg * {
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+/* About: a small round italic "i" in the bottom-right corner; it opens a bubble above itself. */
+.pause-info {
+  position: absolute;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.pause-info-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--ink);
+  color: var(--ink);
+  font: italic 700 24px / 1 Georgia, 'Times New Roman', serif;
+  cursor: pointer;
+}
+
+.pause-info-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(260px, calc(100vw - 40px));
+  box-sizing: border-box;
+  padding: 10px 14px 11px;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 var(--ink);
+  font: 600 13px / 1.4 var(--font);
+}
+
+.pause-info-bubble[hidden] {
+  display: none;
+}
+
+.pause-info-bubble b {
+  font: 400 18px / 1.1 var(--display);
+}
+
+.pause-credits {
+  opacity: 0.7;
+  font-size: 11px;
+  line-height: 1.35;
 }
