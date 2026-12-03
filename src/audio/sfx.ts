@@ -100,6 +100,11 @@ export class Sfx {
     }
   }
 
+  /** The audio context, once the first tap or key press has started it (the music plays through it too). */
+  get context(): AudioContext | null {
+    return this.ctx;
+  }
+
   private unlock(): void {
     try {
       this.ctx ??= new AudioContext();
