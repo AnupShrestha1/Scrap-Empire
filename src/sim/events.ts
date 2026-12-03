@@ -26,6 +26,8 @@ export type SimEvent =
   | { type: 'needCash'; amount: number }
   | { type: 'built'; station: string }
   | { type: 'pickedUp'; kind: number; units: number; x: number; y: number }
+  /** Scrap is within the magnet's reach but the player's hands are too full for it (every tick it lasts). */
+  | { type: 'carryFull' }
   | { type: 'dropped'; count: number }
   | { type: 'orderArrived'; bay: string; item: ItemId; want: number }
   | { type: 'orderFilled'; bay: string; item: ItemId; value: number }

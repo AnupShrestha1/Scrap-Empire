@@ -57,6 +57,7 @@ export const en = {
   'staff.title': 'Hire employee · {hired}/{max}',
   'staff.free': 'FREE',
   'staff.full': 'Team full',
+  'carry.full': 'Hands full!',
   'toast.hired': 'Employee hired! ({count} on staff)',
   'toast.found': 'Found {item}!',
   'toast.metalUnlocked': '{item} unlocked! The shredder can find it now.',

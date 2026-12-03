@@ -459,27 +459,103 @@ export class StaffView implements View {
   }
 }
 
-/** A bobbing arrow over the zone the current objective is about, when hints are on. */
+/** Gap kept between the edge pointer and the screen edges; more at the top, under the HUD. */
+const EDGE_MARGIN = { side: 34, top: 120, bottom: 40 };
+
+/**
+ * Points the player at what the current objective is about, when hints are on: a bobbing arrow over
+ * it in the world and, while it's off screen, an arrow on the screen edge pointing the way. For
+ * "pick up scrap" it points at the nearest piece rather than the middle of the dump site.
+ */
 export class HintArrow {
   readonly root: THREE.Mesh;
+  private readonly edge: HTMLDivElement;
+  private readonly target = new THREE.Vector3();
+  private readonly v = new THREE.Vector3();
 
   constructor(
     private readonly stations: readonly StationDef[],
     private readonly enabled: () => boolean,
+    uiLayer: HTMLElement,
+    /** The canvas size in CSS pixels. */
+    private readonly size: () => { width: number; height: number },
   ) {
     const geo = new THREE.ConeGeometry(0.28, 0.6, 4).rotateX(Math.PI);
     this.root = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffd76a }));
     this.root.renderOrder = 5;
+    this.edge = document.createElement('div');
+    this.edge.className = 'hint-edge';
+    this.edge.innerHTML =
+      '<div class="hint-edge-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12M11 5l8 7-8 7" stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+    this.edge.hidden = true;
+    // Above the world labels, under the HUD.
+    uiLayer.querySelector('.labels3d')?.after(this.edge) ?? uiLayer.prepend(this.edge);
   }
 
-  update(sim: Simulation, _dt: number, timeMs: number): void {
-    const hint = this.enabled() ? currentObjective(sim.state)?.hint : undefined;
-    const station = hint && this.stations.find((s) => s.id === hint.station);
-    const zones = station?.zones as Readonly<Record<string, Rect>> | undefined;
-    const rect = hint && zones?.[hint.zone];
-    this.root.visible = rect !== undefined;
-    if (!rect) return;
-    this.root.position.copy(centre(rect, 1.3 + Math.abs(Math.sin(timeMs / 260)) * 0.35));
+  update(sim: Simulation, _dt: number, timeMs: number, camera: THREE.Camera): void {
+    const point = this.enabled() ? this.point(sim) : null;
+    this.root.visible = point !== null;
+    if (!point) {
+      this.edge.hidden = true;
+      return;
+    }
+    this.root.position.copy(point).setY(point.y + Math.abs(Math.sin(timeMs / 260)) * 0.35);
     this.root.rotation.y = timeMs / 600;
+    this.placeEdge(point, camera);
+  }
+
+  /** Where the arrow goes: the hinted zone, or for the dump site the nearest piece of scrap. */
+  private point(sim: Simulation): THREE.Vector3 | null {
+    const hint = currentObjective(sim.state)?.hint;
+    const station = hint && this.stations.find((s) => s.id === hint.station);
+    if (!hint || !station) return null;
+    if (station.kind === 'dump') {
+      const { player, field } = sim.state;
+      let best: { x: number; y: number } | undefined;
+      let bestD = Infinity;
+      for (const p of field.pieces) {
+        if (p.locked) continue;
+        const d = (p.x - player.x) ** 2 + (p.y - player.y) ** 2;
+        if (d < bestD) {
+          bestD = d;
+          best = p;
+        }
+      }
+      if (best) return this.target.set(best.x, 1.1, best.y);
+    }
+    const rect = (station.zones as Readonly<Record<string, Rect>>)[hint.zone];
+    return rect ? this.target.copy(centre(rect, 1.3)) : null;
+  }
+
+  /** Shows the edge arrow, pointing the way, while the target is off screen; hides it otherwise. */
+  private placeEdge(point: THREE.Vector3, camera: THREE.Camera): void {
+    const { width, height } = this.size();
+    this.v.copy(point).project(camera);
+    const behind = this.v.z > 1;
+    let x = (this.v.x * 0.5 + 0.5) * width;
+    let y = (-this.v.y * 0.5 + 0.5) * height;
+    const left = EDGE_MARGIN.side;
+    const right = width - EDGE_MARGIN.side;
+    const top = EDGE_MARGIN.top;
+    const bottom = height - EDGE_MARGIN.bottom;
+    if (!behind && x >= left && x <= right && y >= top && y <= bottom) {
+      this.edge.hidden = true;
+      return;
+    }
+    // From the middle of the screen towards the target, stopped at the margin box.
+    const cx = width / 2;
+    const cy = (top + bottom) / 2;
+    let dx = x - cx;
+    let dy = y - cy;
+    if (behind) {
+      dx = -dx;
+      dy = -dy;
+    }
+    const scale = Math.min(Math.abs((dx > 0 ? right - cx : left - cx) / (dx || 1e-6)), Math.abs((dy > 0 ? bottom - cy : top - cy) / (dy || 1e-6)));
+    x = cx + dx * scale;
+    y = cy + dy * scale;
+    this.edge.hidden = false;
+    this.edge.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    this.edge.style.setProperty('--angle', `${Math.atan2(dy, dx).toFixed(3)}rad`);
   }
 }

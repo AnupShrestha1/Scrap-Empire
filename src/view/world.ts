@@ -30,6 +30,10 @@ const PAN_RATE = 3;
 
 /** Pick-ups closer together than this keep a combo going. */
 const COMBO_WINDOW_MS = 700;
+/** A run of at least this many pick-ups ends with a chime. */
+const COMBO_CHIME = 5;
+/** Least time between two "Full!" bubbles. */
+const FULL_GAP_MS = 1500;
 
 /** Draws the yard in 3D from simulation state, and feeds input into the simulation each frame. */
 export class World {
@@ -68,7 +72,10 @@ export class World {
   private readonly focus = new THREE.Vector3();
   private lastFrameAt = performance.now();
   private combo = 0;
+  /** Pick-ups in the current run (the combo counter shown over the player). */
+  private chain = 0;
   private lastPickupAt = -Infinity;
+  private lastFullAt = -Infinity;
   private width = 1;
   private height = 1;
 
@@ -101,7 +108,7 @@ export class World {
     this.stations = createStationViews(this.scene, models, this.labels, sim.stations, this.smoke, this.reveal);
     this.reveal.update(sim.state, 0);
     this.banner = new Banner(uiLayer);
-    const hint = new HintArrow(sim.stations, () => ctx.settings.value.hints);
+    const hint = new HintArrow(sim.stations, () => ctx.settings.value.hints, uiLayer, () => ({ width: this.width, height: this.height }));
     this.views.push(field, this.staff, ...this.stations.views, hint);
     this.scene.add(this.player.root, this.charge.root, hint.root, this.dust.root, this.smoke.root, this.flyers.root, this.sparkle.root);
     this.recipeCard = new RecipeCard(uiLayer, sim, () => ctx.sfx.play('upgrade'));
@@ -162,6 +169,10 @@ export class World {
     this.sales.clear();
     for (const event of sim.drainEvents(this.simEvents)) this.react(event, time);
     for (const [station, value] of this.sales) this.showSale(station, value);
+    if (this.chain > 0 && time - this.lastPickupAt > COMBO_WINDOW_MS) {
+      if (this.chain >= COMBO_CHIME) this.ctx.sfx.play('combo');
+      this.chain = 0;
+    }
     hud.update(sim.state);
 
     const { state, prevPlayer, alpha } = sim;
@@ -292,7 +303,8 @@ export class World {
     const start = this.placePoint(from, false);
     const end = this.placePoint(to, true);
     const target = this.worker(to);
-    if (target) target.squash();
+    // Scrap from the dump site bounces the stack when it lands (FieldView), not as it leaves the ground.
+    if (target && from !== 'dump') target.squash();
     if (!start || !end) return;
     const at = start instanceof THREE.Vector3 ? start : start.stackTop(new THREE.Vector3());
     this.flyers.launch(item, at, end);
@@ -314,7 +326,7 @@ export class World {
 
   /** Turns simulation events into feedback: sounds, toasts and floating cash. */
   private react(event: SimEvent, timeMs: number): void {
-    const { sfx, toasts, sim } = this.ctx;
+    const { sfx, toasts, sim, settings } = this.ctx;
     switch (event.type) {
       case 'itemMoved':
         // Pick-ups from the dump site have their own pop (see 'pickedUp').
@@ -324,12 +336,31 @@ export class World {
         break;
       case 'pickedUp': {
         // Quick pick-ups in a row climb in pitch, so sweeping a cluster sings.
-        this.combo = timeMs - this.lastPickupAt < COMBO_WINDOW_MS ? Math.min(this.combo + 1, 12) : 0;
+        const chained = timeMs - this.lastPickupAt < COMBO_WINDOW_MS;
+        this.combo = chained ? Math.min(this.combo + 1, 12) : 0;
+        this.chain = chained ? this.chain + 1 : 1;
         this.lastPickupAt = timeMs;
         sfx.play('pop', 1 + this.combo * 0.06);
+        if (settings.value.sound && canBuzz()) navigator.vibrate(event.units > 1 ? 18 : 8);
+        // A puff of dust and a glint where it lay.
+        const at = new THREE.Vector3(event.x, 0.1, event.y);
+        this.dust.burst(at, event.units > 1 ? 6 : 3, event.units > 1 ? 0.35 : 0.22);
+        this.sparkle.burst(at.setY(0.3), 2, 0.12);
         if (event.units > 1) this.labels.floating(`+${event.units}`, new THREE.Vector3(event.x, 1.2, event.y), 'white');
+        if (this.chain >= 2) {
+          const player = this.ctx.sim.state.player;
+          this.labels.floating(`×${this.chain}`, new THREE.Vector3(player.x, 2.6, player.y), `combo combo-${Math.min(this.chain, 10)}`);
+        }
         break;
       }
+      case 'carryFull':
+        if (timeMs - this.lastFullAt > FULL_GAP_MS) {
+          this.lastFullAt = timeMs;
+          const player = this.ctx.sim.state.player;
+          this.labels.floating(t('carry.full'), new THREE.Vector3(player.x, 2.6, player.y), 'full');
+          sfx.play('full');
+        }
+        break;
       case 'dropped':
         sfx.play('drop');
         break;
@@ -452,4 +483,16 @@ export class World {
     this.labels.floating(`+$${value}`, centre(at, 1.4));
     this.labels.coinBurst(centre(at, 0.5), this.camera, this.width, this.height, value);
   }
+}
+
+/**
+ * Whether a pick-up may buzz the phone: a touch screen that supports it, once the player has tapped (browsers
+ * refuse, noisily, before that).
+ */
+function canBuzz(): boolean {
+  return (
+    typeof navigator.vibrate === 'function' &&
+    matchMedia('(pointer: coarse)').matches &&
+    (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive === true
+  );
 }

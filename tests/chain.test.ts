@@ -1,3 +1,4 @@
+import { carryCapacity } from '../src/sim/effective';
 import { describe, expect, it } from 'vitest';
 import { CARRY, FIELD, PRICES, SHREDDER, SUPPLIER } from '../src/data/balance';
 import { BIG_KINDS, PIECE_KINDS, SMALL_KINDS } from '../src/data/scrap';
@@ -100,6 +101,18 @@ describe('the dump site', () => {
     expect(state.player.stack).toEqual(['scrap']);
     expect(state.field.pieces).toHaveLength(1);
     expect(state.field.pieces[0]!.x).toBeCloseTo(1.5 + FIELD.magnetRadius * 1.5);
+  });
+
+  it('says when the hands are too full for scrap in reach, and pulls nothing', () => {
+    const state = emptyGame();
+    placePiece(state, 1.5 + FIELD.magnetRadius * 0.5, 1.5);
+    state.player.x = 1.5;
+    state.player.y = 1.5;
+    while (state.player.stack.length < carryCapacity(state)) state.player.stack.push('scrap');
+    const events: SimEvent[] = [];
+    stepField(state, DUMP, DT, events);
+    expect(events).toContainEqual({ type: 'carryFull' });
+    expect(state.field.pieces[0]!.x).toBeCloseTo(1.5 + FIELD.magnetRadius * 0.5);
   });
 
   it('counts a big piece as 3 scrap that needs 3 free slots', () => {

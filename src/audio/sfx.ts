@@ -1,6 +1,6 @@
 // Tiny sound effects synthesised with WebAudio: no audio files to download.
 
-export type SoundId = 'pickup' | 'drop' | 'cash' | 'upgrade' | 'warn' | 'horn' | 'objective' | 'chunk' | 'pop';
+export type SoundId = 'pickup' | 'drop' | 'cash' | 'upgrade' | 'warn' | 'horn' | 'objective' | 'chunk' | 'pop' | 'combo' | 'full';
 
 interface Note {
   /** Start and end frequency in Hz (a slide when they differ). */
@@ -39,9 +39,23 @@ const SOUNDS: Readonly<Record<SoundId, readonly Note[]>> = {
     { from: 1175, to: 1175, at: 0.1, duration: 0.22, wave: 'triangle', volume: 0.12 },
   ],
   chunk: [{ from: 140, to: 70, at: 0, duration: 0.07, wave: 'triangle', volume: 0.07 }],
+  // A rubbery pop, a low thump for weight, and a bright metallic clink on top.
   pop: [
-    { from: 660, to: 990, at: 0, duration: 0.05, wave: 'square', volume: 0.05 },
-    { from: 1320, to: 1320, at: 0.03, duration: 0.04, wave: 'triangle', volume: 0.05 },
+    { from: 520, to: 1040, at: 0, duration: 0.06, wave: 'square', volume: 0.05 },
+    { from: 180, to: 90, at: 0, duration: 0.07, wave: 'sine', volume: 0.12 },
+    { from: 2640, to: 2500, at: 0.035, duration: 0.05, wave: 'triangle', volume: 0.04 },
+  ],
+  // A rising sparkle, for the end of a long run of pick-ups.
+  combo: [
+    { from: 1047, to: 1047, at: 0, duration: 0.06, wave: 'triangle', volume: 0.08 },
+    { from: 1319, to: 1319, at: 0.06, duration: 0.06, wave: 'triangle', volume: 0.08 },
+    { from: 1568, to: 1568, at: 0.12, duration: 0.06, wave: 'triangle', volume: 0.08 },
+    { from: 2093, to: 2093, at: 0.18, duration: 0.16, wave: 'triangle', volume: 0.08 },
+  ],
+  // A dull, flat thunk: hands full.
+  full: [
+    { from: 150, to: 110, at: 0, duration: 0.09, wave: 'square', volume: 0.05 },
+    { from: 150, to: 110, at: 0.11, duration: 0.09, wave: 'square', volume: 0.05 },
   ],
 };
 
