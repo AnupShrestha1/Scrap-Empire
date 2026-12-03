@@ -18,6 +18,8 @@ export class Hud {
   private readonly cash: HTMLSpanElement;
   private readonly level: HTMLSpanElement;
   private readonly levelFill: HTMLSpanElement;
+  /** What the staff earn per second, under the cash (empty without staff). */
+  private readonly income: HTMLSpanElement;
   /** What the next business level opens, under the level bar. */
   private readonly next: HTMLSpanElement;
   private readonly objective: HTMLDivElement;
@@ -50,15 +52,17 @@ export class Hud {
     track.append(this.levelFill);
     this.next = el('span', 'hud-next');
     levelChip.append(this.level, track, this.next);
-    const chips = el('div', 'hud-chips');
-    chips.append(chip, levelChip);
+    this.income = el('span', 'hud-income');
+    // Top left, like Cannon Catch Brainrot's wallet: the cash, the staff's income under it, then the level.
+    const wallet = el('div', 'hud-wallet');
+    wallet.append(chip, this.income, levelChip);
 
     this.objective = el('div', 'hud-objective');
     this.objectiveText = el('span', 'hud-objective-text');
     this.objectiveCount = el('span', 'hud-objective-count');
     this.objectiveReward = el('span', 'hud-objective-reward');
     this.objective.append(this.objectiveText, this.objectiveCount, this.objectiveReward);
-    bar.append(chips, this.objective);
+    bar.append(this.objective);
 
     const buttons = el('div', 'hud-buttons');
     this.hintButton = iconButton(() => this.toggle('hints'));
@@ -75,17 +79,19 @@ export class Hud {
     this.dropButton.setAttribute('aria-label', t('hud.dropLabel'));
     this.dropButton.addEventListener('click', onDrop);
     this.dropButton.addEventListener('pointerdown', (e) => e.stopPropagation());
-    layer.append(bar, buttons, this.dropButton);
+    layer.append(wallet, bar, buttons, this.dropButton);
     this.refreshButtons();
   }
 
   update(state: GameState): void {
     this.dropButton.disabled = state.player.stack.length === 0;
     const objective = currentObjective(state);
-    const key = `${state.money}|${state.earned}|${state.objectives.index}|${state.objectives.progress}`;
+    const rate = state.employees.length > 0 && state.autoRate >= 0.1 ? state.autoRate.toFixed(1) : '';
+    const key = `${state.money}|${state.earned}|${state.objectives.index}|${state.objectives.progress}|${rate}`;
     if (key === this.shown) return;
     this.shown = key;
     this.cash.textContent = state.money.toLocaleString('en-US');
+    this.income.textContent = rate ? t('hud.income', { rate }) : '';
     const level = businessLevel(state.earned);
     this.level.textContent = t('hud.level', { level });
     const from = BUSINESS_LEVELS[level - 1] ?? 0;

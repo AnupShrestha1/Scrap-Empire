@@ -2060,3 +2060,44 @@ body.menu-open #ui > :not(#menu) {
   font-size: 11px;
   line-height: 1.35;
 }
+
+/* ---------------------------------------------------------------- the wallet (top left) */
+
+/* Cash, the staff's income and the business level stack in the top-left corner, like Cannon Catch
+   Brainrot's wallet; the objective has the top centre to itself. */
+.hud-wallet {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.hud-wallet .hud-chip {
+  min-width: 120px;
+}
+
+.hud-income {
+  margin: -2px 0 0 14px;
+  font: 800 13px / 1 var(--font);
+  color: #fff;
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+}
+
+.hud-income:empty {
+  display: none;
+}
+
+.hud-wallet .hud-level {
+  max-width: 200px;
+}
+
+/* Narrow screens: the objective drops under the wallet, still clear of the round buttons on the right. */
+@media (max-width: 560px) {
+  .hud {
+    top: 132px;
+  }
+}
