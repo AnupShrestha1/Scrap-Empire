@@ -1,6 +1,6 @@
-// Background music, synthesised with WebAudio like the sound effects: no audio files to download. Two songs:
-// a mellow title theme for the main menu, and a light, bouncy loop for play. Switching fades one out and the
-// other in (setSong).
+// Background music, synthesised with WebAudio like the sound effects: no audio files to download. A mellow
+// title theme for the main menu, and four loops for play: one is picked at random, and each time it comes
+// round to its start a different one takes over. Switching fades one out and the other in (setSong).
 
 /** Loudness of the whole mix: well under the sound effects. */
 const VOLUME = 0.32;
@@ -9,7 +9,12 @@ const LOOKAHEAD_S = 0.35;
 const TICK_MS = 100;
 const FADE_S = 0.6;
 
+/** What's playing: the menu's theme, or the game's songs at random. */
 export type SongId = 'menu' | 'game';
+type TrackId = 'menu' | 'yard' | 'workshop' | 'nightShift' | 'conveyor';
+
+/** The game's songs, played in random order. */
+const GAME_TRACKS: readonly TrackId[] = ['yard', 'workshop', 'nightShift', 'conveyor'];
 
 interface Song {
   bpm: number;
@@ -65,9 +70,69 @@ const MENU_B = [
   [71, 0, 0, 0, 72, 0, 0, 0],
 ];
 
-const SONGS: Readonly<Record<SongId, Song>> = {
-  // 16 bars: tune, answer, a breather with no tune, answer again.
-  game: {
+/** "Workshop": G major, brisk, a bright square-wave tune over G · Em · C · D. */
+const G_EM_C_D = [
+  { root: 31, tones: [55, 59, 62, 67] }, // G
+  { root: 28, tones: [52, 55, 59, 64] }, // Em
+  { root: 36, tones: [60, 64, 67, 72] }, // C
+  { root: 26, tones: [50, 54, 57, 62] }, // D
+];
+const WORKSHOP_A = [
+  [79, 0, 74, 0, 71, 74, 0, 79],
+  [76, 0, 71, 0, 67, 0, 71, 0],
+  [72, 0, 76, 0, 79, 0, 76, 72],
+  [74, 0, 78, 0, 74, 0, 0, 0],
+];
+const WORKSHOP_B = [
+  [67, 71, 74, 0, 79, 0, 78, 76],
+  [76, 0, 74, 0, 71, 0, 67, 0],
+  [72, 0, 74, 0, 76, 0, 79, 0],
+  [78, 0, 74, 0, 79, 0, 0, 0],
+];
+
+/** "Night shift": A minor, a little slower, a softer triangle tune over Am · F · C · G. */
+const AM_F_C_G = [
+  { root: 33, tones: [57, 60, 64, 69] }, // Am
+  { root: 29, tones: [53, 57, 60, 65] }, // F
+  { root: 36, tones: [60, 64, 67, 72] }, // C
+  { root: 31, tones: [55, 59, 62, 67] }, // G
+];
+const NIGHT_A = [
+  [76, 0, 0, 72, 69, 0, 72, 74],
+  [77, 0, 76, 0, 72, 0, 0, 0],
+  [76, 0, 79, 0, 76, 72, 0, 76],
+  [74, 0, 71, 0, 67, 0, 0, 0],
+];
+const NIGHT_B = [
+  [69, 72, 76, 0, 81, 0, 79, 76],
+  [77, 0, 0, 76, 72, 0, 69, 0],
+  [72, 0, 76, 0, 79, 0, 81, 79],
+  [74, 0, 0, 71, 74, 0, 0, 0],
+];
+
+/** "Conveyor": F major, the fastest, a busy square-wave tune over F · Dm · B♭ · C. */
+const F_DM_BB_C = [
+  { root: 29, tones: [53, 57, 60, 65] }, // F
+  { root: 26, tones: [50, 53, 57, 62] }, // Dm
+  { root: 34, tones: [58, 62, 65, 70] }, // Bb
+  { root: 36, tones: [60, 64, 67, 72] }, // C
+];
+const CONVEYOR_A = [
+  [72, 0, 69, 72, 77, 0, 76, 72],
+  [74, 0, 0, 72, 69, 0, 65, 0],
+  [70, 0, 74, 0, 77, 0, 74, 70],
+  [72, 0, 76, 0, 72, 0, 0, 0],
+];
+const CONVEYOR_B = [
+  [77, 76, 74, 72, 69, 0, 72, 0],
+  [74, 0, 77, 0, 74, 0, 69, 0],
+  [70, 0, 72, 74, 77, 0, 74, 0],
+  [76, 0, 79, 0, 77, 0, 0, 0],
+];
+
+const SONGS: Readonly<Record<TrackId, Song>> = {
+  // Each game song is 16 bars: tune, answer, a breather with no tune, answer again.
+  yard: {
     bpm: 100,
     chords: C_AM_F_G,
     melody: [...GAME_A, ...GAME_B, null, null, null, null, ...GAME_B],
@@ -76,6 +141,36 @@ const SONGS: Readonly<Record<SongId, Song>> = {
     tuneVolume: 0.07,
     kick: true,
     hatVolume: 0.08,
+  },
+  workshop: {
+    bpm: 112,
+    chords: G_EM_C_D,
+    melody: [...WORKSHOP_A, ...WORKSHOP_B, null, null, null, null, ...WORKSHOP_A],
+    harmony: 'pluck',
+    tuneWave: 'square',
+    tuneVolume: 0.065,
+    kick: true,
+    hatVolume: 0.09,
+  },
+  nightShift: {
+    bpm: 92,
+    chords: AM_F_C_G,
+    melody: [...NIGHT_A, ...NIGHT_B, null, null, null, null, ...NIGHT_B],
+    harmony: 'pluck',
+    tuneWave: 'triangle',
+    tuneVolume: 0.13,
+    kick: true,
+    hatVolume: 0.06,
+  },
+  conveyor: {
+    bpm: 120,
+    chords: F_DM_BB_C,
+    melody: [...CONVEYOR_A, ...CONVEYOR_B, null, null, null, null, ...CONVEYOR_B],
+    harmony: 'pluck',
+    tuneWave: 'square',
+    tuneVolume: 0.06,
+    kick: true,
+    hatVolume: 0.09,
   },
   menu: {
     bpm: 84,
@@ -89,6 +184,12 @@ const SONGS: Readonly<Record<SongId, Song>> = {
   },
 };
 
+/** A random game song, not `not` (so the next one is always a change). */
+function randomTrack(not?: TrackId): TrackId {
+  const choices = GAME_TRACKS.filter((t) => t !== not);
+  return choices[Math.floor(Math.random() * choices.length)]!;
+}
+
 function hz(midi: number): number {
   return 440 * 2 ** ((midi - 69) / 12);
 }
@@ -100,7 +201,8 @@ function hz(midi: number): number {
 export class Music {
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
-  private song: SongId = 'game';
+  private mood: SongId = 'game';
+  private track: TrackId = randomTrack();
   /** Next eighth to schedule, counted from the start of the loop, and when it plays. */
   private step = 0;
   private nextAt = 0;
@@ -113,10 +215,11 @@ export class Music {
     setInterval(() => this.tick(), TICK_MS);
   }
 
-  /** Switches song (the main menu's theme or the game's loop), fading across. */
+  /** Switches between the main menu's theme and the game's songs (a random one), fading across. */
   setSong(id: SongId): void {
-    if (id === this.song) return;
-    this.song = id;
+    if (id === this.mood) return;
+    this.mood = id;
+    this.track = id === 'menu' ? 'menu' : randomTrack(this.track);
     this.step = 0;
     const ctx = this.context();
     if (!ctx || !this.master || this.wasMuted) return;
@@ -142,12 +245,17 @@ export class Music {
       if (!muted) this.nextAt = ctx.currentTime + 0.05;
     }
     if (muted) return;
-    const song = SONGS[this.song];
-    const eighth = 60 / song.bpm / 2;
     while (this.nextAt < ctx.currentTime + LOOKAHEAD_S) {
+      const song = SONGS[this.track];
+      const eighth = 60 / song.bpm / 2;
       this.schedule(ctx, song, this.step, this.nextAt, eighth);
       this.step = (this.step + 1) % (song.melody.length * 8);
       this.nextAt += eighth;
+      // In play, each time a song comes round to its start, a different one takes over.
+      if (this.step === 0 && this.mood === 'game') {
+        this.track = randomTrack(this.track);
+        this.nextAt += eighth * 2;
+      }
     }
   }
 
