@@ -87,11 +87,11 @@ describe('metals', () => {
 });
 
 describe('business level', () => {
-  it('follows lifetime earnings, up to level 8', () => {
+  it('follows lifetime earnings, up to level 10', () => {
     expect(businessLevel(0)).toBe(1);
     expect(businessLevel(BUSINESS_LEVELS[1]! - 1)).toBe(1);
     expect(businessLevel(BUSINESS_LEVELS[1]!)).toBe(2);
-    expect(businessLevel(1e9)).toBe(8);
+    expect(businessLevel(1e9)).toBe(10);
   });
 
   it('gates each Extraction level: a locked pad takes no money and says why once', () => {
