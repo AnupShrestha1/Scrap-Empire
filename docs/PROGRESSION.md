@@ -330,6 +330,16 @@ The bot had been saving only for the most urgent big unlock (the next line slot 
 
 Levels now land at 1:50 / 3:37 / 7:27 / 15:33 / 22:07 / 30:15 / 39:31 (all in target); casual 2:26 … 46:27, reaching level 8 inside the 50 minutes. Late income reaches $6,000–9,000/min.
 
+### 8.3b Late game (2026-12-03)
+
+After raising the rarer metals' find chances, an efficient player had bought everything by about minute 40. Added:
+
+- **Business levels 9 and 10** at $240,000 and $520,000 (chests $10,000 and $16,000).
+- **Late upgrade levels** on the main machines: four more for Shredder speed, Bins, Supply, Yield, Line speed and Shredder capacity (needing business level 8, 9, 9, 10), three more for Staff speed and Staff carry (8, 9, 10). Each late level costs 1.5× more again on top of the usual growth. Supply's shortest wait between trucks drops from 6 s to 4 s so its late levels still do something.
+- **Two more hires**: employees 7 and 8 at $9,000 and $16,000.
+
+The balance run is now 75 minutes; levels 9 and 10 land at about 48 and 65 minutes (targets 48–58 and 62–74). Late on, the longest wait between purchases is about 6 minutes, while saving for one big upgrade.
+
 ### 8.4 Still to check by playing
 
 - The bot fills truck orders well; real players may miss more of them early, before employees are upgraded.

@@ -114,7 +114,7 @@ export const STAFF = {
    * Price of each hire in turn; the length is the most that can be hired. The first is free: an early
    * objective sends the player to the hut to meet their first employee.
    */
-  costs: [0, 500, 1000, 1800, 3000, 4500] as readonly number[],
+  costs: [0, 500, 1000, 1800, 3000, 4500, 9000, 16000] as readonly number[],
   /** The hut opens at this business level. */
   requiresLevel: 2,
   /** Walking speed in tiles per second before Staff speed upgrades (the player walks 4.5). */
@@ -168,7 +168,7 @@ export const SELL_PER_S = 10;
  * Lifetime earnings needed for each business level (index 0 is level 1). Levels unlock purchases, so new
  * options arrive at a steady pace instead of all at once.
  */
-export const BUSINESS_LEVELS: readonly number[] = [0, 300, 900, 4000, 10000, 24000, 52000, 125000];
+export const BUSINESS_LEVELS: readonly number[] = [0, 300, 900, 4000, 10000, 24000, 52000, 125000, 240000, 520000];
 
 /** Business level (1-based) for lifetime earnings. */
 export function businessLevel(earned: number): number {

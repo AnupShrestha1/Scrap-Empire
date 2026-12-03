@@ -229,8 +229,8 @@ export function runBot(minutes: number, windowS = 300, profile: Profile = PROFIL
       const id = plan.id;
       const def = UPGRADES[id];
       const lvl = s.upgrades[id];
-      // At the top business level there's nothing left to save for, so every upgrade is fair game.
-      const top = level() >= BUSINESS_LEVELS.length;
+      // From level 8 every big unlock is bought, so every upgrade level the game allows is fair game.
+      const top = level() >= 8;
       const cap = top ? def.maxLevel : Math.min(def.maxLevel, Math.floor(plan.base + plan.perLevel * level()));
       if (lvl >= cap) continue;
       if (plan.needsStaff && s.employees.length === 0) continue;
