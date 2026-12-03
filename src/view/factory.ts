@@ -224,7 +224,8 @@ function hall(x: number, y: number, w: number, h: number): THREE.Object3D {
   }
 
   const group = new THREE.Group();
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, h).translate(x + w / 2, 0.06, y + h / 2), mat(FLOOR));
+  // Lifted a hair off the ground, so its bottom face never shares a plane with the ground (flicker).
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, h).translate(x + w / 2, 0.07, y + h / 2), mat(FLOOR));
   floor.receiveShadow = true;
   for (const [list, color] of [[walls, WALL], [stripes, STRIPE]] as const) {
     const m = new THREE.Mesh(mergeGeometries(list)!, mat(color));
