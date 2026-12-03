@@ -209,8 +209,8 @@ Each product is a recipe of 2–4 metals. Products sell for about 1.6× what the
 | III | Bike frame | 2 aluminium + 1 titanium | $110 | $180 | 6 s |
 | IV | Circuit board | 2 copper + 1 gold | $212 | $340 | 7 s |
 | IV | Watch | 1 titanium + 1 gold | $210 | $350 | 7 s |
-| V | Catalytic converter | 2 iron + 1 copper + 1 platinum | $352 | $560 | 8 s |
-| V | Jet engine | 2 titanium + 1 copper + 1 platinum | $476 | $780 | 9 s |
+| V | Catalytic converter | 1 gold + 1 platinum | $440 | $700 | 8 s |
+| V | Jet engine | 3 titanium + 1 platinum | $510 | $820 | 9 s |
 
 More recipes are just data, so the list can grow later.
 
@@ -334,7 +334,7 @@ Levels now land at 1:50 / 3:37 / 7:27 / 15:33 / 22:07 / 30:15 / 39:31 (all in ta
 
 After raising the rarer metals' find chances, an efficient player had bought everything by about minute 40. Added:
 
-- **Business levels 9 and 10** at $240,000 and $520,000 (chests $10,000 and $16,000).
+- **Business levels 9 and 10** at $250,000 and $520,000 (chests $10,000 and $16,000).
 - **Late upgrade levels** on the main machines: four more for Shredder speed, Bins, Supply, Yield, Line speed and Shredder capacity (needing business level 8, 9, 9, 10), three more for Staff speed and Staff carry (8, 9, 10). Each late level costs 1.5× more again on top of the usual growth. Supply's shortest wait between trucks drops from 6 s to 4 s so its late levels still do something.
 - **Two more hires**: employees 7 and 8 at $9,000 and $16,000.
 

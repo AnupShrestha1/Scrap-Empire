@@ -10,6 +10,8 @@ export interface Recipe {
   price: number;
 }
 
+// Each common metal goes into four products (iron, aluminium, copper, titanium), gold into three and
+// platinum into two, so no one metal is the bottleneck for most of the factory.
 export const RECIPES: Readonly<Record<ProductId, Recipe>> = {
   sheet: { inputs: { iron: 3 }, batchS: 4, price: 40 },
   can: { inputs: { aluminium: 2 }, batchS: 3, price: 65 },
@@ -21,8 +23,8 @@ export const RECIPES: Readonly<Record<ProductId, Recipe>> = {
   bikeFrame: { inputs: { aluminium: 2, titanium: 1 }, batchS: 6, price: 180 },
   circuitBoard: { inputs: { copper: 2, gold: 1 }, batchS: 7, price: 340 },
   watch: { inputs: { titanium: 1, gold: 1 }, batchS: 7, price: 350 },
-  catalyst: { inputs: { iron: 2, copper: 1, platinum: 1 }, batchS: 8, price: 560 },
-  jetEngine: { inputs: { titanium: 2, copper: 1, platinum: 1 }, batchS: 9, price: 780 },
+  catalyst: { inputs: { gold: 1, platinum: 1 }, batchS: 8, price: 700 },
+  jetEngine: { inputs: { titanium: 3, platinum: 1 }, batchS: 9, price: 820 },
 };
 
 /** The metals a recipe needs, in input order. */
