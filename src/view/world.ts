@@ -46,7 +46,7 @@ export class World {
   readonly camera = new THREE.PerspectiveCamera(VIEW.fov, 1, 0.5, 200);
   private readonly sun = new THREE.DirectionalLight(0xfff1d8, 2.6);
   private readonly labels: Labels;
-  private readonly player: Character;
+  readonly player: Character;
   /** The stand-still timer over the player's head on sell, upgrade, build and hire pads. */
   private readonly charge = new RingGauge();
   private readonly views: View[] = [];
@@ -83,6 +83,12 @@ export class World {
    * move, and the camera drifts slowly over the yard instead of following them.
    */
   menu = false;
+  /**
+   * The main menu's own stage, drawn instead of the yard while it's set, framed into the room the menu's
+   * buttons leave free (CSS pixels).
+   */
+  menuStage: { update(dt: number): void; render(r: THREE.WebGLRenderer, w: number, h: number, room: { x: number; y: number; w: number; h: number }): void } | null = null;
+  menuRoom: () => { x: number; y: number; w: number; h: number } = () => ({ x: 0, y: 0, w: this.width, h: this.height });
   private menuTime = 0;
   private zoom = 1;
   private combo = 0;
@@ -220,7 +226,10 @@ export class World {
     this.charge.face(this.camera);
 
     this.labels.update(this.camera, this.width, this.height, dt);
-    this.renderer.render(this.scene, this.camera);
+    if (this.menuStage) {
+      this.menuStage.update(dt);
+      this.menuStage.render(this.renderer, this.width, this.height, this.menuRoom());
+    } else this.renderer.render(this.scene, this.camera);
   }
 
   private follow(x: number, z: number, dt: number): void {

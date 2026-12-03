@@ -26,6 +26,7 @@ import type { Settings } from './settings';
 import { Toasts } from './ui/toasts';
 import { loadModels } from './view/assets';
 import { World } from './view/world';
+import { MenuScene } from './view/menuScene';
 
 // The loading screen lives in index.html, so it shows before this code arrives; this drives its bar.
 const loader = document.getElementById('loader');
@@ -87,6 +88,7 @@ async function boot(): Promise<void> {
   loading(95, t('loading.yard'));
   const world = new World(gameEl, ctx, models, uiEl);
   loading(100, t('loading.ready'));
+  world.player.setLook(settings.value.look);
   loaderDone();
   uiEl.classList.remove('loading');
   platform.loadingStop();
@@ -133,9 +135,20 @@ async function boot(): Promise<void> {
     world.menu = true;
     world.paused = false;
     music.setSong('menu');
-    menu = new Menu(uiEl, menuInfo(state, settings.value), {
+    // The menu's own stage, drawn instead of the yard until PLAY.
+    const stage = new MenuScene(models, settings.value.look);
+    world.menuStage = stage;
+    const opened: Menu = new Menu(uiEl, menuInfo(state, settings.value), {
+      look: (part, color) => {
+        const look = { ...settings.value.look, [part]: color };
+        settings.set({ look });
+        stage.setLook(look);
+        world.player.setLook(look);
+      },
       play: async () => {
         menu = null;
+        world.menuStage = null;
+        stage.dispose();
         music.setSong('game');
         if (back) await platform.commercialBreak();
         world.menu = false;
@@ -147,6 +160,8 @@ async function boot(): Promise<void> {
       music: () => flip('music'),
       hints: () => flip('hints'),
     });
+    menu = opened;
+    world.menuRoom = () => opened.stageRoom(window.innerWidth, window.innerHeight);
   };
 
   // The settings window (the HUD's gear, Esc or P), with the game frozen behind it. CONTINUE is the natural
@@ -237,6 +252,7 @@ function menuInfo(state: GameState, settings: Readonly<Settings>): MenuInfo {
     sound: settings.sound,
     music: settings.music,
     hints: settings.hints,
+    look: settings.look,
   };
 }
 

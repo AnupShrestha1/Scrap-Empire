@@ -1,10 +1,12 @@
 // The landing menu for returning players, laid out like Cannon Catch Brainrot's: the logo big and tilted top
-// left; a nameplate (business level, earnings, progress to the next level), one hero PLAY button bottom left;
-// a settings gear top right (sound, music, hints). The live yard shows behind it, the camera drifting over it
-// (World.menu). One click (or Space / Enter) on PLAY and you're in; new players skip the menu and land
-// straight in the tutorial.
+// left; a nameplate (business level, earnings, progress to the next level), one hero PLAY button and a
+// Customize tile bottom left; a settings gear top right (sound, music, hints). Behind it, its own stage
+// (MenuScene). Customize swaps the nameplate and PLAY for the colour picker while it's open, so the character
+// on the stage stays in view. One click (or Space / Enter) on PLAY and you're in; new players skip the menu
+// and land straight in the tutorial.
 
-import { t } from '../i18n';
+import { LOOK_OPTIONS, LOOK_PARTS, type Look, type LookPart } from '../data/looks';
+import { t, type StringKey } from '../i18n';
 
 export interface MenuInfo {
   level: number;
@@ -17,10 +19,13 @@ export interface MenuInfo {
   sound: boolean;
   music: boolean;
   hints: boolean;
+  look: Look;
 }
 
 export interface MenuActions {
   play(): void;
+  /** Sets one part of the character's look (and shows it on the stage). */
+  look(part: LookPart, color: number): void;
   /** Toggle and return the new state (true = on). */
   sound(): boolean;
   music(): boolean;
@@ -37,6 +42,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''):
 /** Inline icons, drawn in the game's style: a coloured fill with an ink outline. */
 const ICON = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8v14.4c0 .8.9 1.3 1.6.8l10.6-7.2a1 1 0 0 0 0-1.6L9.6 4c-.7-.5-1.6 0-1.6.8z"/></svg>',
+  shirt: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.5 3 6.5l2 4.2 2.3-1V20.5h9.4V9.7l2.3 1 2-4.2-5.5-3c-.6 1.7-1.9 2.6-3.5 2.6S9.1 5.2 8.5 3.5z"/></svg>',
   coin: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="line" d="M12 7.5v9"/></svg>',
   staff: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6z"/></svg>',
   gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.97 4.68 L10.05 1.99 L13.95 1.99 L14.03 4.68 L15.74 5.39 L17.70 3.54 L20.46 6.30 L18.61 8.26 L19.32 9.97 L22.01 10.05 L22.01 13.95 L19.32 14.03 L18.61 15.74 L20.46 17.70 L17.70 20.46 L15.74 18.61 L14.03 19.32 L13.95 22.01 L10.05 22.01 L9.97 19.32 L8.26 18.61 L6.30 20.46 L3.54 17.70 L5.39 15.74 L4.68 14.03 L1.99 13.95 L1.99 10.05 L4.68 9.97 L5.39 8.26 L3.54 6.30 L6.30 3.54 L8.26 5.39Z"/><circle cx="12" cy="12" r="3.4"/></svg>',
@@ -48,6 +54,9 @@ const ICON = {
 export class Menu {
   private readonly root = el('div');
   private closed = false;
+  private dock!: HTMLDivElement;
+  private customize!: HTMLDivElement;
+  private customizing = false;
   private settingsOpen = false;
   private readonly gear: HTMLButtonElement;
   private readonly panel: HTMLDivElement;
@@ -101,6 +110,15 @@ export class Menu {
     play.append(playIcon, playText);
     play.addEventListener('click', () => this.play());
 
+    // Customize: a tile under PLAY; its card takes the dock's place while open.
+    const tile = el('button', 'mtile');
+    tile.type = 'button';
+    const tileIcon = el('span', 'mtile-ic');
+    tileIcon.innerHTML = ICON.shirt;
+    tile.append(tileIcon, el('span', 'mtile-lb', t('menu.customize')));
+    tile.addEventListener('click', () => this.setCustomize(true));
+    this.customize = this.lookCard(info.look);
+
     // Settings, in the corner: one gear that opens a small panel of switches.
     const corner = el('div', 'mcorner');
     this.gear = el('button', 'mround mgear');
@@ -140,9 +158,9 @@ export class Menu {
 
     const head = el('div', 'mhead');
     head.append(logo);
-    const dock = el('div', 'mdock');
-    dock.append(plate, play);
-    this.root.append(head, dock, corner);
+    this.dock = el('div', 'mdock');
+    this.dock.append(plate, play, tile);
+    this.root.append(head, this.dock, this.customize, corner);
     // Taps on the menu never reach the joystick underneath.
     this.root.addEventListener('pointerdown', (e) => e.stopPropagation());
     layer.append(this.root);
@@ -157,6 +175,22 @@ export class Menu {
     return !this.closed;
   }
 
+  /**
+   * The part of the screen the menu leaves free for its stage (CSS pixels): right of the logo and the
+   * buttons on a wide screen, between them when they're stacked on a tall one.
+   */
+  stageRoom(w: number, h: number): { x: number; y: number; w: number; h: number } {
+    const head = this.root.querySelector('.mhead')?.getBoundingClientRect();
+    const dock = (this.customizing ? this.customize : this.dock).getBoundingClientRect();
+    if (!head || !dock || this.closed) return { x: 0, y: 0, w, h };
+    if (w < h * 0.75) {
+      const y = head.bottom + 4;
+      return { x: 0, y, w, h: Math.max(80, dock.top - y - 4) };
+    }
+    const x = dock.right + 12;
+    return { x, y: h * 0.06, w: Math.max(80, w - x - 12), h: h * 0.9 };
+  }
+
   /** While the menu is up the game gets no keys; Space or Enter plays, Esc closes the settings panel. */
   private onKey = (e: KeyboardEvent): void => {
     if (this.closed) return;
@@ -168,11 +202,54 @@ export class Menu {
       }
       return;
     }
+    if (this.customizing) {
+      if (e.code === 'Escape') this.setCustomize(false);
+      return;
+    }
     if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') {
       e.preventDefault();
       if (!e.repeat) this.play();
     }
   };
+
+  /** The colour picker: a row of swatches per part, and Done. */
+  private lookCard(look: Look): HTMLDivElement {
+    const card = el('div', 'mlook');
+    card.hidden = true;
+    card.append(el('h2', 'mlook-title', t('menu.customize')));
+    for (const part of LOOK_PARTS) {
+      const row = el('div', 'mlook-row');
+      row.append(el('span', 'mlook-lb', t(`look.${part}` as StringKey)));
+      const swatches = el('div', 'mlook-swatches');
+      const buttons: HTMLButtonElement[] = [];
+      for (const color of LOOK_OPTIONS[part]) {
+        const b = el('button', 'mlook-swatch');
+        b.type = 'button';
+        b.style.background = `#${color.toString(16).padStart(6, '0')}`;
+        b.setAttribute('aria-label', `${t(`look.${part}` as StringKey)} ${color.toString(16)}`);
+        b.classList.toggle('on', color === look[part]);
+        b.addEventListener('click', () => {
+          for (const other of buttons) other.classList.toggle('on', other === b);
+          this.actions.look(part, color);
+        });
+        buttons.push(b);
+        swatches.append(b);
+      }
+      row.append(swatches);
+      card.append(row);
+    }
+    const done = el('button', 'mlook-done', t('recipes.close'));
+    done.type = 'button';
+    done.addEventListener('click', () => this.setCustomize(false));
+    card.append(done);
+    return card;
+  }
+
+  private setCustomize(open: boolean): void {
+    this.customizing = open;
+    this.customize.hidden = !open;
+    this.dock.hidden = open;
+  }
 
   /** A press anywhere outside the settings panel (and its gear, which toggles) closes it. */
   private onPress = (e: PointerEvent): void => {

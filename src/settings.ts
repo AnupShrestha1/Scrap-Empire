@@ -1,4 +1,5 @@
 import { SAVE } from './config';
+import { DEFAULT_LOOK, isLook, type Look } from './data/looks';
 import type { KeyValueStore } from './platform';
 
 /** Player preferences. Kept apart from the game save, so resetting a game keeps them. */
@@ -7,10 +8,12 @@ export interface Settings {
   sound: boolean;
   music: boolean;
   hints: boolean;
+  /** The player character's colours (main menu, Customize). */
+  look: Look;
 }
 
 const KEY = `${SAVE.keyPrefix}settings`;
-const DEFAULTS: Settings = { sound: true, music: true, hints: true };
+const DEFAULTS: Settings = { sound: true, music: true, hints: true, look: DEFAULT_LOOK };
 
 export class SettingsStore {
   private current: Settings;
@@ -37,8 +40,9 @@ export class SettingsStore {
       const raw = this.storage.getItem(KEY);
       const parsed: unknown = raw ? JSON.parse(raw) : {};
       if (typeof parsed !== 'object' || parsed === null) return {};
-      const { sound, music, hints } = parsed as Record<string, unknown>;
+      const { sound, music, hints, look } = parsed as Record<string, unknown>;
       return {
+        ...(isLook(look) ? { look } : {}),
         ...(typeof sound === 'boolean' ? { sound } : {}),
         ...(typeof music === 'boolean' ? { music } : {}),
         ...(typeof hints === 'boolean' ? { hints } : {}),
