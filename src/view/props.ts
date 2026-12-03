@@ -335,6 +335,49 @@ export class PileProp {
 }
 
 /** A flat pad with a painted icon: one textured plane, one draw call. */
+let stripeMaterial: THREE.Material | undefined;
+
+/**
+ * A strip of yellow and ink diagonal hazard stripes on the ground, w × h tiles: marks where the player
+ * stands to put metal into storage. One shared texture, repeated per tile.
+ */
+export function hazardStripes(w: number, h: number): THREE.Mesh {
+  if (!stripeMaterial) {
+    const px = 64;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = px;
+    const g = canvas.getContext('2d')!;
+    g.fillStyle = '#ffc93c';
+    g.fillRect(0, 0, px, px);
+    g.fillStyle = '#1d2238';
+    // Two diagonal bands per tile, drawn so they continue seamlessly into the next tile.
+    for (let o = -px; o < px * 2; o += px / 2) {
+      g.beginPath();
+      g.moveTo(o, 0);
+      g.lineTo(o + px / 4, 0);
+      g.lineTo(o + px / 4 - px, px);
+      g.lineTo(o - px, px);
+      g.closePath();
+      g.fill();
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
+    // Opaque, so where two bins share a deposit tile the identical strips can't blend or flicker.
+    stripeMaterial = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
+  }
+  const geo = new THREE.PlaneGeometry(w * 0.9, h * 0.94);
+  // Scale the UVs so the stripes keep their size whatever the strip's shape.
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w * 0.9, uv.getY(i) * h * 0.94);
+  const strip = new THREE.Mesh(geo, stripeMaterial);
+  strip.rotation.x = -Math.PI / 2;
+  strip.position.y = 0.015;
+  strip.receiveShadow = true;
+  return strip;
+}
+
 export class PadProp {
   readonly root: THREE.Mesh;
 

@@ -18,7 +18,7 @@ import { FactoryView } from './factory';
 import type { Puffs } from './fx';
 import type { Label, LabelMaker, Labels } from './labels';
 import type { Reveal } from './reveal';
-import { BinProp, booth, lamp, LAMP_COLORS, PadProp, PileProp, RingGauge, setText } from './props';
+import { BinProp, booth, hazardStripes, lamp, LAMP_COLORS, PadProp, PileProp, RingGauge, setText } from './props';
 
 /** How long a bin's "full" warning stays highlighted. */
 const FLASH_MS = 1200;
@@ -330,6 +330,14 @@ export class BinView implements View {
   constructor(scene: THREE.Object3D, labels: LabelMaker, private readonly def: BinDef) {
     this.prop = new BinProp(def.item);
     this.prop.root.position.copy(centre(def.rect));
+    // Hazard stripes on the deposit spots either side of the bin: stand here to store metal.
+    const { deposit } = def.zones;
+    for (const x of [deposit.x, deposit.x + deposit.w - 1]) {
+      const strip = hazardStripes(1, deposit.h);
+      strip.position.x = x + 0.5 - (def.rect.x + def.rect.w / 2);
+      strip.position.z = deposit.y + deposit.h / 2 - (def.rect.y + def.rect.h / 2);
+      this.prop.root.add(strip);
+    }
     scene.add(this.prop.root);
     this.label = labels.add('bin-count');
     this.label.at.copy(centre(def.rect, 1.3));
