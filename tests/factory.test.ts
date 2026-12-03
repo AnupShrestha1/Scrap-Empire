@@ -155,6 +155,21 @@ describe('the recipe pad', () => {
     expect(events.filter((e) => e.type === 'recipesOpen')).toHaveLength(1);
   });
 
+  it('leaves the hidden factory pads silent before level 3 (no invisible "unlocks at level 3")', () => {
+    const state = createNewGame(grid, STATIONS);
+    const sim = new Simulation(state, grid, STATIONS, 'dump');
+    const pad = factory.zones.build;
+    state.player.x = pad.x + 0.5;
+    state.player.y = pad.y + 0.5;
+    const events: SimEvent[] = [];
+    const drained: SimEvent[] = [];
+    for (let i = 0; i < 4 * 4; i++) {
+      sim.advance(250);
+      events.push(...sim.drainEvents(drained));
+    }
+    expect(events.some((e) => e.type === 'locked')).toBe(false);
+  });
+
   it('lets the view change what a line makes through the simulation', () => {
     const state = createNewGame(grid, STATIONS);
     state.lines[line1.id]!.built = true;
