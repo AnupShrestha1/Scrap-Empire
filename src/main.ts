@@ -18,6 +18,7 @@ import { Music } from './audio/music';
 import { Sfx } from './audio/sfx';
 import { SettingsStore } from './settings';
 import { Hud } from './ui/hud';
+import { PauseMenu } from './ui/pause';
 import { Toasts } from './ui/toasts';
 import { loadModels } from './view/assets';
 import { World } from './view/world';
@@ -52,7 +53,10 @@ async function boot(): Promise<void> {
   const muted = () => !settings.value.sound || platform.audioMuted();
   const sfx = new Sfx(muted);
   new Music(() => sfx.context, muted);
-  const ctx: GameContext = { platform, sim, input, settings, sfx, hud: new Hud(uiEl, settings, () => sim.requestDrop()), toasts: new Toasts(uiEl) };
+  // The pause menu is created once the world exists; the HUD's button reaches it through this.
+  let togglePause = (): void => {};
+  const hud = new Hud(uiEl, settings, () => sim.requestDrop(), () => togglePause());
+  const ctx: GameContext = { platform, sim, input, settings, sfx, hud, toasts: new Toasts(uiEl) };
 
   const bar = document.querySelector<HTMLElement>('.loader-bar');
   const models = await loadModels((done) => bar?.style.setProperty('width', `${Math.round(done * 100)}%`));
@@ -60,14 +64,58 @@ async function boot(): Promise<void> {
   document.getElementById('loader')?.remove();
   platform.loadingStop();
   world.start();
-  platform.gameplayStart();
+
+  // Gameplay starts, for the portal, on the player's first input rather than on load (a Poki rule).
+  // Capture phase, so it counts even when a card or button stops the event.
+  const firstInput = (): void => {
+    window.removeEventListener('pointerdown', firstInput, true);
+    window.removeEventListener('keydown', firstInput, true);
+    if (!world.paused) platform.gameplayStart();
+  };
+  window.addEventListener('pointerdown', firstInput, true);
+  window.addEventListener('keydown', firstInput, true);
+
+  // Pause (the HUD button, Esc or P). Resuming is the natural break where a portal may show an ad; the
+  // game stays frozen and silent until it's over.
+  let resuming = false;
+  const pauseMenu = new PauseMenu(uiEl, () => void resume());
+  const pause = (): void => {
+    if (world.paused) return;
+    world.paused = true;
+    pauseMenu.show();
+    platform.gameplayStop();
+  };
+  const resume = async (): Promise<void> => {
+    if (!world.paused || resuming) return;
+    resuming = true;
+    pauseMenu.hide();
+    await platform.commercialBreak();
+    world.paused = false;
+    resuming = false;
+    platform.gameplayStart();
+  };
+  togglePause = () => (world.paused ? void resume() : pause());
+  window.addEventListener('keydown', (e) => {
+    if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) togglePause();
+  });
+  // Mouse wheel and touch scrolling never scroll the page around the game.
+  window.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
 
   // Offline progress: the employees' earnings for the time since the last save, and again whenever the
   // tab comes back after being hidden (the simulation itself pauses while hidden).
   const welcome = (awayMs: number) => {
     const result = sim.applyOffline(awayMs);
     if (result) {
-      world.showOffline(result);
+      // A rewarded video interrupts play: gameplay stops for it and starts again after.
+      const double = platform.rewardedAds
+        ? async () => {
+            platform.gameplayStop();
+            const ok = await platform.rewardedBreak();
+            platform.gameplayStart();
+            return ok;
+          }
+        : undefined;
+      world.showOffline(result, double);
       autosave.saveNow();
     }
   };

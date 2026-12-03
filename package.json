@@ -9,6 +9,8 @@
     "dev:cg": "vite --mode crazygames",
     "build": "tsc --noEmit && vite build",
     "build:cg": "tsc --noEmit && vite build --mode crazygames",
+    "dev:poki": "vite --mode poki",
+    "build:poki": "tsc --noEmit && vite build --mode poki",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

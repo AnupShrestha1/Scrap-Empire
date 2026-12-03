@@ -1,26 +1,30 @@
 import { defineConfig, type Plugin } from 'vitest/config';
 
-const CRAZYGAMES_SDK_URL = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
+/** Each portal's SDK script, added to <head> only for that portal's build (`--mode crazygames` / `--mode poki`). */
+const PORTAL_SDK: Readonly<Record<string, string>> = {
+  crazygames: 'https://sdk.crazygames.com/crazygames-sdk-v3.js',
+  poki: 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js',
+};
 
-/** Adds the CrazyGames SDK script to <head> only for `--mode crazygames` builds. */
-function crazyGamesSdk(mode: string): Plugin {
+function portalSdk(mode: string): Plugin {
   return {
-    name: 'crazygames-sdk',
+    name: 'portal-sdk',
     transformIndexHtml() {
-      if (mode !== 'crazygames') return;
-      return [{ tag: 'script', attrs: { src: CRAZYGAMES_SDK_URL }, injectTo: 'head-prepend' }];
+      const src = PORTAL_SDK[mode];
+      if (!src) return;
+      return [{ tag: 'script', attrs: { src }, injectTo: 'head-prepend' }];
     },
   };
 }
 
 export default defineConfig(({ mode }) => ({
-  // CrazyGames requires relative paths.
+  // Portals require relative paths.
   base: './',
-  plugins: [crazyGamesSdk(mode)],
+  plugins: [portalSdk(mode)],
   server: { port: 5173, strictPort: true },
   build: {
     target: 'es2022',
-    outDir: mode === 'crazygames' ? 'dist-crazygames' : 'dist',
+    outDir: PORTAL_SDK[mode] ? `dist-${mode}` : 'dist',
     chunkSizeWarningLimit: 2000,
   },
   test: {

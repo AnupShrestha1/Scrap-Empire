@@ -14,10 +14,15 @@ export class LocalPlatform implements Platform {
   audioMuted(): boolean {
     return false;
   }
+  readonly rewardedAds = false;
+  async commercialBreak(): Promise<void> {}
+  async rewardedBreak(): Promise<boolean> {
+    return false;
+  }
 }
 
 /** localStorage, or an in-memory stand-in when the browser blocks it (private mode, blocked site data). */
-function browserStorage(): KeyValueStore {
+export function browserStorage(): KeyValueStore {
   try {
     const probe = '__scrap-empire-probe__';
     localStorage.setItem(probe, probe);

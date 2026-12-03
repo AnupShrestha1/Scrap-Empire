@@ -18,6 +18,7 @@ import { createStationViews, HintArrow, lineName, StaffView, type StationViews }
 import { RecipeCard } from '../ui/recipes';
 import { StockCard } from '../ui/stock';
 import { Banner } from '../ui/banner';
+import { OfflineCard } from '../ui/offline';
 import type { OfflineResult } from '../sim/offline';
 import { Reveal } from './reveal';
 import type { StringKey } from '../i18n';
@@ -58,6 +59,7 @@ export class World {
   private readonly stockCard: StockCard;
   private readonly reveal: Reveal;
   private readonly banner: Banner;
+  private readonly offlineCard: OfflineCard;
   /** While set, the camera looks here instead of at the player (an unlock moment). */
   private pan: { at: THREE.Vector3; left: number } | null = null;
   /** Metals the shredder can find; a new one gets a toast. */
@@ -71,6 +73,8 @@ export class World {
   private readonly move = { x: 0, y: 0 };
   private readonly focus = new THREE.Vector3();
   private lastFrameAt = performance.now();
+  /** While paused (the pause menu, or an ad), the simulation stands still; the view keeps drawing. */
+  paused = false;
   private combo = 0;
   /** Pick-ups in the current run (the combo counter shown over the player). */
   private chain = 0;
@@ -108,6 +112,7 @@ export class World {
     this.stations = createStationViews(this.scene, models, this.labels, sim.stations, this.smoke, this.reveal);
     this.reveal.update(sim.state, 0);
     this.banner = new Banner(uiLayer);
+    this.offlineCard = new OfflineCard(uiLayer);
     const hint = new HintArrow(sim.stations, () => ctx.settings.value.hints, uiLayer, () => ({ width: this.width, height: this.height }));
     this.views.push(field, this.staff, ...this.stations.views, hint);
     this.scene.add(this.player.root, this.charge.root, hint.root, this.dust.root, this.smoke.root, this.flyers.root, this.sparkle.root);
@@ -162,9 +167,11 @@ export class World {
     const { sim, input, hud } = this.ctx;
 
     // The camera looks north, so screen directions are grid directions.
-    input.readMove(this.move);
-    sim.setMoveInput(this.move.x, this.move.y);
-    sim.advance(elapsed);
+    if (!this.paused) {
+      input.readMove(this.move);
+      sim.setMoveInput(this.move.x, this.move.y);
+      sim.advance(elapsed);
+    }
 
     this.sales.clear();
     for (const event of sim.drainEvents(this.simEvents)) this.react(event, time);
@@ -246,11 +253,26 @@ export class World {
   }
 
   /** The welcome-back banner with what the employees earned while the player was away. */
-  showOffline(result: OfflineResult): void {
+  /**
+   * The welcome-back summary. Where rewarded videos are on offer (`double` given), a card offers to
+   * double it with one, beside a plain Collect button; elsewhere a banner.
+   */
+  showOffline(result: OfflineResult, double?: () => Promise<boolean>): void {
     const mins = Math.round(result.awaySeconds / 60);
     const away = mins >= 60 ? t('offline.hours', { h: Math.floor(mins / 60), m: mins % 60 }) : t('offline.minutes', { m: Math.max(1, mins) });
     const capped = result.awaySeconds > result.seconds ? ` ${t('offline.capped')}` : '';
-    this.banner.show(t('offline.title'), `${t('offline.body', { away })}${capped}`, `+$${result.amount.toLocaleString('en-US')}`, 4500);
+    const amount = `+$${result.amount.toLocaleString('en-US')}`;
+    if (double) {
+      this.offlineCard.show(`${t('offline.body', { away })}${capped}`, amount, async () => {
+        if (!(await double())) return;
+        this.ctx.sim.grantBonus(result.amount);
+        this.ctx.toasts.show(t('offline.doubled', { amount: result.amount.toLocaleString('en-US') }), 'good');
+        this.labels.coinBurst(this.player.root.position.clone().setY(1.5), this.camera, this.width, this.height, result.amount);
+        this.ctx.sfx.play('cash');
+      });
+    } else {
+      this.banner.show(t('offline.title'), `${t('offline.body', { away })}${capped}`, amount, 4500);
+    }
     this.labels.coinBurst(this.player.root.position.clone().setY(1.5), this.camera, this.width, this.height, result.amount);
     this.ctx.sfx.play('objective');
   }
