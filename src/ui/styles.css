@@ -802,6 +802,27 @@ body {
 }
 
 
+
+/* The pick-up combo counter: hotter and bigger the longer the run. */
+.label3d.float.combo {
+  color: #ffd23f;
+}
+.label3d.float.combo-2 { font-size: 20px; }
+.label3d.float.combo-3 { font-size: 22px; }
+.label3d.float.combo-4 { font-size: 24px; }
+.label3d.float.combo-5 { font-size: 26px; color: #ffb42e; }
+.label3d.float.combo-6 { font-size: 28px; color: #ffb42e; }
+.label3d.float.combo-7 { font-size: 30px; color: #ff8f2e; }
+.label3d.float.combo-8 { font-size: 32px; color: #ff8f2e; }
+.label3d.float.combo-9 { font-size: 34px; color: #ff6a3d; }
+.label3d.float.combo-10 { font-size: 36px; color: #ff6a3d; }
+
+/* Hands full: a red-tinged bubble over the player. */
+.label3d.float.full {
+  font-size: 20px;
+  color: #ff7a6b;
+}
+
 /* Cards: the product chooser and the storage sell card */
 .game-card {
   position: absolute;
@@ -1177,4 +1198,41 @@ body {
   .hud-buttons {
     flex-direction: column;
   }
+}
+
+/* Off-screen hint: an arrow on the screen edge pointing at what the objective is about. */
+.hint-edge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.hint-edge[hidden] {
+  display: none;
+}
+
+.hint-edge-arrow {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: var(--yellow, #ffd23f);
+  border: 3px solid var(--ink, #1d1f2b);
+  box-shadow: 0 3px 0 var(--ink, #1d1f2b);
+  color: var(--ink, #1d1f2b);
+}
+
+/* Only the arrow turns (so the badge's shadow stays below it), nudging the way it points. */
+.hint-edge-arrow svg {
+  width: 26px;
+  height: 26px;
+  animation: hint-edge-nudge 0.8s ease-in-out infinite;
+}
+
+@keyframes hint-edge-nudge {
+  0%, 100% { transform: rotate(var(--angle, 0rad)) translateX(-2px); }
+  50% { transform: rotate(var(--angle, 0rad)) translateX(4px); }
 }

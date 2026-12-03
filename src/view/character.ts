@@ -8,6 +8,8 @@ import { ITEM_HEIGHT, itemGeometry, itemMaterial } from './props';
 const SCALE = 1.7;
 /** Most items drawn on a back; anything past this is implied. */
 const MAX_SHOWN = 24;
+/** The carried stack's size relative to the items' own. */
+const STACK_SCALE = 1.3;
 /**
  * Speed (tiles/s) each animation is made for. Clips play at about their own pace, nudged by how fast the
  * character really moves: playing the short sprint cycle much faster looks like vibrating.
@@ -52,7 +54,7 @@ export class Character {
     this.current.play();
     // On the back, just above the waist.
     this.stack.position.set(0, 0.55, -0.42);
-    this.stack.scale.setScalar(1.3);
+    this.stack.scale.setScalar(STACK_SCALE);
     this.root.add(this.stack);
     // Every item's stack mesh up front, so the first pick-up of a new kind adds no new object to the scene.
     for (const item of ITEM_IDS) this.stackMesh(item);
@@ -92,6 +94,8 @@ export class Character {
     // A damped spring: squat and widen, then bounce back.
     const wobble = this.squashAge < 0.35 ? Math.sin((this.squashAge / 0.35) * Math.PI * 2) * (1 - this.squashAge / 0.35) * 0.12 : 0;
     this.model.scale.set(SCALE * (1 + wobble * 0.6), SCALE * (1 - wobble), SCALE * (1 + wobble * 0.6));
+    // The stack jiggles too, a touch more than the body.
+    this.stack.scale.set(STACK_SCALE * (1 + wobble * 0.8), STACK_SCALE * (1 - wobble * 1.4), STACK_SCALE * (1 + wobble * 0.8));
 
     // The stack leans back as the character speeds up and forward as it stops.
     const accel = speed - this.smoothSpeed;

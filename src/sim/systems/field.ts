@@ -49,8 +49,8 @@ export function stepField(state: GameState, dump: DumpDef, dt: number, events: S
   const { player, field } = state;
   const magnet = magnetRadius(state);
   let room = carryCapacity(state) - player.stack.length;
-  if (room <= 0) return false;
   let changed = false;
+  let blocked = false;
 
   for (let i = field.pieces.length - 1; i >= 0; i--) {
     const piece = field.pieces[i]!;
@@ -65,7 +65,10 @@ export function stepField(state: GameState, dump: DumpDef, dt: number, events: S
     const distance = Math.hypot(dx, dy);
     if (distance > magnet) continue;
     const units = PIECE_KINDS[piece.kind]!.units;
-    if (units > room) continue;
+    if (units > room) {
+      blocked = true;
+      continue;
+    }
 
     if (distance <= FIELD.pickupRadius) {
       field.pieces.splice(i, 1);
@@ -75,14 +78,16 @@ export function stepField(state: GameState, dump: DumpDef, dt: number, events: S
       for (let u = 0; u < units; u++) events.push({ type: 'itemMoved', item, from: dump.id, to: PLAYER_PLACE });
       events.push({ type: 'pickedUp', kind: piece.kind, units, x: piece.x, y: piece.y });
       changed = true;
-      if (room <= 0) break;
       continue;
     }
-    const step = Math.min(distance, FIELD.pullSpeed * dt);
+    // The pull speeds up as a piece closes in, so it snaps into the player's hands.
+    const closeness = 1 - distance / magnet;
+    const step = Math.min(distance, FIELD.pullSpeed * (0.6 + 1.6 * closeness * closeness) * dt);
     piece.x += (dx / distance) * step;
     piece.y += (dy / distance) * step;
     changed = true;
   }
+  if (blocked) events.push({ type: 'carryFull' });
   return changed;
 }
 

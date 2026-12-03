@@ -24,7 +24,9 @@ const LOOKS: Readonly<Record<string, { model?: ModelKey; size: number; flat?: bo
 /** Pieces drawn per kind before the buffer grows. */
 const INITIAL_CAPACITY = 64;
 const FALL_S = 0.35;
-const FLY_S = 0.22;
+const FLY_S = 0.26;
+/** How long a pulled piece keeps wobbling after it last moved. */
+const PULL_LINGER_S = 0.15;
 
 interface Flying {
   kind: number;
@@ -44,6 +46,8 @@ export class FieldView {
   /** Seconds since each piece appeared, by id (negative while it waits to fall). */
   private readonly age = new Map<number, number>();
   private readonly last = new Map<number, { kind: number; x: number; y: number }>();
+  /** Seconds each piece has been pulled by the magnet, and since it last moved (for the wobble). */
+  private readonly pulled = new Map<number, { t: number; still: number }>();
   private flying: Flying[] = [];
   private primed = false;
   private readonly title: Label;
@@ -92,24 +96,52 @@ export class FieldView {
       this.age.set(piece.id, age);
       // A little dust where a delivered piece lands.
       if (before < FALL_S && age >= FALL_S) this.dust.burst(new THREE.Vector3(piece.x, 0, piece.y), 3, 0.25);
+      // A piece the magnet is pulling hops and wobbles towards the player, like it's eager to go.
+      const was = this.last.get(piece.id);
+      const moving = was !== undefined && (was.x !== piece.x || was.y !== piece.y);
+      let pull = this.pulled.get(piece.id);
+      if (moving) {
+        pull ??= { t: 0, still: 0 };
+        pull.still = 0;
+        this.pulled.set(piece.id, pull);
+      }
+      let hop = 0;
+      let wobble = 0;
+      let scale = 1;
+      if (pull) {
+        pull.t += dt;
+        pull.still += dt;
+        if (pull.still > PULL_LINGER_S) this.pulled.delete(piece.id);
+        hop = Math.abs(Math.sin(pull.t * 22)) * 0.12;
+        wobble = Math.sin(pull.t * 30) * 0.35;
+        scale = 1 + Math.min(1, pull.t * 6) * 0.12;
+      }
       this.last.set(piece.id, { kind: piece.kind, x: piece.x, y: piece.y });
-      this.p.set(piece.x, dropHeight(age), piece.y);
-      this.place(piece.kind, counts, hash(piece.id, 1) * Math.PI * 2, 1);
+      this.p.set(piece.x, dropHeight(age) + hop, piece.y);
+      this.place(piece.kind, counts, hash(piece.id, 1) * Math.PI * 2 + wobble, scale);
     }
     for (const [id, was] of this.last) {
       if (seen.has(id)) continue;
       this.last.delete(id);
       this.age.delete(id);
+      this.pulled.delete(id);
       const from = new THREE.Vector3(was.x, 0, was.y);
       this.flying.push({ kind: was.kind, yaw: hash(id, 1) * Math.PI * 2, from, to: this.nearest(from), t: 0 });
     }
     this.flying = this.flying.filter((f) => {
       f.t += dt / FLY_S;
-      if (f.t >= 1) return false;
+      if (f.t >= 1) {
+        // It lands on the stack with a bounce.
+        f.to.squash();
+        return false;
+      }
       f.to.stackTop(this.to);
-      this.p.lerpVectors(f.from, this.to, f.t);
-      this.p.y += Math.sin(f.t * Math.PI) * 0.8;
-      this.place(f.kind, counts, f.yaw, 1 - f.t * 0.5);
+      // Slow off the ground, then whipped into the stack; a quick pop in size as it lifts off.
+      const k = f.t * f.t;
+      this.p.lerpVectors(f.from, this.to, k);
+      this.p.y += Math.sin(f.t * Math.PI) * 0.9;
+      const pop = f.t < 0.25 ? 1 + Math.sin((f.t / 0.25) * Math.PI) * 0.35 : 1 - (f.t - 0.25) * 0.6;
+      this.place(f.kind, counts, f.yaw + f.t * 4, pop);
       return true;
     });
     this.meshes.forEach((mesh, i) => {
