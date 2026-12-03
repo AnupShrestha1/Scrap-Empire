@@ -79,11 +79,12 @@ export interface MetalFind {
 
 export const METAL_FINDS: Readonly<Record<MetalId, MetalFind>> = {
   iron: { chance: 1, perLevel: 0, businessLevel: 1 },
-  aluminium: { chance: 0.3, perLevel: 0.04, businessLevel: 2 },
-  copper: { chance: 0.15, perLevel: 0.025, extraction: 1 },
-  titanium: { chance: 0.06, perLevel: 0.012, extraction: 3 },
-  gold: { chance: 0.025, perLevel: 0.006, extraction: 5 },
-  platinum: { chance: 0.01, perLevel: 0.0025, extraction: 7 },
+  // Raised (2026-12-03): mid-game, iron piled up in storage while the rarer metals trickled in.
+  aluminium: { chance: 0.42, perLevel: 0.04, businessLevel: 2 },
+  copper: { chance: 0.25, perLevel: 0.025, extraction: 1 },
+  titanium: { chance: 0.12, perLevel: 0.012, extraction: 3 },
+  gold: { chance: 0.05, perLevel: 0.006, extraction: 5 },
+  platinum: { chance: 0.025, perLevel: 0.0025, extraction: 7 },
 };
 
 export const BINS = {
@@ -167,7 +168,7 @@ export const SELL_PER_S = 10;
  * Lifetime earnings needed for each business level (index 0 is level 1). Levels unlock purchases, so new
  * options arrive at a steady pace instead of all at once.
  */
-export const BUSINESS_LEVELS: readonly number[] = [0, 300, 900, 4000, 10000, 20000, 40000, 85000];
+export const BUSINESS_LEVELS: readonly number[] = [0, 300, 900, 4000, 10000, 24000, 52000, 125000];
 
 /** Business level (1-based) for lifetime earnings. */
 export function businessLevel(earned: number): number {

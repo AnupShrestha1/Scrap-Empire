@@ -229,7 +229,9 @@ export function runBot(minutes: number, windowS = 300, profile: Profile = PROFIL
       const id = plan.id;
       const def = UPGRADES[id];
       const lvl = s.upgrades[id];
-      const cap = Math.min(def.maxLevel, Math.floor(plan.base + plan.perLevel * level()));
+      // At the top business level there's nothing left to save for, so every upgrade is fair game.
+      const top = level() >= BUSINESS_LEVELS.length;
+      const cap = top ? def.maxLevel : Math.min(def.maxLevel, Math.floor(plan.base + plan.perLevel * level()));
       if (lvl >= cap) continue;
       if (plan.needsStaff && s.employees.length === 0) continue;
       if (level() < requiredLevel(id, lvl)) continue;
