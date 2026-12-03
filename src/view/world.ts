@@ -29,6 +29,9 @@ import type { MetalId } from '../data/items';
 const PAN_S = 2.4;
 const PAN_RATE = 3;
 
+/** The main menu's camera: how far out it pulls, and how gently it moves. */
+const MENU_ZOOM = 1.35;
+const MENU_RATE = 1.2;
 /** Pick-ups closer together than this keep a combo going. */
 const COMBO_WINDOW_MS = 700;
 /** A run of at least this many pick-ups ends with a chime. */
@@ -75,6 +78,13 @@ export class World {
   private lastFrameAt = performance.now();
   /** While paused (the pause menu, or an ad), the simulation stands still; the view keeps drawing. */
   paused = false;
+  /**
+   * While the main menu is up: the yard runs on behind it (staff, trucks, machines) but the player doesn't
+   * move, and the camera drifts slowly over the yard instead of following them.
+   */
+  menu = false;
+  private menuTime = 0;
+  private zoom = 1;
   private combo = 0;
   /** Pick-ups in the current run (the combo counter shown over the player). */
   private chain = 0;
@@ -114,7 +124,7 @@ export class World {
     this.reveal.update(sim.state, 0);
     this.banner = new Banner(uiLayer);
     this.offlineCard = new OfflineCard(uiLayer);
-    const hint = new HintArrow(sim.stations, () => ctx.settings.value.hints, uiLayer, () => ({ width: this.width, height: this.height }));
+    const hint = new HintArrow(sim.stations, () => ctx.settings.value.hints && !this.menu, uiLayer, () => ({ width: this.width, height: this.height }));
     this.views.push(field, this.staff, ...this.stations.views, hint);
     this.scene.add(this.player.root, this.charge.root, hint.root, this.dust.root, this.smoke.root, this.flyers.root, this.sparkle.root);
     this.recipeCard = new RecipeCard(uiLayer, sim, () => ctx.sfx.play('upgrade'));
@@ -169,7 +179,8 @@ export class World {
 
     // The camera looks north, so screen directions are grid directions.
     if (!this.paused) {
-      input.readMove(this.move);
+      if (this.menu) this.move.x = this.move.y = 0;
+      else input.readMove(this.move);
       sim.setMoveInput(this.move.x, this.move.y);
       sim.advance(elapsed);
     }
@@ -213,6 +224,13 @@ export class World {
   }
 
   private follow(x: number, z: number, dt: number): void {
+    if (this.menu) {
+      // A slow sweep across the middle of the yard, shredders to the loading dock and back.
+      this.menuTime += dt;
+      const grid = this.ctx.sim.grid;
+      x = grid.width * (0.5 + 0.16 * Math.sin(this.menuTime * 0.12));
+      z = grid.height * 0.5 + 1.5 * Math.sin(this.menuTime * 0.09);
+    }
     if (this.pan) {
       this.pan.left -= dt;
       if (this.pan.left <= 0) this.pan = null;
@@ -221,14 +239,16 @@ export class World {
         z = this.pan.at.z + VIEW.leadTiles;
       }
     }
-    const k = 1 - Math.exp(-(this.pan ? PAN_RATE : VIEW.cameraFollowRate) * dt);
+    const k = 1 - Math.exp(-(this.pan ? PAN_RATE : this.menu ? MENU_RATE : VIEW.cameraFollowRate) * dt);
     this.focus.x += (x - this.focus.x) * k;
     // Look a little ahead (north) of the player, so they sit below centre, clear of the HUD.
     this.focus.z += (z - VIEW.leadTiles - this.focus.z) * k;
     const pitch = THREE.MathUtils.degToRad(VIEW.pitchDeg);
-    const d = this.cameraDistance();
+    const d = this.cameraDistance() * this.zoom;
     this.camera.position.set(this.focus.x, Math.sin(pitch) * d, this.focus.z + Math.cos(pitch) * d);
     this.camera.lookAt(this.focus);
+    // The menu shows more of the yard; leaving it eases back in.
+    this.zoom += ((this.menu ? MENU_ZOOM : 1) - this.zoom) * (1 - Math.exp(-2.5 * dt));
     // The sun's shadow box follows the camera, so shadows stay sharp wherever the player goes.
     this.sun.position.set(this.focus.x - 10, 22, this.focus.z + 8);
     this.sun.target.position.copy(this.focus);

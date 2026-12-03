@@ -19,6 +19,10 @@ import { Sfx } from './audio/sfx';
 import { SettingsStore } from './settings';
 import { Hud } from './ui/hud';
 import { PauseMenu } from './ui/pause';
+import { Menu, type MenuInfo } from './ui/menu';
+import { BUSINESS_LEVELS, businessLevel } from './data/balance';
+import type { GameState } from './sim/state';
+import type { Settings } from './settings';
 import { Toasts } from './ui/toasts';
 import { loadModels } from './view/assets';
 import { World } from './view/world';
@@ -50,12 +54,11 @@ async function boot(): Promise<void> {
   const input = new InputManager(window, gameEl, uiEl);
 
   const settings = new SettingsStore(platform.storage);
-  const muted = () => !settings.value.sound || platform.audioMuted();
-  const sfx = new Sfx(muted);
-  new Music(() => sfx.context, muted);
-  // The pause menu is created once the world exists; the HUD's button reaches it through this.
-  let togglePause = (): void => {};
-  const hud = new Hud(uiEl, settings, () => sim.requestDrop(), () => togglePause());
+  const sfx = new Sfx(() => !settings.value.sound || platform.audioMuted());
+  new Music(() => sfx.context, () => !settings.value.music || platform.audioMuted());
+  // The settings window is created once the world exists; the HUD's gear reaches it through this.
+  let openSettings = (): void => {};
+  const hud = new Hud(uiEl, settings, () => sim.requestDrop(), () => openSettings());
   const ctx: GameContext = { platform, sim, input, settings, sfx, hud, toasts: new Toasts(uiEl) };
 
   const bar = document.querySelector<HTMLElement>('.loader-bar');
@@ -66,46 +69,14 @@ async function boot(): Promise<void> {
   platform.loadingStop();
   world.start();
 
-  // Gameplay starts, for the portal, on the player's first input rather than on load (a Poki rule).
-  // Capture phase, so it counts even when a card or button stops the event.
-  const firstInput = (): void => {
-    window.removeEventListener('pointerdown', firstInput, true);
-    window.removeEventListener('keydown', firstInput, true);
-    if (!world.paused) platform.gameplayStart();
-  };
-  window.addEventListener('pointerdown', firstInput, true);
-  window.addEventListener('keydown', firstInput, true);
 
-  // Pause (the HUD button, Esc or P). Resuming is the natural break where a portal may show an ad; the
-  // game stays frozen and silent until it's over.
-  let resuming = false;
-  const pauseMenu = new PauseMenu(uiEl, () => void resume());
-  const pause = (): void => {
-    if (world.paused) return;
-    world.paused = true;
-    pauseMenu.show();
-    platform.gameplayStop();
-  };
-  const resume = async (): Promise<void> => {
-    if (!world.paused || resuming) return;
-    resuming = true;
-    pauseMenu.hide();
-    await platform.commercialBreak();
-    world.paused = false;
-    resuming = false;
-    platform.gameplayStart();
-  };
-  togglePause = () => (world.paused ? void resume() : pause());
-  window.addEventListener('keydown', (e) => {
-    if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) togglePause();
-  });
   // Mouse wheel and touch scrolling never scroll the page around the game.
   window.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
 
   // Offline progress: the employees' earnings for the time since the last save, and again whenever the
   // tab comes back after being hidden (the simulation itself pauses while hidden).
-  const welcome = (awayMs: number) => {
-    const result = sim.applyOffline(awayMs);
+  const welcome = (away: number) => {
+    const result = sim.applyOffline(away);
     if (result) {
       // A rewarded video interrupts play: gameplay stops for it and starts again after.
       const double = platform.rewardedAds
@@ -120,11 +91,92 @@ async function boot(): Promise<void> {
       autosave.saveNow();
     }
   };
-  if (loaded) welcome(Date.now() - loaded.savedAt);
+
+  /** A settings switch (main menu or settings window): flips it, keeps the HUD in step, returns the new state. */
+  const flip = (key: 'sound' | 'music' | 'hints'): boolean => {
+    settings.set({ [key]: !settings.value[key] });
+    hud.refreshButtons();
+    return settings.value[key];
+  };
+
+  // The main menu: returning players see it first (one click to play), with the welcome-back summary
+  // after PLAY; the settings window's MAIN MENU brings it back, and PLAY from there is a natural break
+  // where a portal may show an ad. Gameplay starts, for the portal, on PLAY or on a new player's first
+  // input rather than on load (a Poki rule).
+  let menu: Menu | null = null;
+  let awayMs = loaded ? Date.now() - loaded.savedAt : 0;
+  const openMenu = (back: boolean): void => {
+    // The yard runs on behind the menu (the player just doesn't move).
+    world.menu = true;
+    world.paused = false;
+    menu = new Menu(uiEl, menuInfo(state, settings.value), {
+      play: async () => {
+        menu = null;
+        if (back) await platform.commercialBreak();
+        world.menu = false;
+        world.paused = false;
+        platform.gameplayStart();
+        if (!back) welcome(awayMs);
+      },
+      sound: () => flip('sound'),
+      music: () => flip('music'),
+      hints: () => flip('hints'),
+    });
+  };
+
+  // The settings window (the HUD's gear, Esc or P), with the game frozen behind it. CONTINUE is the natural
+  // break where a portal may show an ad; the game stays frozen and silent until it's over.
+  let resuming = false;
+  const settingsWindow = new PauseMenu(
+    uiEl,
+    {
+      resume: () => void resume(),
+      menu: () => openMenu(true),
+      sound: () => flip('sound'),
+      music: () => flip('music'),
+    },
+    () => settings.value,
+  );
+  const pause = (): void => {
+    if (world.paused || world.menu) return;
+    world.paused = true;
+    settingsWindow.show();
+    platform.gameplayStop();
+  };
+  const resume = async (): Promise<void> => {
+    if (!world.paused || resuming) return;
+    resuming = true;
+    await platform.commercialBreak();
+    world.paused = false;
+    resuming = false;
+    platform.gameplayStart();
+  };
+  openSettings = pause;
+  window.addEventListener('keydown', (e) => {
+    if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat && !settingsWindow.open) pause();
+  });
+
+  if (loaded && state.earned > 0) openMenu(false);
+  else {
+    // Capture phase, so it counts even when a card or button stops the event.
+    const firstInput = (): void => {
+      window.removeEventListener('pointerdown', firstInput, true);
+      window.removeEventListener('keydown', firstInput, true);
+      if (!world.paused) platform.gameplayStart();
+    };
+    window.addEventListener('pointerdown', firstInput, true);
+    window.addEventListener('keydown', firstInput, true);
+    welcome(awayMs);
+  }
+
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') hiddenAt = Date.now();
-    else if (hiddenAt) welcome(Date.now() - hiddenAt);
+    else if (hiddenAt) {
+      // Time away while the first menu is still up is added to what it shows after PLAY.
+      if (menu?.open) awayMs += Date.now() - hiddenAt;
+      else welcome(Date.now() - hiddenAt);
+    }
   });
 
   const fps = fpsCounter();
@@ -142,6 +194,25 @@ async function boot(): Promise<void> {
   });
 
   if (import.meta.env.DEV) Object.assign(window, { scrap: { ...ctx, saves, autosave, world } });
+}
+
+/** What the main menu's nameplate shows: level, earnings, staff income and progress to the next level. */
+function menuInfo(state: GameState, settings: Readonly<Settings>): MenuInfo {
+  const level = businessLevel(state.earned);
+  const from = BUSINESS_LEVELS[level - 1] ?? 0;
+  const to = BUSINESS_LEVELS[level];
+  const progress = to === undefined ? 1 : (state.earned - from) / (to - from);
+  const money = (n: number) => `$${Math.floor(n).toLocaleString('en-US')}`;
+  return {
+    level,
+    earned: money(state.earned),
+    income: state.employees.length > 0 && state.autoRate >= 0.1 ? t('menu.perSecond', { amount: `$${state.autoRate.toFixed(1)}` }) : '',
+    progress,
+    progressText: to === undefined ? t('menu.maxLevel') : t('menu.toLevel', { level: level + 1, pct: Math.floor(progress * 100) }),
+    sound: settings.sound,
+    music: settings.music,
+    hints: settings.hints,
+  };
 }
 
 /** Frames per second, counted over the last second. */
