@@ -460,7 +460,7 @@ export class StaffView implements View {
 }
 
 /** Gap kept between the edge pointer and the screen edges; more at the top, under the HUD. */
-const EDGE_MARGIN = { side: 34, top: 120, bottom: 40 };
+const EDGE_MARGIN = { side: 48, top: 130, bottom: 52 };
 
 /**
  * Points the player at what the current objective is about, when hints are on: a bobbing arrow over
@@ -468,7 +468,7 @@ const EDGE_MARGIN = { side: 34, top: 120, bottom: 40 };
  * "pick up scrap" it points at the nearest piece rather than the middle of the dump site.
  */
 export class HintArrow {
-  readonly root: THREE.Mesh;
+  readonly root = new THREE.Group();
   private readonly edge: HTMLDivElement;
   private readonly target = new THREE.Vector3();
   private readonly v = new THREE.Vector3();
@@ -480,13 +480,31 @@ export class HintArrow {
     /** The canvas size in CSS pixels. */
     private readonly size: () => { width: number; height: number },
   ) {
-    const geo = new THREE.ConeGeometry(0.28, 0.6, 4).rotateX(Math.PI);
-    this.root = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffd76a }));
-    this.root.renderOrder = 5;
+    // A fat down-pointing arrow in bright green with a dark outline, drawn over everything so no
+    // machine can hide it.
+    const shape = new THREE.Shape()
+      .moveTo(-0.22, 0.75)
+      .lineTo(0.22, 0.75)
+      .lineTo(0.22, 0.25)
+      .lineTo(0.5, 0.25)
+      .lineTo(0, -0.35)
+      .lineTo(-0.5, 0.25)
+      .lineTo(-0.22, 0.25)
+      .closePath();
+    const geo = new THREE.ShapeGeometry(shape);
+    const layer = (color: number, scale: number, order: number, y = 0) => {
+      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true }));
+      mesh.scale.setScalar(scale);
+      mesh.position.y = y;
+      mesh.renderOrder = order;
+      return mesh;
+    };
+    this.root.add(layer(0x1d2238, 1.25, 20, -0.03), layer(0x3fd46b, 1, 21));
     this.edge = document.createElement('div');
     this.edge.className = 'hint-edge';
+    // A fat arrow pointing right; it's turned to point the way (see placeEdge).
     this.edge.innerHTML =
-      '<div class="hint-edge-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12M11 5l8 7-8 7" stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+      '<svg class="hint-edge-arrow" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 23h26V9l26 23-26 23V41H6z" fill="#3fd46b" stroke="#1d2238" stroke-width="5" stroke-linejoin="round"/><path d="M12 28h24" stroke="#a6f5bd" stroke-width="4" stroke-linecap="round"/></svg>';
     this.edge.hidden = true;
     // Above the world labels, under the HUD.
     uiLayer.querySelector('.labels3d')?.after(this.edge) ?? uiLayer.prepend(this.edge);
@@ -499,8 +517,9 @@ export class HintArrow {
       this.edge.hidden = true;
       return;
     }
-    this.root.position.copy(point).setY(point.y + Math.abs(Math.sin(timeMs / 260)) * 0.35);
-    this.root.rotation.y = timeMs / 600;
+    // Faces the camera and bounces, pointing down at the target.
+    this.root.position.copy(point).setY(point.y + 0.35 + Math.abs(Math.sin(timeMs / 230)) * 0.4);
+    this.root.quaternion.copy(camera.quaternion);
     this.placeEdge(point, camera);
   }
 

@@ -1206,33 +1206,23 @@ body {
   left: 0;
   top: 0;
   pointer-events: none;
+  filter: drop-shadow(0 4px 0 #1d2238);
 }
 
 .hint-edge[hidden] {
   display: none;
 }
 
+/* Only the arrow turns, nudging the way it points; the shadow (on the parent) stays below it. */
 .hint-edge-arrow {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  margin: -23px 0 0 -23px;
-  border-radius: 50%;
-  background: var(--yellow, #ffd23f);
-  border: 3px solid var(--ink, #1d1f2b);
-  box-shadow: 0 3px 0 var(--ink, #1d1f2b);
-  color: var(--ink, #1d1f2b);
-}
-
-/* Only the arrow turns (so the badge's shadow stays below it), nudging the way it points. */
-.hint-edge-arrow svg {
-  width: 26px;
-  height: 26px;
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
   animation: hint-edge-nudge 0.8s ease-in-out infinite;
 }
 
 @keyframes hint-edge-nudge {
-  0%, 100% { transform: rotate(var(--angle, 0rad)) translateX(-2px); }
-  50% { transform: rotate(var(--angle, 0rad)) translateX(4px); }
+  0%, 100% { transform: rotate(var(--angle, 0rad)) translateX(-3px); }
+  50% { transform: rotate(var(--angle, 0rad)) translateX(6px); }
 }

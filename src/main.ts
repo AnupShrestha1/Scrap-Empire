@@ -14,6 +14,7 @@ import { SAVE_KEYS, SaveManager } from './save/saveManager';
 import { parseGrid } from './sim/grid';
 import { Simulation } from './sim/simulation';
 import { createNewGame, isGameState, sanitizeState } from './sim/state';
+import { Music } from './audio/music';
 import { Sfx } from './audio/sfx';
 import { SettingsStore } from './settings';
 import { Hud } from './ui/hud';
@@ -48,7 +49,9 @@ async function boot(): Promise<void> {
   const input = new InputManager(window, gameEl, uiEl);
 
   const settings = new SettingsStore(platform.storage);
-  const sfx = new Sfx(() => !settings.value.sound || platform.audioMuted());
+  const muted = () => !settings.value.sound || platform.audioMuted();
+  const sfx = new Sfx(muted);
+  new Music(() => sfx.context, muted);
   const ctx: GameContext = { platform, sim, input, settings, sfx, hud: new Hud(uiEl, settings, () => sim.requestDrop()), toasts: new Toasts(uiEl) };
 
   const bar = document.querySelector<HTMLElement>('.loader-bar');
