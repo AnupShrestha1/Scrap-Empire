@@ -5,6 +5,8 @@
 //   3. clear a shredder's output tray: into the bins, or to the Scrap Dealer when the bins are full and the
 //      tray is filling up (so a full bin never stops the shredder),
 //   4. collect scrap from the dump site for a shredder with room.
+// With more than one employee, each keeps to an area (staffAreas) so they spread over the yard instead of
+// all rushing to the same job.
 // Holding something, they deliver it: products to a truck that wants them or else the stall, metal to its
 // bin or else the Scrap Dealer, scrap to a shredder (collecting more first if their hands aren't full).
 import { CARRY, PRICES, STAFF } from '../../data/balance';
@@ -90,6 +92,29 @@ function stuckLine(world: StaffWorld, state: GameState, line: LineDef): boolean 
   return st.out >= LINE_OUTPUT || st.outItem !== st.product;
 }
 
+/** The parts of the yard an employee looks after. */
+export type StaffArea = 'scrap' | 'storage' | 'factory';
+
+/**
+ * Who covers what, by hire order: one employee does everything; two split the shredders (scrap in, metal
+ * out) from the factory; three or more take one area each, and later hires double up where the work is
+ * heaviest (scrap, then the factory, then storage).
+ */
+const TEAMS: readonly (readonly (readonly StaffArea[])[])[] = [
+  [],
+  [['scrap', 'storage', 'factory']],
+  [['scrap', 'storage'], ['factory']],
+];
+const ROTATION: readonly StaffArea[] = ['scrap', 'storage', 'factory', 'scrap', 'factory', 'storage'];
+
+export function staffAreas(state: GameState, e: Employee): readonly StaffArea[] {
+  const n = state.employees.length;
+  const i = Math.max(0, state.employees.indexOf(e));
+  const team = TEAMS[n];
+  if (team) return team[i] ?? ['scrap', 'storage', 'factory'];
+  return [ROTATION[i % ROTATION.length]!];
+}
+
 function claims(brains: ReadonlyMap<number, Brain>, self: number) {
   const pieces = new Set<number>();
   const lineBay = new Set<string>();
@@ -108,6 +133,11 @@ function claims(brains: ReadonlyMap<number, Brain>, self: number) {
 /** The best job for this employee right now, or null. */
 function chooseTarget(e: Employee, state: GameState, world: StaffWorld, brains: ReadonlyMap<number, Brain>): StaffTarget | null {
   const taken = claims(brains, e.id);
+  const areas = new Set(staffAreas(state, e));
+  // Until a factory line is built there's nothing to run there, so its employee helps the shredders.
+  if (areas.has('factory') && areas.size === 1 && !lines(world).some((l) => state.lines[l.id]!.built)) {
+    areas.add('scrap').add('storage');
+  }
   const room = staffCapacity(state) - e.stack.length;
   const shredders = builtShredders(world, state);
   const hopperRoom = (s: ProcessorDef) => hopperCapacity(s, state) - state.processors[s.id]!.hopper;
@@ -164,21 +194,21 @@ function chooseTarget(e: Employee, state: GameState, world: StaffWorld, brains: 
     return null;
   }
 
-  // Empty-handed: trucks first, then stuck lines, then the shredders' trays, then scrap for them.
-  for (const b of world.bays) {
+  // Empty-handed, within their areas: trucks first, then stuck lines, then the shredders' trays, then scrap.
+  if (areas.has('factory')) for (const b of world.bays) {
     const bay = state.bays[b.id]!;
     if (bay.phase !== 'waiting' || !bay.item || bay.have >= bay.want || taken.lineBay.has(b.id)) continue;
     const line = lines(world).find((l) => state.lines[l.id]!.outItem === bay.item && state.lines[l.id]!.out > 0);
     if (line) return { kind: 'line', lineId: line.id, bayId: b.id };
   }
-  if (world.outlet) {
+  if (areas.has('factory') && world.outlet) {
     const stuck = lines(world).find((l) => !taken.lineClear.has(l.id) && stuckLine(world, state, l));
     if (stuck) return { kind: 'line', lineId: stuck.id, bayId: null };
   }
-  const tray = trayJob();
+  const tray = areas.has('storage') ? trayJob() : null;
   if (tray) return tray;
   const target = roomiest();
-  if (target && hopperRoom(target) > 0) {
+  if (areas.has('scrap') && target && hopperRoom(target) > 0) {
     const piece = nearestPiece();
     if (piece) return { kind: 'piece', pieceId: piece.id };
   }

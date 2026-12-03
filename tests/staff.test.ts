@@ -13,6 +13,7 @@ import { createNewGame, isGameState, sanitizeState, secondsToTicks, type GameSta
 import type { SimEvent } from '../src/sim/events';
 import type { ProcessorDef, StaffHutDef } from '../src/sim/stations';
 import { newInteractionState, stepInteraction } from '../src/sim/systems/interaction';
+import { staffAreas } from '../src/sim/systems/staff';
 
 const grid = parseGrid(YARD, STATIONS);
 const hut = STATIONS.find((s): s is StaffHutDef => s.kind === 'staffHut')!;
@@ -276,5 +277,38 @@ describe('save v11 → v12', () => {
     expect(loaded).not.toBeNull();
     const state = sanitizeState(loaded!.state, grid, STATIONS);
     expect(state.upgrades).toMatchObject({ carry: 2, staffSpeed: 0, staffCarry: 0 });
+  });
+});
+
+describe('staff areas', () => {
+  const team = (n: number) => {
+    const state = createNewGame(grid, STATIONS);
+    for (let i = 0; i < n; i++) addEmployee(state, 10.5, 12.5);
+    return state.employees.map((e) => staffAreas(state, e));
+  };
+
+  it('a lone employee does everything', () => {
+    expect(team(1)).toEqual([['scrap', 'storage', 'factory']]);
+  });
+
+  it('two split the shredders from the factory', () => {
+    expect(team(2)).toEqual([['scrap', 'storage'], ['factory']]);
+  });
+
+  it('three or more each keep to one area, every area covered', () => {
+    for (const n of [3, 4, 5, 6]) {
+      const areas = team(n);
+      expect(areas.every((a) => a.length === 1)).toBe(true);
+      expect(new Set(areas.flat())).toEqual(new Set(['scrap', 'storage', 'factory']));
+    }
+  });
+
+  it('a team of three keeps the shredder going before any line is built', () => {
+    const state = createNewGame(grid, STATIONS);
+    state.earned = BUSINESS_LEVELS[2]!;
+    for (let i = 0; i < 3; i++) addEmployee(state, 10.5, 12.5);
+    const sim = simWith(state);
+    run(sim, 20);
+    expect(Object.values(state.processors).some((p) => p.hopper > 0 || Object.values(p.tray).some((v) => v > 0))).toBe(true);
   });
 });
