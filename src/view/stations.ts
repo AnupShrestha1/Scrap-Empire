@@ -499,7 +499,15 @@ export class HintArrow {
       mesh.renderOrder = order;
       return mesh;
     };
-    this.root.add(layer(0x1d2238, 1.25, 20, -0.03), layer(0x3fd46b, 1, 21));
+    // Same look as the off-screen arrow: dark outline, a solid drop shadow under it and a light stripe
+    // down the shaft, so it reads as a chunky 3D badge rather than a flat cut-out.
+    const shadow = layer(0x1d2238, 1.25, 19, -0.2);
+    const stripe = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.09, 0.42).translate(-0.09, 0.5, 0),
+      new THREE.MeshBasicMaterial({ color: 0xa6f5bd, depthTest: false, depthWrite: false, transparent: true }),
+    );
+    stripe.renderOrder = 22;
+    this.root.add(shadow, layer(0x1d2238, 1.25, 20, -0.03), layer(0x3fd46b, 1, 21), stripe);
     this.edge = document.createElement('div');
     this.edge.className = 'hint-edge';
     // A fat arrow pointing right; it's turned to point the way (see placeEdge).
