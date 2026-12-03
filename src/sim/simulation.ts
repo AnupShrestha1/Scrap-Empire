@@ -172,6 +172,15 @@ export class Simulation {
     return result;
   }
 
+  /** Pays a bonus (a rewarded video's reward), counting towards business levels like any income. */
+  grantBonus(amount: number): void {
+    const before = businessLevel(this.state.earned);
+    this.state.money += amount;
+    this.state.earned += amount;
+    this.levelUp(before, businessLevel(this.state.earned));
+    this.dirty = true;
+  }
+
   /** Announces each business level passed between `from` and `to`, paying its chest. */
   private levelUp(from: number, to: number): void {
     for (let level = from + 1; level <= to; level++) {

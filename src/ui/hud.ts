@@ -11,6 +11,9 @@ const ICON_SOUND_OFF =
 const ICON_HINT =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z" fill="currentColor"/><path d="M9.5 19h5M10.5 21.5h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
+const ICON_PAUSE =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>';
+
 const ICON_DROP =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 18h16v3H4z" fill="currentColor"/></svg>';
 
@@ -34,6 +37,7 @@ export class Hud {
     layer: HTMLElement,
     private readonly settings: SettingsStore,
     onDrop: () => void,
+    onPause: () => void,
   ) {
     const bar = el('div', 'hud');
     const chip = el('div', 'hud-chip');
@@ -64,7 +68,10 @@ export class Hud {
     this.soundButton = iconButton(() => this.toggle('sound'));
     this.hintButton = iconButton(() => this.toggle('hints'));
     this.hintButton.innerHTML = ICON_HINT;
-    buttons.append(this.soundButton, this.hintButton);
+    const pauseButton = iconButton(onPause);
+    pauseButton.innerHTML = ICON_PAUSE;
+    pauseButton.setAttribute('aria-label', t('hud.pause'));
+    buttons.append(pauseButton, this.soundButton, this.hintButton);
 
     // Drop everything carried, from the left edge where a thumb can reach it (Q on a keyboard).
     this.dropButton = el('button', 'hud-drop');

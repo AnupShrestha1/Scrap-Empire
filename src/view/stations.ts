@@ -480,8 +480,8 @@ export class HintArrow {
     /** The canvas size in CSS pixels. */
     private readonly size: () => { width: number; height: number },
   ) {
-    // A fat down-pointing arrow in bright green with a dark outline, drawn over everything so no
-    // machine can hide it.
+    // A fat down-pointing arrow in bright green with a dark outline, drawn over the world so no machine
+    // can hide it, but under every other overlay (render orders below the ring gauges' 10).
     const shape = new THREE.Shape()
       .moveTo(-0.22, 0.75)
       .lineTo(0.22, 0.75)
@@ -501,21 +501,21 @@ export class HintArrow {
     };
     // Same look as the off-screen arrow: dark outline, a solid drop shadow under it and a light stripe
     // down the shaft, so it reads as a chunky 3D badge rather than a flat cut-out.
-    const shadow = layer(0x1d2238, 1.25, 19, -0.2);
+    const shadow = layer(0x1d2238, 1.25, 1, -0.2);
     const stripe = new THREE.Mesh(
       new THREE.PlaneGeometry(0.09, 0.42).translate(-0.09, 0.5, 0),
       new THREE.MeshBasicMaterial({ color: 0xa6f5bd, depthTest: false, depthWrite: false, transparent: true }),
     );
-    stripe.renderOrder = 22;
-    this.root.add(shadow, layer(0x1d2238, 1.25, 20, -0.03), layer(0x3fd46b, 1, 21), stripe);
+    stripe.renderOrder = 4;
+    this.root.add(shadow, layer(0x1d2238, 1.25, 2, -0.03), layer(0x3fd46b, 1, 3), stripe);
     this.edge = document.createElement('div');
     this.edge.className = 'hint-edge';
     // A fat arrow pointing right; it's turned to point the way (see placeEdge).
     this.edge.innerHTML =
       '<svg class="hint-edge-arrow" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 23h26V9l26 23-26 23V41H6z" fill="#3fd46b" stroke="#1d2238" stroke-width="5" stroke-linejoin="round"/><path d="M12 28h24" stroke="#a6f5bd" stroke-width="4" stroke-linecap="round"/></svg>';
     this.edge.hidden = true;
-    // Above the world labels, under the HUD.
-    uiLayer.querySelector('.labels3d')?.after(this.edge) ?? uiLayer.prepend(this.edge);
+    // The lowest overlay: under the world labels and everything else in the UI.
+    uiLayer.prepend(this.edge);
   }
 
   update(sim: Simulation, _dt: number, timeMs: number, camera: THREE.Camera): void {

@@ -30,4 +30,11 @@ export class CrazyGamesPlatform implements Platform {
   audioMuted(): boolean {
     return this.sdk.game.settings?.muteAudio === true;
   }
+
+  // No ads during the Basic Launch; the SDK's ad module comes in with the Full Launch.
+  readonly rewardedAds = false;
+  async commercialBreak(): Promise<void> {}
+  async rewardedBreak(): Promise<boolean> {
+    return false;
+  }
 }

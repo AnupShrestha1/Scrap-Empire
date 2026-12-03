@@ -1226,3 +1226,91 @@ body {
   0%, 100% { transform: rotate(var(--angle, 0rad)) translateX(-3px); }
   50% { transform: rotate(var(--angle, 0rad)) translateX(6px); }
 }
+
+/* Pause screen: dims the game, one big Resume button. */
+.pause-screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(29, 34, 56, 0.55);
+  pointer-events: auto;
+}
+
+.pause-screen[hidden] {
+  display: none;
+}
+
+.pause-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 34px 26px;
+  background: var(--paper);
+  border: 5px solid var(--ink);
+  border-radius: 26px;
+  box-shadow: 0 8px 0 var(--ink);
+}
+
+.pause-panel h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 38px;
+  color: var(--ink);
+}
+
+.pause-resume {
+  min-width: 200px;
+  padding: 12px 28px;
+  font-size: 26px;
+}
+
+/* Welcome back, with an optional rewarded video. The plain button is never the smaller one. */
+.offline-card {
+  width: min(420px, calc(100% - 24px));
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  align-items: center;
+  text-align: center;
+}
+
+.offline-card h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 30px;
+}
+
+.offline-card p {
+  margin: 0;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.offline-amount {
+  font-family: var(--display);
+  font-size: 40px;
+  color: #c26200;
+}
+
+.offline-buttons {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.offline-buttons .btn {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.offline-double svg {
+  width: 22px;
+  height: 22px;
+}

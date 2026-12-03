@@ -7,10 +7,9 @@ export interface KeyValueStore {
 
 /**
  * Everything the game needs from the site it runs on. Nothing outside src/platform talks to a portal SDK.
- * Ads join this interface in M5.
  */
 export interface Platform {
-  readonly name: 'local' | 'crazygames';
+  readonly name: 'local' | 'crazygames' | 'poki';
   readonly storage: KeyValueStore;
   /** BCP 47 locale such as "en-US". */
   readonly locale: string;
@@ -20,6 +19,15 @@ export interface Platform {
   gameplayStart(): void;
   /** Call at every break in play (menu, pause). Not for tab switches; the portal handles those. */
   gameplayStop(): void;
-  /** True when the portal wants the game silent, whatever the in-game sound setting says. */
+  /** True when the portal wants the game silent (its mute setting, or an ad playing), whatever the in-game setting says. */
   audioMuted(): boolean;
+  /**
+   * A natural break where the portal may show an ad (resuming from the pause menu). Resolves when play
+   * can go on; the game stays paused and silent until then.
+   */
+  commercialBreak(): Promise<void>;
+  /** Whether rewarded videos are on offer here. */
+  readonly rewardedAds: boolean;
+  /** A rewarded video the player chose; resolves true when it played and the reward is due. */
+  rewardedBreak(): Promise<boolean>;
 }
