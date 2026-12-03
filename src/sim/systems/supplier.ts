@@ -6,9 +6,13 @@ import { secondsToTicks, type GameState } from '../state';
 import type { DumpDef } from '../stations';
 import { randomKind, scatterPiece } from './field';
 
+/** While the dump site is full, how often the depot checks whether to send the truck after all. */
+const FULL_RECHECK_S = 3;
+
 /**
  * The supplier truck: arrives on a timer, tips its load onto the dump site piece by piece (they scatter
- * across the field), waits if the field is full, then leaves. Returns true if anything changed.
+ * across the field), then leaves. It isn't sent while the field is full, and if the field fills up while
+ * it's tipping, it takes the rest of its load away again. Returns true if anything changed.
  */
 export function stepSupplier(state: GameState, dump: DumpDef, events: SimEvent[]): boolean {
   const truck = state.truck;
@@ -16,6 +20,10 @@ export function stepSupplier(state: GameState, dump: DumpDef, events: SimEvent[]
   switch (truck.phase) {
     case 'away':
       if (--truck.timer > 0) return false;
+      if (field.pieces.length >= dump.capacity) {
+        truck.timer = secondsToTicks(FULL_RECHECK_S);
+        return false;
+      }
       truck.phase = 'arriving';
       truck.timer = secondsToTicks(SUPPLIER.driveInS);
       truck.load = supplyLoad(state);
@@ -29,18 +37,13 @@ export function stepSupplier(state: GameState, dump: DumpDef, events: SimEvent[]
       return true;
 
     case 'unloading':
-      if (truck.load === 0) {
+      if (truck.load === 0 || field.pieces.length >= dump.capacity) {
         truck.phase = 'leaving';
         truck.timer = secondsToTicks(SUPPLIER.driveOutS);
         events.push({ type: 'truckLeaving' });
         return true;
       }
       if (--truck.timer > 0) return false;
-      if (field.pieces.length >= dump.capacity) {
-        truck.phase = 'waiting';
-        events.push({ type: 'truckWaiting' });
-        return true;
-      }
       {
         const kind = randomKind(field, truck.load);
         scatterPiece(field, dump.zones.field, kind);
@@ -51,9 +54,9 @@ export function stepSupplier(state: GameState, dump: DumpDef, events: SimEvent[]
       return true;
 
     case 'waiting':
-      if (field.pieces.length >= dump.capacity) return false;
-      truck.phase = 'unloading';
-      truck.timer = 1;
+      // Old saves can have the truck waiting at a full yard, which it no longer does: it heads off.
+      truck.phase = 'leaving';
+      truck.timer = secondsToTicks(SUPPLIER.driveOutS);
       return true;
 
     case 'leaving':

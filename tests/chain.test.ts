@@ -138,14 +138,24 @@ describe('the dump site', () => {
     expect(state.truck.phase).toBe('leaving');
   });
 
-  it('makes the truck wait while the field is full', () => {
+  it('sends no truck while the field is full, and one once there is room', () => {
     const state = emptyGame();
     for (let i = 0; i < DUMP.capacity; i++) placePiece(state, 1, 1);
-    for (let i = 0; i < secondsToTicks(20); i++) stepSupplier(state, DUMP, []);
-    expect(state.truck.phase).toBe('waiting');
+    for (let i = 0; i < secondsToTicks(SUPPLIER.firstDeliveryS + 20); i++) stepSupplier(state, DUMP, []);
+    expect(state.truck.phase).toBe('away');
+    expect(state.field.pieces).toHaveLength(DUMP.capacity);
     state.field.pieces = [];
-    for (let i = 0; i < secondsToTicks(5); i++) stepSupplier(state, DUMP, []);
+    for (let i = 0; i < secondsToTicks(SUPPLIER.driveInS + 8); i++) stepSupplier(state, DUMP, []);
     expect(state.field.pieces.length).toBeGreaterThan(0);
+  });
+
+  it('takes the rest of its load away if the field fills up while it tips', () => {
+    const state = emptyGame();
+    Object.assign(state.truck, { phase: 'unloading', timer: 1, load: 12 });
+    for (let i = 0; i < DUMP.capacity - 1; i++) placePiece(state, 1, 1);
+    for (let i = 0; i < secondsToTicks(10); i++) stepSupplier(state, DUMP, []);
+    expect(state.field.pieces).toHaveLength(DUMP.capacity);
+    expect(['leaving', 'away']).toContain(state.truck.phase);
   });
 
   it('takes scrap back on the drop pad, but only after standing still', () => {

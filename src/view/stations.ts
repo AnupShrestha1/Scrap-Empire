@@ -478,6 +478,8 @@ export class StaffView implements View {
 
 /** Gap kept between the edge pointer and the screen edges; more at the top, under the HUD. */
 const EDGE_MARGIN = { side: 48, top: 130, bottom: 52 };
+/** The target counts as on screen (no edge arrow) inside this inset, even if it's under the top bar. */
+const ON_SCREEN_INSET = 24;
 
 /**
  * Points the player at what the current objective is about, when hints are on: a bobbing arrow over
@@ -518,18 +520,18 @@ export class HintArrow {
     };
     // Same look as the off-screen arrow: dark outline, a solid drop shadow under it and a light stripe
     // down the shaft, so it reads as a chunky 3D badge rather than a flat cut-out.
-    const shadow = layer(0x1d2238, 1.25, 1, -0.2);
+    const shadow = layer(0x1d2238, 1.16, 1, -0.12);
     const stripe = new THREE.Mesh(
       new THREE.PlaneGeometry(0.09, 0.42).translate(-0.09, 0.5, 0),
       new THREE.MeshBasicMaterial({ color: 0xa6f5bd, depthTest: false, depthWrite: false, transparent: true }),
     );
     stripe.renderOrder = 4;
-    this.root.add(shadow, layer(0x1d2238, 1.25, 2, -0.03), layer(0x3fd46b, 1, 3), stripe);
+    this.root.add(shadow, layer(0x1d2238, 1.16, 2, -0.02), layer(0x3fd46b, 1, 3), stripe);
     this.edge = document.createElement('div');
     this.edge.className = 'hint-edge';
     // A fat arrow pointing right; it's turned to point the way (see placeEdge).
     this.edge.innerHTML =
-      '<svg class="hint-edge-arrow" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 23h26V9l26 23-26 23V41H6z" fill="#3fd46b" stroke="#1d2238" stroke-width="5" stroke-linejoin="round"/><path d="M12 28h24" stroke="#a6f5bd" stroke-width="4" stroke-linecap="round"/></svg>';
+      '<svg class="hint-edge-arrow" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 23h26V9l26 23-26 23V41H6z" fill="#3fd46b" stroke="#1d2238" stroke-width="3.5" stroke-linejoin="round"/><path d="M12 28h24" stroke="#a6f5bd" stroke-width="4" stroke-linecap="round"/></svg>';
     this.edge.hidden = true;
     // The lowest overlay: under the world labels and everything else in the UI.
     uiLayer.prepend(this.edge);
@@ -582,7 +584,8 @@ export class HintArrow {
     const right = width - EDGE_MARGIN.side;
     const top = EDGE_MARGIN.top;
     const bottom = height - EDGE_MARGIN.bottom;
-    if (!behind && x >= left && x <= right && y >= top && y <= bottom) {
+    const inset = ON_SCREEN_INSET;
+    if (!behind && x >= inset && x <= width - inset && y >= inset && y <= height - inset) {
       this.edge.hidden = true;
       return;
     }
