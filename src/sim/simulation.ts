@@ -33,6 +33,8 @@ export class Simulation {
   /** The grid with every station, as given; open stations are picked from it. */
   private readonly fullGrid: Grid;
   private openKey = '';
+  /** The stations open at the current business level: only their pads and zones respond to the player. */
+  private openStations: readonly StationDef[] = [];
   readonly stations: readonly StationDef[];
   /** Player position at the start of the latest tick, for interpolating the sprite between ticks. */
   readonly prevPlayer: Vec2;
@@ -267,6 +269,7 @@ export class Simulation {
     const key = open.map((s) => s.id).join(',');
     if (key === this.openKey) return;
     this.openKey = key;
+    this.openStations = open;
     this.grid = withStations(this.fullGrid, open);
     this.staffWorld.grid = this.grid;
     const p = this.state.player;
@@ -300,7 +303,7 @@ export class Simulation {
     }
     changed = stepField(state, this.dump, TICK_MS / 1000, events) || changed;
     const moved = p.x !== this.prevPlayer.x || p.y !== this.prevPlayer.y;
-    changed = stepInteraction(state, this.stations, this.interaction, events, moved) || changed;
+    changed = stepInteraction(state, this.openStations, this.interaction, events, moved) || changed;
     changed = stepSupplier(state, this.dump, events) || changed;
     for (const def of this.processorDefs) {
       const machine = state.processors[def.id]!;
