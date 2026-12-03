@@ -1,11 +1,26 @@
 import * as THREE from 'three';
 import { ITEM_IDS, type ItemId } from '../data/items';
+import type { Look, LookPart } from '../data/looks';
 import { PLAYER } from '../data/player';
 import type { ModelKey, Models } from './assets';
 import { ITEM_HEIGHT, itemGeometry, itemMaterial } from './props';
 
 /** Characters are scaled up from Kenney's size so they read at our camera distance. */
 const SCALE = 1.7;
+/**
+ * Where each part's colour lives in the Kenney mini-characters palette (colormap.png): a 32 px strip at
+ * x, rows y0..y1 (glTF counts texture rows from the top). Recolouring a part repaints its strip in a
+ * character's own copy of the palette, keeping each pixel's shade so the gradients survive.
+ */
+const PALETTE_STRIPS: Readonly<Record<LookPart, { x: number; y0: number; y1: number }>> = {
+  shirt: { x: 96, y0: 256, y1: 384 },
+  pants: { x: 352, y0: 256, y1: 384 },
+  shoes: { x: 160, y0: 256, y1: 384 },
+  skin: { x: 416, y0: 384, y1: 512 },
+  hair: { x: 32, y0: 384, y1: 512 },
+};
+const STRIP_W = 32;
+
 /** Most items drawn on a back; anything past this is implied. */
 const MAX_SHOWN = 24;
 /** The carried stack's size relative to the items' own. */
@@ -37,6 +52,9 @@ export class Character {
   /** Seconds since the last squash (picking something up), for a quick springy bounce. */
   private squashAge = Infinity;
   private readonly model: THREE.Object3D;
+  /** The shared palette material this character came with, and its own recoloured copy (setLook). */
+  private baseMaterial?: THREE.MeshStandardMaterial;
+  private lookMaterial?: THREE.MeshStandardMaterial;
 
   constructor(models: Models, key: ModelKey) {
     const model = models.get(key);
@@ -58,6 +76,61 @@ export class Character {
     this.root.add(this.stack);
     // Every item's stack mesh up front, so the first pick-up of a new kind adds no new object to the scene.
     for (const item of ITEM_IDS) this.stackMesh(item);
+  }
+
+  /**
+   * Dresses the character: its own copy of the palette with each part's strip repainted (other
+   * characters, which share the original, are untouched).
+   */
+  setLook(look: Look): void {
+    const skinned: THREE.SkinnedMesh[] = [];
+    this.model.traverse((o) => {
+      if ((o as THREE.SkinnedMesh).isSkinnedMesh) skinned.push(o as THREE.SkinnedMesh);
+    });
+    const first = skinned[0];
+    if (!first) return;
+    this.baseMaterial ??= first.material as THREE.MeshStandardMaterial;
+    const image = this.baseMaterial.map?.image as CanvasImageSource & { width: number; height: number };
+    if (!image) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const g = canvas.getContext('2d', { willReadFrequently: true })!;
+    g.drawImage(image, 0, 0);
+    const scale = image.width / 512;
+    for (const part of Object.keys(PALETTE_STRIPS) as LookPart[]) {
+      const strip = PALETTE_STRIPS[part];
+      const x = Math.round(strip.x * scale);
+      const y = Math.round(strip.y0 * scale);
+      const w = Math.round(STRIP_W * scale);
+      const h = Math.round((strip.y1 - strip.y0) * scale);
+      const px = g.getImageData(x, y, w, h);
+      const d = px.data;
+      // The strip's average brightness, so each pixel keeps how much lighter or darker than it it was.
+      let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += luma(d[i]!, d[i + 1]!, d[i + 2]!);
+      const mean = Math.max(1, sum / (d.length / 4));
+      const c = new THREE.Color(look[part]);
+      const [r, gr, b] = [c.r * 255, c.g * 255, c.b * 255];
+      for (let i = 0; i < d.length; i += 4) {
+        const k = THREE.MathUtils.clamp(luma(d[i]!, d[i + 1]!, d[i + 2]!) / mean, 0.6, 1.35);
+        d[i] = Math.min(255, r * k);
+        d[i + 1] = Math.min(255, gr * k);
+        d[i + 2] = Math.min(255, b * k);
+      }
+      g.putImageData(px, x, y);
+    }
+    const map = new THREE.CanvasTexture(canvas);
+    map.flipY = false;
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.magFilter = this.baseMaterial.map!.magFilter;
+    map.minFilter = this.baseMaterial.map!.minFilter;
+    const old = this.lookMaterial;
+    this.lookMaterial = this.baseMaterial.clone();
+    this.lookMaterial.map = map;
+    for (const mesh of skinned) mesh.material = this.lookMaterial;
+    old?.map?.dispose();
+    old?.dispose();
   }
 
   /** Moves to (x, z) this frame; facing and animation follow from the movement. */
@@ -155,4 +228,9 @@ export class Character {
     }
     return mesh;
   }
+}
+
+/** Perceived brightness of a colour (0..255). */
+function luma(r: number, g: number, b: number): number {
+  return 0.299 * r + 0.587 * g + 0.114 * b;
 }
