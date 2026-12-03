@@ -153,6 +153,7 @@ export const en = {
   'next.8': 'Top level',
   'hud.next': 'Next: {what}',
   'hud.level': 'Lv {level}',
+  'hud.income': '+${rate}/s',
   'upgradeName.carry': 'Carry capacity',
   'upgradeName.shredderSpeed': 'Shredder speed',
   'upgradeName.binSize': 'Bin size',
