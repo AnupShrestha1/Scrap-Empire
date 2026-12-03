@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Tile, type Grid, type TileId } from '../sim/grid';
+import type { Rect } from '../sim/stations';
 import { COLORS, fences, hash, lampPost, trees } from './props';
 import { bake, fitToFootprint, type Models } from './assets';
 
@@ -36,7 +37,7 @@ function shade(color: number, f: number): string {
  * The whole yard floor painted into one texture on one plane (one draw call), with a wide grass
  * surround so the camera never sees the edge of the world.
  */
-export function buildGround(grid: Grid, models: Models): THREE.Object3D {
+export function buildGround(grid: Grid, models: Models, bays: readonly Rect[] = []): THREE.Object3D {
   const group = new THREE.Group();
   const canvas = document.createElement('canvas');
   canvas.width = grid.width * PX;
@@ -61,6 +62,7 @@ export function buildGround(grid: Grid, models: Models): THREE.Object3D {
     }
   }
   kerbs(g, grid);
+  bayMarkings(g, bays);
   roadMarkings(g, grid);
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -303,6 +305,41 @@ function speckle(g: CanvasRenderingContext2D, tile: TileId, base: number, x: num
       g.ellipse(x * PX + PX / 2, y * PX + PX / 2, PX * 0.35, PX * 0.22, hash(x, y) * Math.PI, 0, Math.PI * 2);
       g.fill();
     }
+  }
+}
+
+/**
+ * Loading-dock paint for each truck bay: a yellow parking box open towards the road, with a hatched stop
+ * bar at the dock end, so the big concrete yard reads as a loading dock.
+ */
+function bayMarkings(g: CanvasRenderingContext2D, bays: readonly Rect[]): void {
+  const line = 3;
+  for (const r of bays) {
+    const x0 = (r.x - 0.3) * PX;
+    const x1 = (r.x + r.w + 1.2) * PX;
+    const y0 = (r.y - 0.08) * PX;
+    const y1 = (r.y + r.h + 0.08) * PX;
+    g.fillStyle = 'rgba(255, 201, 60, 0.85)';
+    g.fillRect(x0, y0, x1 - x0, line);
+    g.fillRect(x0, y1 - line, x1 - x0, line);
+    g.fillRect(x0, y0, line, y1 - y0);
+    // Hatched stop bar just inside the dock end.
+    const bar = PX * 0.28;
+    g.save();
+    g.beginPath();
+    g.rect(x0 + line + 2, y0 + line, bar, y1 - y0 - 2 * line);
+    g.clip();
+    g.fillStyle = 'rgba(255, 201, 60, 0.85)';
+    g.fillRect(x0 + line + 2, y0, bar, y1 - y0);
+    g.strokeStyle = 'rgba(29, 34, 56, 0.75)';
+    g.lineWidth = 3;
+    for (let y = y0 - bar; y < y1 + bar; y += 7) {
+      g.beginPath();
+      g.moveTo(x0, y);
+      g.lineTo(x0 + bar * 2, y + bar * 2);
+      g.stroke();
+    }
+    g.restore();
   }
 }
 

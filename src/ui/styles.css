@@ -50,33 +50,43 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+/* Loading screen: the title in the game's display font over a progress bar. */
 #loader {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 160px;
-  height: 6px;
-  margin: -3px 0 0 -80px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.15);
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+
+.loader-title {
+  font-family: 'Lilita One', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  font-size: clamp(40px, 9vw, 84px);
+  line-height: 1;
+  color: #ffd23f;
+  -webkit-text-stroke: 3px #1d2238;
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 #1d2238;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.loader-track {
+  width: min(280px, 60vw);
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 3px solid #1d2238;
   overflow: hidden;
 }
 
 .loader-bar {
-  width: 40%;
+  width: 0;
   height: 100%;
-  border-radius: 3px;
   background: var(--accent);
-  animation: loader 1.1s ease-in-out infinite;
-}
-
-@keyframes loader {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(250%);
-  }
+  transition: width 0.2s ease-out;
 }
 
 .joystick-base {
@@ -1313,4 +1323,9 @@ body {
 .offline-double svg {
   width: 22px;
   height: 22px;
+}
+
+/* While loading, only the loading bar shows: no empty HUD boxes or buttons over it. */
+#ui.loading > :not(#loader) {
+  visibility: hidden;
 }
