@@ -203,6 +203,32 @@ describe('employees', () => {
     expect(e.stack.filter((i) => i === 'scrap').length).toBeLessThan(staffCapacity(state));
   });
 
+  it('unjam a shredder that stops short of a full tray once the rare metals are unlocked', () => {
+    // With gold unlocked a finished piece waits for room for every metal it could give, so the shredder
+    // stops with the tray well short of full; the iron bin is full, and a line is waiting for copper.
+    const state = createNewGame(grid, STATIONS);
+    state.field.pieces = [];
+    state.truck.timer = secondsToTicks(600);
+    state.earned = BUSINESS_LEVELS[5]!;
+    state.upgrades.extraction = 5;
+    state.lines['line-1']!.built = true;
+    state.lines['line-1']!.product = 'motor';
+    state.bins['bin-iron']!.count = 30;
+    const shredder = state.processors.shredder!;
+    const def = STATIONS.find((st) => st.id === 'shredder') as ProcessorDef;
+    shredder.hopper = hopperCapacity(def, state);
+    shredder.tray.iron = trayCapacity(def, state) - 4;
+    addEmployee(state, 24.5, 14.5);
+    const processed: SimEvent[] = [];
+    const drained: SimEvent[] = [];
+    const sim = simWith(state);
+    for (let i = 0; i < 4 * 120; i++) {
+      sim.advance(250);
+      processed.push(...sim.drainEvents(drained).filter((ev) => ev.type === 'processed' && ev.station === 'shredder'));
+    }
+    expect(processed.length).toBeGreaterThan(5);
+  });
+
   it('clear a line stuck on old products by selling them at the stall', () => {
     const state = createNewGame(grid, STATIONS);
     state.field.pieces = [];

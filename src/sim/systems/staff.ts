@@ -14,7 +14,7 @@ import { isMetal, isProduct, ITEM_IDS, type ItemId } from '../../data/items';
 import { LINE_OUTPUT } from '../../data/balance';
 import { PIECE_KINDS, pieceItem } from '../../data/scrap';
 import { SIM } from '../../config';
-import { binCapacity, hopperCapacity, staffCapacity, staffSpeed, trayCapacity } from '../effective';
+import { binCapacity, hopperCapacity, processorCycleTicks, staffCapacity, staffSpeed, trayCapacity } from '../effective';
 import type { SimEvent } from '../events';
 import type { Grid } from '../grid';
 import { findPath, nearestWalkableIn } from '../path';
@@ -159,11 +159,14 @@ function chooseTarget(e: Employee, state: GameState, world: StaffWorld, brains: 
       if (taken.trays.has(s.id)) continue;
       const machine = state.processors[s.id]!;
       const tray = machine.tray;
+      // The shredder has stopped (a finished piece is waiting for tray room: it needs room for every metal the
+      // piece could give, so with the rare metals unlocked that's well before the tray is full) or soon will:
+      // take everything, storing what fits and selling the rest, rather than only the metal that has room.
+      const stopped = machine.progress >= processorCycleTicks(s, state, machine);
+      const nearlyFull = trayTotal(machine) >= trayCapacity(s, state) - 2;
+      if ((stopped || nearlyFull) && world.dealer) return { kind: 'tray', shredderId: s.id, overflow: true };
       const storable = ITEM_IDS.some((item) => tray[item] > 0 && binFor(world, item) && binRoom(state, binFor(world, item)!) > 0);
       if (storable) return { kind: 'tray', shredderId: s.id, overflow: false };
-      // The bins are full: once the tray is nearly full too, sell its metal rather than let the shredder stop.
-      const nearlyFull = trayTotal(machine) >= trayCapacity(s, state) - 2;
-      if (nearlyFull && world.dealer) return { kind: 'tray', shredderId: s.id, overflow: true };
     }
     return null;
   };
@@ -294,13 +297,14 @@ function act(e: Employee, target: StaffTarget, state: GameState, world: StaffWor
       const tray = state.processors[target.shredderId]!.tray;
       // Scrap already in hand doesn't take room here: an employee stuck holding it can still clear the jam.
       if (staffCapacity(state) - e.stack.filter((i) => i !== 'scrap').length <= 0) return 'done';
-      const item = ITEM_IDS.find((i) => {
-        if (tray[i] === 0) return false;
-        if (target.overflow) return true;
+      const fits = (i: ItemId) => {
         const bin = binFor(world, i);
-        const carried = e.stack.filter((s) => s === i).length;
-        return !!bin && binRoom(state, bin) > carried;
-      });
+        return !!bin && binRoom(state, bin) > e.stack.filter((s) => s === i).length;
+      };
+      // Metal that fits in storage first (the copper a line needs mustn't sit behind the iron); when clearing a
+      // jam, then the rest, to sell.
+      const item =
+        ITEM_IDS.find((i) => tray[i] > 0 && fits(i)) ?? (target.overflow ? ITEM_IDS.find((i) => tray[i] > 0) : undefined);
       if (!item) return 'done';
       tray[item]--;
       e.stack.push(item);
