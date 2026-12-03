@@ -27,9 +27,30 @@ import { Toasts } from './ui/toasts';
 import { loadModels } from './view/assets';
 import { World } from './view/world';
 
+// The loading screen lives in index.html, so it shows before this code arrives; this drives its bar.
+const loader = document.getElementById('loader');
+const loaderFill = loader?.querySelector<HTMLElement>('.fill');
+const loaderStatus = loader?.querySelector<HTMLElement>('.status');
+
+/** Moves the loading bar to `pct` (0..100), with a status line under it. */
+function loading(pct: number, text: string): void {
+  if (loaderFill) loaderFill.style.width = `${Math.max(5, Math.min(100, pct))}%`;
+  loader?.setAttribute('aria-valuenow', String(Math.round(pct)));
+  if (loaderStatus) loaderStatus.textContent = text;
+}
+
+/** Fades the loading screen out and removes it. */
+function loaderDone(): void {
+  if (!loader) return;
+  clearInterval((window as unknown as { __loaderTips?: number }).__loaderTips);
+  loader.classList.add('done');
+  setTimeout(() => loader.remove(), 600);
+}
+
 async function boot(): Promise<void> {
   const gameEl = requireElement('game');
   const uiEl = requireElement('ui');
+  loading(8, t('loading.start'));
 
   const platform = await createPlatform();
   platform.loadingStart();
@@ -61,10 +82,12 @@ async function boot(): Promise<void> {
   const hud = new Hud(uiEl, settings, () => sim.requestDrop(), () => openSettings());
   const ctx: GameContext = { platform, sim, input, settings, sfx, hud, toasts: new Toasts(uiEl) };
 
-  const bar = document.querySelector<HTMLElement>('.loader-bar');
-  const models = await loadModels((done) => bar?.style.setProperty('width', `${Math.round(done * 100)}%`));
+  loading(15, t('loading.models'));
+  const models = await loadModels((done) => loading(15 + done * 75, t('loading.models')));
+  loading(95, t('loading.yard'));
   const world = new World(gameEl, ctx, models, uiEl);
-  document.getElementById('loader')?.remove();
+  loading(100, t('loading.ready'));
+  loaderDone();
   uiEl.classList.remove('loading');
   platform.loadingStop();
   world.start();
@@ -242,9 +265,8 @@ function requireElement(id: string): HTMLElement {
 
 boot().catch((err: unknown) => {
   console.error(err);
-  document.getElementById('loader')?.remove();
-  const message = document.createElement('p');
-  message.className = 'boot-error';
-  message.textContent = t('boot.error');
-  document.getElementById('ui')?.append(message);
+  // The loading screen stays, with its Try again button.
+  clearInterval((window as unknown as { __loaderTips?: number }).__loaderTips);
+  loader?.classList.add('failed');
+  if (loaderStatus) loaderStatus.textContent = t('boot.error');
 });

@@ -5,12 +5,150 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>Scrap Empire</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <style>
+      /* The loading screen: inline so it shows the moment the page opens, before the game's code arrives. */
+      #loader {
+        position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; gap: 20px; padding: 24px 16px; overflow: hidden; color: #1d2238;
+        background: radial-gradient(120% 70% at 50% 115%, #f3d39a 0%, #f3d39a 38%, rgba(243, 211, 154, 0) 39%),
+          linear-gradient(180deg, #5fb4f5 0%, #8ccdfa 55%, #c9ebff 100%);
+        font-family: 'Nunito', 'Arial Rounded MT Bold', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        transition: opacity 0.5s ease, transform 0.5s ease; user-select: none; -webkit-user-select: none;
+      }
+      #loader.done { opacity: 0; transform: scale(1.04); pointer-events: none; }
+      #loader .cloud {
+        position: absolute; height: 40px; border-radius: 999px; background: rgba(255, 255, 255, 0.85);
+        box-shadow: 28px -16px 0 4px rgba(255, 255, 255, 0.85), 64px -5px 0 -2px rgba(255, 255, 255, 0.85);
+        animation: ld-drift linear infinite;
+      }
+      #loader .c1 { width: 120px; top: 10%; animation-duration: 40s; animation-delay: -8s; }
+      #loader .c2 { width: 90px; top: 26%; animation-duration: 55s; animation-delay: -32s; opacity: 0.7; }
+      @keyframes ld-drift { from { left: -240px; } to { left: 110%; } }
+      #loader h1 {
+        position: relative; margin: 0; text-align: center; color: #fff; letter-spacing: 1px; text-transform: uppercase;
+        font: 400 clamp(44px, 10vw, 86px) / 0.9 'Lilita One', 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
+        -webkit-text-stroke: 0.09em #1d2238; paint-order: stroke fill; text-shadow: 0 0.08em 0 #1d2238;
+        transform: rotate(-3deg); animation: ld-bob 2.4s ease-in-out infinite;
+      }
+      #loader h1 span { display: block; color: #ffc21a; font-size: 0.8em; }
+      #loader h1 span + span { color: #ff8a3d; font-size: 1em; }
+      @keyframes ld-bob { 50% { transform: rotate(-3deg) translateY(-6px); } }
+      /* A little magnet crane swinging scrap from a pile into a bin, over and over. */
+      #loader .scene { position: relative; width: 250px; height: 120px; }
+      #loader .rail { position: absolute; left: 10px; right: 10px; top: 4px; height: 8px; border-radius: 4px; background: #1d2238; }
+      #loader .crane { position: absolute; left: 22px; top: 0; width: 40px; animation: ld-crane 2.4s ease-in-out infinite; }
+      #loader .trolley { width: 34px; height: 14px; margin: 0 auto; border-radius: 4px; background: #ffc21a; border: 3px solid #1d2238; box-sizing: border-box; }
+      #loader .cable { width: 3px; height: 26px; margin: 0 auto; background: #1d2238; animation: ld-cable 2.4s ease-in-out infinite; transform-origin: top; }
+      #loader .magnet {
+        width: 32px; height: 20px; margin: 0 auto; border: 4px solid #1d2238; border-top: none;
+        border-radius: 0 0 16px 16px; box-sizing: border-box; background: linear-gradient(90deg, #e94a4a 50%, #ff6b6b 50%);
+        animation: ld-magnet 2.4s ease-in-out infinite;
+      }
+      #loader .piece {
+        width: 18px; height: 14px; margin: 1px auto 0; border-radius: 3px; background: #9aa3b5; border: 3px solid #1d2238;
+        box-sizing: border-box; animation: ld-piece 2.4s ease-in infinite;
+      }
+      #loader .pile { position: absolute; left: 14px; bottom: 6px; width: 54px; height: 24px; }
+      #loader .pile i {
+        position: absolute; bottom: 0; width: 20px; height: 14px; border-radius: 3px; border: 3px solid #1d2238;
+        box-sizing: border-box; background: #9aa3b5;
+      }
+      #loader .pile i:nth-child(1) { left: 0; background: #c48a5c; }
+      #loader .pile i:nth-child(2) { left: 17px; }
+      #loader .pile i:nth-child(3) { left: 34px; background: #7f8aa0; }
+      #loader .pile i:nth-child(4) { left: 9px; bottom: 11px; background: #c9ced8; }
+      #loader .bin {
+        position: absolute; right: 18px; bottom: 6px; width: 56px; height: 34px; border: 4px solid #1d2238;
+        border-top-width: 6px; border-radius: 4px 4px 8px 8px; box-sizing: border-box; background: #4aa8e0;
+        animation: ld-bin 2.4s ease-out infinite;
+      }
+      @keyframes ld-crane { 0%, 12% { transform: translateX(0); } 50%, 62% { transform: translateX(164px); } 100% { transform: translateX(0); } }
+      @keyframes ld-cable { 0% { height: 44px; } 12% { height: 26px; } 50% { height: 26px; } 58% { height: 38px; } 70%, 100% { height: 26px; } }
+      @keyframes ld-magnet { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-8deg); } 50% { transform: rotate(6deg); } 60% { transform: rotate(0); } }
+      @keyframes ld-piece {
+        0%, 56% { transform: translateY(0); opacity: 1; }
+        66% { transform: translateY(34px); opacity: 1; }
+        67%, 92% { transform: translateY(34px); opacity: 0; }
+        100% { transform: translateY(0); opacity: 0; }
+      }
+      @keyframes ld-bin { 0%, 64% { transform: scale(1); } 70% { transform: scale(1.12, 0.9); } 78%, 100% { transform: scale(1); } }
+      #loader .bar {
+        position: relative; width: min(360px, 82vw); height: 24px; border-radius: 999px; background: #fffdf6;
+        border: 3px solid #1d2238; box-shadow: 0 4px 0 #1d2238; overflow: hidden; box-sizing: border-box;
+      }
+      #loader .fill {
+        height: 100%; width: 0%; border-radius: 999px; transition: width 0.35s ease;
+        background: repeating-linear-gradient(-45deg, #ffc21a 0 12px, #ffd85a 12px 24px);
+        background-size: 34px 34px; animation: ld-stripes 0.8s linear infinite;
+      }
+      @keyframes ld-stripes { to { background-position: 34px 0; } }
+      #loader .status { margin-top: -6px; font-size: 16px; font-weight: 800; min-height: 1.2em; }
+      #loader > :not(.cloud) { position: relative; z-index: 1; }
+      #loader .tip {
+        max-width: min(420px, 88vw); padding: 9px 16px; border-radius: 14px; background: rgba(255, 253, 246, 0.92);
+        border: 2.5px solid #1d2238; font-size: 15px; font-weight: 600; text-align: center; line-height: 1.35;
+        transition: opacity 0.3s ease;
+      }
+      #loader .tip b { color: #d95a10; font-weight: 800; }
+      #loader .tip.fade { opacity: 0; }
+      #loader.failed .scene, #loader.failed .bar { display: none; }
+      #loader .retry {
+        display: none; font: 400 20px 'Lilita One', 'Trebuchet MS', sans-serif; color: #fff; background: #3ccf5a;
+        border: 3px solid #1d2238; border-radius: 14px; padding: 8px 22px; box-shadow: 0 4px 0 #1d2238; cursor: pointer;
+      }
+      #loader.failed .retry { display: block; }
+      @media (max-height: 500px) {
+        #loader { gap: 12px; }
+        #loader h1 { font-size: clamp(34px, 8vh, 52px); }
+        #loader .scene { transform: scale(0.75); margin: -14px 0; }
+        #loader .tip { display: none; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #loader *, #loader { animation: none !important; }
+      }
+    </style>
   </head>
   <body>
-    <div id="game"></div>
-    <div id="ui" class="loading">
-      <div id="loader" aria-hidden="true"><div class="loader-title">Scrap Empire</div><div class="loader-track"><div class="loader-bar"></div></div></div>
+    <div id="loader" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5">
+      <div class="cloud c1"></div><div class="cloud c2"></div>
+      <h1><span>Scrap</span><span>Empire</span></h1>
+      <div class="scene" aria-hidden="true">
+        <div class="rail"></div>
+        <div class="crane"><div class="trolley"></div><div class="cable"></div><div class="magnet"></div><div class="piece"></div></div>
+        <div class="pile"><i></i><i></i><i></i><i></i></div>
+        <div class="bin"></div>
+      </div>
+      <div class="bar"><div class="fill" style="width: 5%"></div></div>
+      <div class="status">Loading…</div>
+      <div class="tip"></div>
+      <button class="retry" type="button" onclick="location.reload()">Try again</button>
     </div>
+    <script>
+      // Tips while the game loads, one every few seconds (main.ts stops them when it's ready).
+      (function () {
+        var tips = [
+          'Walk over scrap to <b>pick it up</b>; the magnet pulls nearby pieces in.',
+          'Feed the <b>shredder</b>, then collect the metal from its tray.',
+          'Stand still on a <b>pad</b> for a moment to buy, build or sell.',
+          '<b>Buyer trucks</b> pay more than the stall for the products they order.',
+          'Hire <b>staff</b> at the hut: they keep the yard running, even while you are away.',
+          'Rare metals like <b>gold</b> and <b>platinum</b> turn up as you upgrade Extraction.',
+        ];
+        var el = document.querySelector('#loader .tip');
+        var i = Math.floor(Math.random() * tips.length);
+        function show() {
+          el.classList.add('fade');
+          setTimeout(function () {
+            el.innerHTML = tips[i++ % tips.length];
+            el.classList.remove('fade');
+          }, 300);
+        }
+        el.innerHTML = tips[i++ % tips.length];
+        window.__loaderTips = setInterval(show, 4200);
+      })();
+    </script>
+    <div id="game"></div>
+    <div id="ui" class="loading"></div>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>
