@@ -62,6 +62,7 @@ async function boot(): Promise<void> {
   const models = await loadModels((done) => bar?.style.setProperty('width', `${Math.round(done * 100)}%`));
   const world = new World(gameEl, ctx, models, uiEl);
   document.getElementById('loader')?.remove();
+  uiEl.classList.remove('loading');
   platform.loadingStop();
   world.start();
 

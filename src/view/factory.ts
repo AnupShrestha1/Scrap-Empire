@@ -66,8 +66,8 @@ export class FactoryView implements View {
     screen.position.add(new THREE.Vector3(x + w / 2 + 0.6, 1.1, y + THICK + 0.25));
     scene.add(chimney, screen);
     this.title = labels.add('area-title');
-    // Over the front wall, clear of the speed pads' labels behind the building.
-    this.title.at.set(x + w / 2, 1.6, y + h);
+    // Well above the front wall, so it sits clear of the line plates inside and the pads behind.
+    this.title.at.set(x + w / 2, 2.6, y + h + 0.4);
 
     def.lines.forEach((line, i) => {
       const z = line.output.y + line.output.h / 2;

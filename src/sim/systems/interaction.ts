@@ -77,6 +77,8 @@ export function stepInteraction(
   if (hit.zone === 'build') return stepBuild(state, hit.station, inter, events);
   if (hit.zone === 'buildMachine') return stepBuildMachine(state, hit.station, inter, events);
   if (hit.zone === 'hire') return stepHire(state, hit.station, inter, events);
+  // The recipe pad does nothing (and isn't drawn) until the factory has a line to choose for.
+  if (hit.zone === 'recipes' && hit.station.kind === 'factory' && !hit.station.lines.some((l) => state.lines[l.id]?.built)) return false;
   if (hit.zone === 'recipes' || hit.zone === 'stock') {
     // Opens a card once per visit (choosing products, or what to sell from storage); the choice comes
     // back through Simulation.setLineProduct or Simulation.sellStock.

@@ -102,7 +102,8 @@ export class World {
     this.setUpLights(mobile);
 
     const { sim } = ctx;
-    this.scene.add(buildGround(sim.grid, models));
+    const bays = sim.stations.flatMap((s) => (s.kind === 'bay' ? [s.rect] : []));
+    this.scene.add(buildGround(sim.grid, models, bays));
     this.player = new Character(models, 'player');
     this.staff = new StaffView(this.scene, models);
     const dump = sim.stations.find((s) => s.kind === 'dump');

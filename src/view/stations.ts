@@ -68,11 +68,19 @@ export function createStationViews(
       case 'factory': {
         out.factory = new FactoryView(scene, models, labels, s, smoke);
         views.push(out.factory);
-        // Behind the factory: the pad that opens the recipe card.
-        scene.add(new PadProp(s.zones.recipes.w, s.zones.recipes.h, '☰', 0x7b5cc8).placeOn(s.zones.recipes).root);
+        // Behind the factory: the pad that opens the recipe card, shown once there's a line to choose for.
+        const pad = new PadProp(s.zones.recipes.w, s.zones.recipes.h, '☰', 0x7b5cc8).placeOn(s.zones.recipes).root;
+        scene.add(pad);
         const label = labels.add('pad-title');
         label.at.copy(centre(s.zones.recipes, 0.7));
-        label.el.textContent = t('factory.recipes');
+        const factory = s;
+        views.push({
+          update(sim: Simulation): void {
+            const any = factory.lines.some((l) => sim.state.lines[l.id]?.built);
+            pad.visible = any;
+            setText(label, any ? t('factory.recipes') : '');
+          },
+        });
         break;
       }
       case 'bay': {
@@ -359,9 +367,11 @@ export class BinView implements View {
 
 class CashPadView implements View {
   private readonly title: Label;
+  private readonly pad: THREE.Object3D;
 
   constructor(scene: THREE.Object3D, labels: LabelMaker, private readonly def: CashPadDef) {
-    scene.add(new PadProp(1, 1, '$').placeOn(def.rect).root);
+    this.pad = new PadProp(1, 1, '$').placeOn(def.rect).root;
+    scene.add(this.pad);
     this.title = labels.add('pad-title');
     this.title.at.copy(centre(def.rect, 0.7));
   }
@@ -369,6 +379,13 @@ class CashPadView implements View {
   update(sim: Simulation): void {
     const id: UpgradeId = this.def.upgrade;
     const def = UPGRADES[id];
+    // An upgrade for a line that isn't built yet (Line speed) stays hidden until it is.
+    const waiting = def.requiresLine !== undefined && !sim.state.lines[def.requiresLine]?.built;
+    this.pad.visible = !waiting;
+    if (waiting) {
+      setText(this.title, '');
+      return;
+    }
     const level = sim.state.upgrades[id];
     const max = level >= def.maxLevel;
     const name = t(`upgrade.${id}` as StringKey, { level: Math.min(level + 1, def.maxLevel) });

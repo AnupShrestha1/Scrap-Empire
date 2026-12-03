@@ -144,10 +144,14 @@ describe('a production line', () => {
 });
 
 describe('the recipe pad', () => {
-  it('opens the recipe card after the stand-still, once per visit', () => {
+  it('opens the recipe card after the stand-still, once per visit, once a line is built', () => {
     const state = createNewGame(grid, STATIONS);
     const pad = factory.zones.recipes;
-    const events = standAt(state, pad.x, pad.y, secondsToTicks(PURCHASE.delayS) + 20);
+    const before = standAt(state, pad.x, pad.y, secondsToTicks(PURCHASE.delayS) + 20);
+    expect(before.filter((e) => e.type === 'recipesOpen')).toHaveLength(0);
+    const built = createNewGame(grid, STATIONS);
+    built.lines[line1.id]!.built = true;
+    const events = standAt(built, pad.x, pad.y, secondsToTicks(PURCHASE.delayS) + 20);
     expect(events.filter((e) => e.type === 'recipesOpen')).toHaveLength(1);
   });
 
