@@ -167,7 +167,7 @@ export const SELL_PER_S = 10;
  * Lifetime earnings needed for each business level (index 0 is level 1). Levels unlock purchases, so new
  * options arrive at a steady pace instead of all at once.
  */
-export const BUSINESS_LEVELS: readonly number[] = [0, 300, 800, 4000, 10000, 20000, 38000, 70000];
+export const BUSINESS_LEVELS: readonly number[] = [0, 300, 900, 4000, 10000, 20000, 40000, 85000];
 
 /** Business level (1-based) for lifetime earnings. */
 export function businessLevel(earned: number): number {

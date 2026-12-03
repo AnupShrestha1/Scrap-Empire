@@ -313,6 +313,23 @@ Income grows steadily: about $440/min in the first 5 minutes, $1,600 by minute 1
 | Late objective rewards | $3,000 / 5,000 / 10,000 / 20,000 | **$2,000 / 2,500 / 3,500 / 5,000** | Same: about one to two minutes of income each |
 | Rotating goals | $5,000 × 1.5 per round | **$3,000 × 1.4** | In line with late income |
 
+### 8.3a Second pass (2026-12-03)
+
+The bot had been saving only for the most urgent big unlock (the next line slot first), so the $12,000 fourth line blocked the second shredder and Extraction for over twenty minutes; it now saves for the cheapest one open, and treats every Extraction level as a step towards the next metal. With that, the real problem showed: the rarer metals arrived far too late (titanium at 42 min, gold at 49, platinum never), so two-thirds of the products were never made.
+
+| | Before | Now | Why |
+|---|---|---|---|
+| Business levels | $300 / 800 / 4,000 / 10,000 / 20,000 / 38,000 / 70,000 | $300 / **900** / 4,000 / 10,000 / 20,000 / **40,000** / **85,000** | Level 3 came at 2:49 (early); with metals on time, level 8 came at 35 min |
+
+| Metal | Before | Now |
+|---|---|---|
+| Copper | 4:23 | 3:47 |
+| Titanium | 42:29 | ~16 min |
+| Gold | 48:58 | ~22 min |
+| Platinum | never | ~30 min |
+
+Levels now land at 1:50 / 3:37 / 7:27 / 15:33 / 22:07 / 30:15 / 39:31 (all in target); casual 2:26 … 46:27, reaching level 8 inside the 50 minutes. Late income reaches $6,000–9,000/min.
+
 ### 8.4 Still to check by playing
 
 - The bot fills truck orders well; real players may miss more of them early, before employees are upgraded.

@@ -192,22 +192,24 @@ export function runBot(minutes: number, windowS = 300, profile: Profile = PROFIL
   const level = () => businessLevel(s.earned);
 
   /** The next big unlock open at this business level: a line slot, the second shredder, or an Extraction level. */
+  // The cheapest one open: a player saves for what's nearest rather than queueing behind the dearest.
   const bigUnlock = (): { cost: number; zone: Rect; done: () => boolean } | undefined => {
+    const open: { cost: number; zone: Rect; done: () => boolean }[] = [];
     const line = nextUnbuiltLine(factory, s);
     if (line && level() >= (line.requiresLevel ?? 0)) {
-      return { cost: line.buildCost - (s.buildPaid[line.id] ?? 0), zone: factory.zones.build, done: () => s.lines[line.id]!.built };
+      open.push({ cost: line.buildCost - (s.buildPaid[line.id] ?? 0), zone: factory.zones.build, done: () => s.lines[line.id]!.built });
     }
     const machine = shredders.find((m) => m.build && !s.processors[m.id]!.built && level() >= m.build.requiresLevel);
     if (machine) {
-      return { cost: machine.build!.cost - (s.buildPaid[machine.id] ?? 0), zone: machine.zones.build!, done: () => s.processors[machine.id]!.built };
+      open.push({ cost: machine.build!.cost - (s.buildPaid[machine.id] ?? 0), zone: machine.zones.build!, done: () => s.processors[machine.id]!.built });
     }
-    // Only the Extraction levels that unlock a metal (1, 3, 5, 7) are worth saving for; the rest are ordinary upgrades.
+    // Extraction is the road to the next metal, so every open level is worth saving for.
     const ext = s.upgrades.extraction;
-    if (ext % 2 === 0 && ext < UPGRADES.extraction.maxLevel && level() >= requiredLevel('extraction', ext)) {
+    if (ext < UPGRADES.extraction.maxLevel && level() >= requiredLevel('extraction', ext)) {
       const pad = pads.find((p) => p.upgrade === 'extraction')!;
-      return { cost: upgradeCost('extraction', ext) - s.upgradePaid.extraction, zone: pad.zones.buy, done: () => s.upgrades.extraction > ext };
+      open.push({ cost: upgradeCost('extraction', ext) - s.upgradePaid.extraction, zone: pad.zones.buy, done: () => s.upgrades.extraction > ext });
     }
-    return undefined;
+    return open.sort((a, b) => a.cost - b.cost)[0];
   };
 
   /** The most useful affordable purchase right now, if any. */
