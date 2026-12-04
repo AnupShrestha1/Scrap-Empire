@@ -1,7 +1,7 @@
 import { CARRY, PRICES, SELL_PER_S, STAFF } from '../../data/balance';
 import { isMetal, isProduct, ITEM_IDS } from '../../data/items';
 import { PURCHASE, requiredLevel, UPGRADES, upgradeCost } from '../../data/upgrades';
-import { businessLevel } from '../../data/balance';
+import { businessLevel, hireLevel } from '../../data/balance';
 import { SIM } from '../../config';
 import { binCapacity, carryCapacity, hopperCapacity } from '../effective';
 import { PLAYER_PLACE, type SimEvent } from '../events';
@@ -95,7 +95,7 @@ export function stepInteraction(
 }
 
 /**
- * Takes this tick's slice of a payment, after the player has stood still briefly. Nothing is taken
+ * Takes the whole of a payment at once, after the player has stood still briefly. Nothing is taken
  * unless the player can pay everything still owed, so cash is never tied up in a half-paid purchase;
  * they're warned once per visit instead. Returns the amount taken (0 if none).
  */
@@ -107,10 +107,9 @@ function takePayment(state: GameState, inter: InteractionState, events: SimEvent
     inter.warned = true;
     return 0;
   }
-  const slice = Math.max(1, Math.ceil(cost / secondsToTicks(PURCHASE.payS)));
-  const pay = Math.min(slice, owed, state.money);
-  state.money -= pay;
-  return pay;
+  // The whole price at once (the user asked for instant purchases, not a slow pour).
+  state.money -= owed;
+  return owed;
 }
 
 /** Reports, once per visit and after the usual stand-still, why a pad won't take money yet. */
@@ -122,7 +121,7 @@ function warnLocked(inter: InteractionState, events: SimEvent[], why: { level?: 
   return false;
 }
 
-/** Pays for the pad's upgrade, a slice per tick. */
+/** Pays for the pad's upgrade, all at once after the stand-still. */
 function stepPurchase(state: GameState, pad: CashPadDef, inter: InteractionState, events: SimEvent[]): boolean {
   const id = pad.upgrade;
   const level = state.upgrades[id];
@@ -150,7 +149,8 @@ function stepHire(state: GameState, hut: StaffHutDef, inter: InteractionState, e
   const count = state.employees.length;
   const cost = STAFF.costs[count];
   if (cost === undefined) return false;
-  if (businessLevel(state.earned) < STAFF.requiresLevel) return warnLocked(inter, events, { level: STAFF.requiresLevel });
+  const gate = hireLevel(count);
+  if (businessLevel(state.earned) < gate) return warnLocked(inter, events, { level: gate });
   // A free hire (the first) only waits for the stand-still.
   const pay = cost === 0 ? 0 : takePayment(state, inter, events, cost, state.hirePaid);
   if (cost > 0 && pay === 0) return false;

@@ -83,6 +83,12 @@ describe('hiring', () => {
     expect(state.money).toBe(100);
 
     state.money = 100_000;
+    // At level 2 only the free hire is open: the second waits for its business level.
+    standOnHire(state, secondsToTicks(6));
+    expect(state.employees).toHaveLength(1);
+    expect(state.money).toBe(100_000);
+
+    state.earned = BUSINESS_LEVELS[BUSINESS_LEVELS.length - 1]!;
     standOnHire(state, secondsToTicks(60));
     expect(state.employees).toHaveLength(STAFF.costs.length);
     const total = STAFF.costs.reduce((a, b) => a + b, 0);

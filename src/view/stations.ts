@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { METALS } from '../data/items';
-import { businessLevel, ORDERS, STAFF } from '../data/balance';
+import { businessLevel, hireLevel, ORDERS, STAFF } from '../data/balance';
 import { TRUCK_ROUTE } from '../data/layout';
 import { requiredLevel, UPGRADES, upgradeCost, type UpgradeId } from '../data/upgrades';
 import { itemName, t, type StringKey } from '../i18n';
@@ -437,9 +437,10 @@ class StaffHutView implements View {
     const hired = sim.state.employees.length;
     const cost = STAFF.costs[hired];
     const name = t('staff.title', { hired, max: STAFF.costs.length });
-    const locked = businessLevel(sim.state.earned) < STAFF.requiresLevel;
+    const gate = hireLevel(hired);
+    const locked = cost !== undefined && businessLevel(sim.state.earned) < gate;
     const price = locked
-      ? t('locked.level', { level: STAFF.requiresLevel })
+      ? t('locked.level', { level: gate })
       : cost === undefined
         ? t('staff.full')
         : cost === 0

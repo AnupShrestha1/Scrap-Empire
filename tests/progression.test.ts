@@ -64,7 +64,7 @@ describe('cash pads', () => {
   it('take payment over time and apply the upgrade when paid', () => {
     const state = createNewGame(grid, STATIONS);
     state.money = 100;
-    const events = standOnCarryPad(state, secondsToTicks(PURCHASE.delayS + PURCHASE.payS) + 2, [], () => state.upgrades.carry === 1);
+    const events = standOnCarryPad(state, secondsToTicks(PURCHASE.delayS) + 2, [], () => state.upgrades.carry === 1);
     expect(state.upgrades.carry).toBe(1);
     expect(state.money).toBe(100 - UPGRADES.carry.cost);
     expect(events.some((e) => e.type === 'upgraded')).toBe(true);
@@ -80,7 +80,7 @@ describe('cash pads', () => {
     expect(events.filter((e) => e.type === 'needCash')).toEqual([{ type: 'needCash', amount: UPGRADES.carry.cost }]);
 
     state.money = 100;
-    standOnCarryPad(state, secondsToTicks(PURCHASE.delayS + PURCHASE.payS) + 2, [], () => state.upgrades.carry === 1);
+    standOnCarryPad(state, secondsToTicks(PURCHASE.delayS) + 2, [], () => state.upgrades.carry === 1);
     expect(state.upgrades.carry).toBe(1);
     expect(state.money).toBe(100 - UPGRADES.carry.cost);
   });

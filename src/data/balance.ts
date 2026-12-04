@@ -117,6 +117,11 @@ export const STAFF = {
   costs: [0, 500, 1000, 1800, 3000, 4500, 9000, 16000] as readonly number[],
   /** The hut opens at this business level. */
   requiresLevel: 2,
+  /**
+   * Business level needed for each hire in turn, so the team grows with the business instead of all at
+   * once: the second employee waits for level 4.
+   */
+  hireLevels: [2, 4, 5, 6, 7, 8, 9, 10] as readonly number[],
   /** Walking speed in tiles per second before Staff speed upgrades (the player walks 4.5). */
   speed: 2,
   /** Items an employee carries before Staff carry upgrades. */
@@ -124,6 +129,11 @@ export const STAFF = {
   /** How often an employee with nothing to do looks again. */
   thinkEveryTicks: 10,
 };
+
+/** Business level needed to hire employee number `count + 1`. */
+export function hireLevel(count: number): number {
+  return STAFF.hireLevels[count] ?? STAFF.requiresLevel;
+}
 
 /** Buyer trucks at the loading bay. */
 export const ORDERS = {

@@ -98,8 +98,6 @@ export const PURCHASE = {
   delayS: 1,
   /** The drop-off pad only gives scrap back to the field, so it waits just long enough to skip walk-overs. */
   returnDelayS: 0.4,
-  /** A level is paid off in about this long, whatever it costs. */
-  payS: 1.2,
   /** Pause before paying for the next level when the player stays on the pad. */
   nextLevelPauseS: 0.6,
 } as const;
