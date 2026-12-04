@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { CARRY, SHREDDER, SUPPLIER } from '../src/data/balance';
+import { BUSINESS_LEVELS, CARRY, SHREDDER, SUPPLIER } from '../src/data/balance';
 import { STATIONS, YARD } from '../src/data/layout';
-import { OBJECTIVES } from '../src/data/objectives';
+import { OBJECTIVES, rotatingGoal } from '../src/data/objectives';
 import { currentObjective } from '../src/sim/systems/objectives';
 import { PURCHASE, UPGRADE_EFFECTS, UPGRADES, upgradeCost } from '../src/data/upgrades';
 import { memoryStorage } from '../src/platform/memoryStorage';
+import { MIGRATIONS, migrate } from '../src/save/migrations';
 import { SAVE_KEYS, SaveManager } from '../src/save/saveManager';
 import { carryCapacity, processorCycleTicks, supplyIntervalS, supplyLoad } from '../src/sim/effective';
 import type { SimEvent } from '../src/sim/events';
@@ -45,6 +46,17 @@ describe('upgrade effects', () => {
     expect(supplyIntervalS(state)).toBe(SUPPLIER.intervalS - UPGRADE_EFFECTS.supplyIntervalPerStepS);
     state.upgrades.supply = 99;
     expect(supplyIntervalS(state)).toBe(UPGRADE_EFFECTS.supplyMinIntervalS);
+  });
+
+  it('every Supply level brings more scrap or brings it sooner', () => {
+    const state = createNewGame(grid, STATIONS);
+    const perSecond = () => supplyLoad(state) / supplyIntervalS(state);
+    for (let level = 1; level <= UPGRADES.supply.maxLevel; level++) {
+      state.upgrades.supply = level - 1;
+      const before = perSecond();
+      state.upgrades.supply = level;
+      expect(perSecond(), `Supply level ${level}`).toBeGreaterThan(before);
+    }
   });
 
   it('cost more each level', () => {
@@ -154,10 +166,51 @@ describe('rotating goals', () => {
     state.objectives.index = OBJECTIVES.length;
     const first = currentObjective(state)!;
     expect(first.id).toBe('goalOrders');
-    state.objectives.index = OBJECTIVES.length + 4;
+    state.objectives.index = OBJECTIVES.length + 5;
     const again = currentObjective(state)!;
     expect(again.id).toBe('goalOrders');
     expect(again.target).toBeGreaterThan(first.target);
     expect(again.reward).toBeGreaterThan(first.reward);
+  });
+
+  it('close rounds 1, 3 and 5 with the next level-up, then go on without', () => {
+    const ids = Array.from({ length: 31 }, (_, n) => rotatingGoal(n, 7).id);
+    const round = ['goalOrders', 'goalShred', 'goalProducts', 'goalRare'];
+    expect(ids.slice(0, 5)).toEqual([...round, 'reachLevel8']);
+    expect(ids.slice(5, 9)).toEqual(round);
+    expect(ids.slice(9, 14)).toEqual([...round, 'reachLevel9']);
+    expect(ids.slice(14, 18)).toEqual(round);
+    expect(ids.slice(18, 23)).toEqual([...round, 'reachLevel10']);
+    expect(ids.slice(23, 31)).toEqual([...round, ...round]);
+    const state = createNewGame(grid, STATIONS);
+    expect(rotatingGoal(4, 7).done?.(state)).toBe(false);
+    state.earned = BUSINESS_LEVELS[7]!;
+    expect(rotatingGoal(4, 7).done?.(state)).toBe(true);
+  });
+
+  it('pay by business level and target, not more every round without limit', () => {
+    const early = rotatingGoal(23, 10);
+    const late = rotatingGoal(23 + 4 * 20, 10);
+    expect(late.id).toBe(early.id);
+    // The pay per item of target stays the same however many rounds go by.
+    expect(late.reward / late.target).toBeCloseTo(early.reward / early.target, 0);
+    expect(rotatingGoal(23, 10).reward).toBeGreaterThan(rotatingGoal(23, 7).reward);
+  });
+
+  it('keep an existing save on the same objective when the chain grows', () => {
+    const at = (index: number, progress = 0) => (migrate({ objectives: { index, progress } }, 14, MIGRATIONS, 15) as { objectives: { index: number; progress: number } }).objectives;
+    const id = (index: number) => (OBJECTIVES[index] ?? rotatingGoal(index - OBJECTIVES.length, 8)).id;
+    expect(id(at(16).index)).toBe('secondLine');
+    expect(id(at(17).index)).toBe('hireSecond');
+    expect(id(at(18).index)).toBe('unlockTitanium');
+    expect(id(at(22).index)).toBe('unlockPlatinum');
+    // Old rotation: 4 goals a round. Round 1's shredding goal, half done.
+    expect(at(23 + 5, 60)).toEqual({ index: OBJECTIVES.length + 6, progress: 60 });
+    expect(id(OBJECTIVES.length + 6)).toBe('goalShred');
+    expect(rotatingGoal(6, 8).target).toBe(rotatingGoal(1, 8).target * 1.5);
+    // Round 3, after two level goals; and past the level rounds.
+    expect(at(23 + 4 * 3).index).toBe(OBJECTIVES.length + 14);
+    expect(id(at(23 + 4 * 5 + 2).index)).toBe('goalProducts');
+    expect(at(23 + 4 * 5 + 2).index).toBe(OBJECTIVES.length + 23 + 2);
   });
 });

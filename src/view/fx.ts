@@ -58,6 +58,51 @@ export class Puffs {
   }
 }
 
+/**
+ * Flat rings that spread across the ground and fade: the "ka-ching" of a purchase on its pad. A small pool
+ * of meshes, reused.
+ */
+export class Shockwaves {
+  readonly root = new THREE.Group();
+  private readonly rings: { mesh: THREE.Mesh; age: number; life: number; size: number }[] = [];
+
+  constructor(color: number, count = 4) {
+    const geometry = new THREE.RingGeometry(0.42, 0.5, 40);
+    for (let i = 0; i < count; i++) {
+      const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.visible = false;
+      mesh.renderOrder = 2;
+      this.root.add(mesh);
+      this.rings.push({ mesh, age: 1, life: 1, size: 1 });
+    }
+  }
+
+  /** A ring at `at` on the ground, growing to about `size` tiles across. */
+  burst(at: THREE.Vector3, size = 1.8, life = 0.5): void {
+    const ring = this.rings.reduce((oldest, r) => (r.age / r.life > oldest.age / oldest.life ? r : oldest));
+    ring.mesh.position.set(at.x, 0.06, at.z);
+    ring.age = 0;
+    ring.life = life;
+    ring.size = size;
+    ring.mesh.visible = true;
+  }
+
+  update(dt: number): void {
+    for (const r of this.rings) {
+      if (!r.mesh.visible) continue;
+      r.age += dt;
+      const k = Math.min(1, r.age / r.life);
+      // Out fast, easing to a stop, fading as it goes.
+      const grow = 1 - (1 - k) ** 3;
+      r.mesh.scale.setScalar(0.4 + grow * r.size);
+      (r.mesh.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k);
+      if (k >= 1) r.mesh.visible = false;
+    }
+  }
+}
+
 /** Where a flying item heads: a fixed point, or something that moves (a worker's stack). */
 export type Target = THREE.Vector3 | { stackTop(out: THREE.Vector3): THREE.Vector3 };
 

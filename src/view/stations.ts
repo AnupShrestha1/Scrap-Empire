@@ -4,7 +4,7 @@ import { businessLevel, hireLevel, ORDERS, STAFF } from '../data/balance';
 import { TRUCK_ROUTE } from '../data/layout';
 import { requiredLevel, UPGRADES, upgradeCost, type UpgradeId } from '../data/upgrades';
 import { itemName, t, type StringKey } from '../i18n';
-import { binCapacity, metalUnlocked, processorCycleTicks } from '../sim/effective';
+import { binCapacity, metalUnlocked, nextExtractionMetal, nextSupplyIsSooner, processorCycleTicks } from '../sim/effective';
 import type { Simulation } from '../sim/simulation';
 import { secondsToTicks } from '../sim/state';
 import type { BayDef, BinDef, CashPadDef, ProcessorDef, Rect, StaffHutDef, StationDef } from '../sim/stations';
@@ -376,6 +376,9 @@ export class BinView implements View {
 class CashPadView implements View {
   private readonly title: Label;
   private readonly pad: THREE.Object3D;
+  /** The level last shown, and when it went up: the pad bounces as a level is bought. */
+  private shownLevel = -1;
+  private boughtAt = -Infinity;
 
   constructor(scene: THREE.Object3D, labels: LabelMaker, private readonly def: CashPadDef) {
     this.pad = new PadProp(1, 1, '$').placeOn(def.rect).root;
@@ -395,12 +398,28 @@ class CashPadView implements View {
       return;
     }
     const level = sim.state.upgrades[id];
+    const now = performance.now();
+    if (this.shownLevel >= 0 && level > this.shownLevel) this.boughtAt = now;
+    this.shownLevel = level;
+    // A quick squash and spring back, over a third of a second.
+    const k = (now - this.boughtAt) / 350;
+    this.pad.scale.setScalar(k >= 0 && k < 1 ? 1 + Math.sin(k * Math.PI) * 0.22 * (1 - k) : 1);
     const max = level >= def.maxLevel;
-    const name = t(`upgrade.${id}` as StringKey, { level: Math.min(level + 1, def.maxLevel) });
+    const name = upgradeTitle(id, sim, Math.min(level + 1, def.maxLevel));
     const lock = lockReason(id, sim);
     const owed = upgradeCost(id, level) - sim.state.upgradePaid[id];
     padTitle(this.title, name, max ? t('upgrade.max') : (lock ?? `$${owed}`), lock !== undefined);
   }
+}
+
+/** A pad's title: what its next level does, and that level's number. */
+function upgradeTitle(id: UpgradeId, sim: Simulation, level: number): string {
+  if (id === 'supply' && nextSupplyIsSooner(sim.state)) return t('upgrade.supplySooner', { level });
+  if (id === 'extraction') {
+    const metal = nextExtractionMetal(sim.state);
+    if (metal) return t('upgrade.extractionFind', { level, metal: itemName(metal).toLowerCase() });
+  }
+  return t(`upgrade.${id}` as StringKey, { level });
 }
 
 /** Why an upgrade pad won't take money yet, as display text; undefined when it's available. */

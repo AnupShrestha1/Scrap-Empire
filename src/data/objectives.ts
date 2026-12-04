@@ -88,6 +88,8 @@ export const OBJECTIVES: readonly ObjectiveDef[] = [
   { id: 'fillOrder', target: 1, reward: 300, counts: (e) => +(e.type === 'orderFilled'), hint: { station: 'bay-a', zone: 'load' } },
   { id: 'unlockCopper', target: 1, reward: 400, done: extraction(1), hint: { station: 'pad-extraction', zone: 'buy' } },
   { id: 'secondLine', target: 1, reward: 600, done: (s) => s.lines['line-2']?.built === true, hint: { station: 'factory', zone: 'build' } },
+  // The second hire opens at business level 4 (balance.ts STAFF.hireLevels), about when the second line is built.
+  { id: 'hireSecond', target: 1, reward: 400, done: (s) => s.employees.length >= 2, hint: { station: 'staff-hut', zone: 'hire' } },
   { id: 'reachLevel5', target: 1, reward: 1000, done: level(5) },
   { id: 'unlockTitanium', target: 1, reward: 1500, done: extraction(3), hint: { station: 'pad-extraction', zone: 'buy' } },
   { id: 'reachLevel6', target: 1, reward: 2000, done: level(6) },
@@ -104,14 +106,54 @@ const GOALS: readonly { id: string; target: number; counts: (e: SimEvent) => num
   { id: 'goalRare', target: 6, counts: (e) => +(e.type === 'found' && e.item !== 'aluminium' && e.item !== 'copper') },
 ];
 
-/** The `n`th goal after the chain (0-based). */
-export function rotatingGoal(n: number): ObjectiveDef {
-  const goal = GOALS[n % GOALS.length]!;
-  const round = Math.floor(n / GOALS.length);
+/**
+ * A goal's base reward at each business level (index = level; below the first listed, the first). The
+ * reward grows with the goal's target, so pay per minute of effort stays about the same round after round;
+ * it used to grow 1.4x a round without limit, until one goal paid more than everything left to buy.
+ */
+const GOAL_REWARDS: Readonly<Record<number, number>> = { 7: 2500, 8: 3000, 9: 3500, 10: 4000 };
+
+/**
+ * The level-ups past the chain, each closing a round of goals: reach level 8 after the first round, 9 after
+ * the third and 10 after the fifth, about when a steady player gets there, so the goals keep coming between
+ * level-ups rather than one "reach level" goal standing still for twenty minutes. Each pays the same as that
+ * level's chest, like the chain's own level goals.
+ */
+const LEVEL_GOALS: readonly { level: number; reward: number; round: number }[] = [
+  { level: 8, reward: 6000, round: 0 },
+  { level: 9, reward: 10000, round: 2 },
+  { level: 10, reward: 16000, round: 4 },
+];
+
+/** How many rotating goals there are up to and including the last level goal. */
+const LEVEL_ROUNDS_LENGTH = (LEVEL_GOALS.at(-1)!.round + 1) * GOALS.length + LEVEL_GOALS.length;
+
+/** The `n`th goal after the chain (0-based), at business level `businessLvl`. */
+export function rotatingGoal(n: number, businessLvl: number): ObjectiveDef {
+  let round = 0;
+  let slot = n;
+  if (n >= LEVEL_ROUNDS_LENGTH) {
+    round = LEVEL_GOALS.at(-1)!.round + 1 + Math.floor((n - LEVEL_ROUNDS_LENGTH) / GOALS.length);
+    slot = (n - LEVEL_ROUNDS_LENGTH) % GOALS.length;
+  } else {
+    // Walk the first rounds, some a goal longer.
+    while (slot >= GOALS.length + Number(LEVEL_GOALS.some((g) => g.round === round))) {
+      slot -= GOALS.length + Number(LEVEL_GOALS.some((g) => g.round === round));
+      round++;
+    }
+  }
+  const levelGoal = slot === GOALS.length ? LEVEL_GOALS.find((g) => g.round === round) : undefined;
+  if (levelGoal) {
+    return { id: `reachLevel${levelGoal.level}`, target: 1, reward: levelGoal.reward, done: level(levelGoal.level) };
+  }
+  const goal = GOALS[slot]!;
+  const scale = 1 + round * 0.5;
+  const levels = Object.keys(GOAL_REWARDS).map(Number);
+  const base = GOAL_REWARDS[Math.min(Math.max(businessLvl, Math.min(...levels)), Math.max(...levels))]!;
   return {
     id: goal.id,
-    target: Math.round(goal.target * (1 + round * 0.5)),
-    reward: Math.round((3000 * 1.4 ** round) / 100) * 100,
+    target: Math.round(goal.target * scale),
+    reward: Math.round((base * scale) / 100) * 100,
     counts: goal.counts,
   };
 }

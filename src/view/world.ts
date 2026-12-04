@@ -12,7 +12,10 @@ import { Labels } from './labels';
 import { ITEM_IDS } from '../data/items';
 import { PLAYER_PLACE } from '../sim/events';
 import { centre, type View } from './common';
-import { Flyers, Puffs, type Target } from './fx';
+import { Flyers, Puffs, Shockwaves, type Target } from './fx';
+import { STAFF } from '../data/balance';
+import { upgradeCost } from '../data/upgrades';
+import type { Rect } from '../sim/stations';
 import { RingGauge } from './props';
 import { createStationViews, HintArrow, lineName, StaffView, type StationViews } from './stations';
 import { RecipeCard } from '../ui/recipes';
@@ -58,6 +61,8 @@ export class World {
   private readonly flyers = new Flyers(ITEM_IDS);
   /** Golden sparkle where a rare metal turns up. */
   private readonly sparkle = new Puffs(0xffe27a, 60);
+  /** The ring that spreads across a pad when something is bought on it. */
+  private readonly rings = new Shockwaves(0xffd23f);
   private readonly recipeCard: RecipeCard;
   private readonly stockCard: StockCard;
   private readonly reveal: Reveal;
@@ -132,7 +137,7 @@ export class World {
     this.offlineCard = new OfflineCard(uiLayer);
     const hint = new HintArrow(sim.stations, () => ctx.settings.value.hints && !this.menu, uiLayer, () => ({ width: this.width, height: this.height }));
     this.views.push(field, this.staff, ...this.stations.views, hint);
-    this.scene.add(this.player.root, this.charge.root, hint.root, this.dust.root, this.smoke.root, this.flyers.root, this.sparkle.root);
+    this.scene.add(this.player.root, this.charge.root, hint.root, this.dust.root, this.smoke.root, this.flyers.root, this.sparkle.root, this.rings.root);
     this.recipeCard = new RecipeCard(uiLayer, sim, () => ctx.sfx.play('upgrade'));
     this.stockCard = new StockCard(uiLayer, sim);
     this.unlocked = new Set(unlockedMetals(sim.state));
@@ -210,6 +215,7 @@ export class World {
     this.dust.update(dt);
     this.smoke.update(dt);
     this.sparkle.update(dt);
+    this.rings.update(dt);
     this.flyers.update(dt);
     this.recipeCard.update();
     this.stockCard.update();
@@ -461,10 +467,13 @@ export class World {
         toasts.show(t('toast.needCash', { amount: event.amount }), 'warn');
         sfx.play('warn');
         break;
-      case 'upgraded':
+      case 'upgraded': {
         toasts.show(t('toast.upgraded', { name: upgradeName(event.upgrade), level: event.level }), 'good');
         sfx.play('upgrade');
+        const pad = sim.stations.find((s) => s.kind === 'cashPad' && s.upgrade === event.upgrade);
+        if (pad) this.purchasePop(pad.rect, upgradeCost(event.upgrade, event.level - 1));
         break;
+      }
       case 'objectiveDone':
         toasts.show(t('toast.objectiveDone', { reward: event.reward }), 'good');
         this.labels.coinBurst(this.player.root.position.clone().setY(1.5), this.camera, this.width, this.height, event.reward);
@@ -475,6 +484,10 @@ export class World {
         if (line) toasts.show(t('toast.built', { name: lineName(sim, line.id) }), 'good');
         else toasts.show(t('toast.built', { name: t('shredder.build') }), 'good');
         sfx.play('upgrade');
+        for (const s of sim.stations) {
+          if (s.kind === 'factory' && line && s.lines.some((l) => l.id === line.id)) this.purchasePop(s.zones.build, line.buildCost);
+          if (s.kind === 'processor' && s.id === event.station && s.build && s.zones.build) this.purchasePop(s.zones.build, s.build.cost);
+        }
         break;
       }
       case 'locked':
@@ -496,10 +509,13 @@ export class World {
         }
         sfx.play('objective');
         break;
-      case 'hired':
+      case 'hired': {
         toasts.show(t('toast.hired', { count: event.count }), 'good');
         sfx.play('upgrade');
+        const hut = sim.stations.find((s) => s.kind === 'staffHut');
+        if (hut?.kind === 'staffHut') this.purchasePop(hut.zones.hire, STAFF.costs[event.count - 1] ?? 0);
         break;
+      }
       case 'orderArrived':
         toasts.show(t('toast.orderArrived', { want: event.want, item: itemName(event.item) }), 'info');
         sfx.play('horn');
@@ -526,6 +542,18 @@ export class World {
       default:
         break;
     }
+  }
+
+  /**
+   * A purchase lands: a ring spreads across the pad, sparkles and dust pop off it and the price floats up,
+   * so buying (which now takes the whole price at once) has a moment of its own.
+   */
+  private purchasePop(rect: Rect, cost: number): void {
+    const at = centre(rect, 0.1);
+    this.rings.burst(at, Math.max(rect.w, rect.h) * 1.4 + 0.6);
+    this.sparkle.burst(at.clone().setY(0.4), 8, 0.16);
+    this.dust.burst(at, 5, 0.3);
+    if (cost > 0) this.labels.floating(`−$${cost.toLocaleString('en-US')}`, centre(rect, 1.4), 'spend');
   }
 
   private showSale(station: string, value: number): void {

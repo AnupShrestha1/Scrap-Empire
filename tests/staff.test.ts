@@ -209,9 +209,9 @@ describe('employees', () => {
     expect(e.stack.filter((i) => i === 'scrap').length).toBeLessThan(staffCapacity(state));
   });
 
-  it('unjam a shredder that stops short of a full tray once the rare metals are unlocked', () => {
-    // With gold unlocked a finished piece waits for room for every metal it could give, so the shredder
-    // stops with the tray well short of full; the iron bin is full, and a line is waiting for copper.
+  it('unjam a stopped shredder when the iron bin is full and a line is waiting for copper', () => {
+    // With gold unlocked and the tray one short of full, a finished piece has no room for its iron and a
+    // rare find, so the shredder stops; the iron bin is full, and a line is waiting for copper.
     const state = createNewGame(grid, STATIONS);
     state.field.pieces = [];
     state.truck.timer = secondsToTicks(600);
@@ -223,7 +223,7 @@ describe('employees', () => {
     const shredder = state.processors.shredder!;
     const def = STATIONS.find((st) => st.id === 'shredder') as ProcessorDef;
     shredder.hopper = hopperCapacity(def, state);
-    shredder.tray.iron = trayCapacity(def, state) - 4;
+    shredder.tray.iron = trayCapacity(def, state) - 1;
     addEmployee(state, 24.5, 14.5);
     const processed: SimEvent[] = [];
     const drained: SimEvent[] = [];

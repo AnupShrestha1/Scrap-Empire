@@ -292,6 +292,21 @@ describe('processing', () => {
     expect(iron).toBe(12);
   });
 
+  it('needs room only for the iron and one rare find, however many metals are unlocked', () => {
+    const state = emptyGame();
+    const machine = state.processors.shredder!;
+    const allMetals = { iron: 1, chances: { aluminium: 0.4, copper: 0.3, titanium: 0.1, gold: 0.05, platinum: 0.02 } };
+    machine.tray.iron = SHREDDER.tray - 2;
+    machine.hopper = 1;
+    run(machine, cycle + 5, allMetals, () => 1);
+    expect(machine.shredded).toBe(1);
+    // One short of full: no room for the iron and a possible find, so it waits.
+    machine.tray.iron = SHREDDER.tray - 1;
+    machine.hopper = 1;
+    run(machine, cycle + 5, allMetals, () => 1);
+    expect(machine.shredded).toBe(1);
+  });
+
   it('blocks with a full tray and resumes once it is emptied', () => {
     const state = emptyGame();
     const machine = state.processors.shredder!;

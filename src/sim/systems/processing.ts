@@ -44,10 +44,12 @@ export function stepProcessor(
   if (state.progress < cycle) state.progress++;
   if (state.progress < cycle) return true;
 
-  // Finished. Wait until the tray has room for the most this input could give.
+  // Finished. Wait until the tray has room for the iron and one rarer metal. Two or more rare finds from one
+  // piece are uncommon, and may go a little over: reserving room for every unlocked metal stopped the shredder
+  // with its tray half empty once all six were unlocked.
   const iron = Math.floor(state.carry.iron + finds.iron + 1e-9);
   const rare = METALS.filter((m) => (finds.chances[m] ?? 0) > 0);
-  if (trayTotal(state) + iron + rare.length > trayCapacity) return false;
+  if (trayTotal(state) + iron + Math.min(1, rare.length) > trayCapacity) return false;
 
   state.tray.iron += iron;
   state.carry.iron = Math.max(0, state.carry.iron + finds.iron - iron);
