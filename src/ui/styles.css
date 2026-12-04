@@ -2486,3 +2486,209 @@ body.menu-open #ui > :not(#menu) {
     font-size: 20px;
   }
 }
+
+/* ---- the objective: a long one wraps to a second line rather than losing its end ("…find tit…"). */
+.hud-objective {
+  align-items: center;
+  border-radius: 18px;
+  white-space: normal;
+}
+
+.hud-objective-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.15;
+}
+
+.hud-objective-count,
+.hud-objective-reward {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* ---- short landscape screens, in play: the wallet was a third of the screen's height and messages
+   appeared mid-screen over the action. A smaller wallet, messages tucked under the objective, and cards
+   (factory lines, storage) that use the height they have. */
+@media (max-height: 430px) {
+  .hud-wallet {
+    top: max(6px, env(safe-area-inset-top));
+    gap: 4px;
+  }
+
+  .hud-wallet .hud-chip {
+    min-width: 0;
+    padding: 3px 12px 3px 4px;
+  }
+
+  .hud-coin {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+
+  .hud-value {
+    font-size: 19px;
+  }
+
+  .hud-income {
+    margin-left: 10px;
+    font-size: 11px;
+  }
+
+  .hud-wallet .hud-level {
+    padding: 3px 10px 4px;
+    gap: 2px 6px;
+  }
+
+  .hud-level-text {
+    font-size: 15px;
+  }
+
+  .hud-level-track {
+    width: 48px;
+    height: 10px;
+  }
+
+  .hud {
+    top: max(6px, env(safe-area-inset-top));
+  }
+
+  .hud-objective {
+    padding: 4px 6px 4px 12px;
+    font-size: 13px;
+  }
+
+  .toasts {
+    top: 48px;
+    gap: 4px;
+  }
+
+  .toast {
+    padding: 4px 12px;
+    font-size: 13px;
+  }
+
+  .hud-drop {
+    width: 58px;
+    height: 58px;
+  }
+
+  .game-card {
+    bottom: 6px;
+    max-height: calc(100% - 12px);
+    gap: 8px;
+    padding: 8px 12px 10px;
+    border-radius: 20px;
+  }
+
+  .card-icon {
+    flex-basis: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+
+  .card-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .card-titles h2 {
+    font-size: 20px;
+  }
+
+  .card-sub {
+    display: none;
+  }
+
+  .card-head .btn {
+    padding: 4px 14px;
+    font-size: 17px;
+  }
+
+  .line-tab {
+    padding: 3px 8px 4px;
+  }
+
+  .line-tab b {
+    font-size: 15px;
+  }
+
+  .line-tab small {
+    font-size: 10px;
+  }
+
+  .tile-grid {
+    gap: 6px;
+  }
+
+  .tile {
+    gap: 3px;
+    padding: 5px 8px 6px;
+    border-radius: 12px;
+  }
+
+  .tile-swatch {
+    flex-basis: 26px;
+    height: 26px;
+    border-radius: 8px;
+  }
+
+  .tile-name,
+  .tile-price {
+    font-size: 15px;
+  }
+
+  .tile-badge-round {
+    flex-basis: 30px;
+    height: 30px;
+  }
+
+  .tile-text small {
+    display: none;
+  }
+
+  .stock-rows {
+    gap: 5px;
+  }
+
+  .stock-row {
+    padding-block: 4px;
+  }
+}
+
+/* World labels fade over the player (src/view/labels.ts), smoothly; the rising "+$" floats set their own. */
+.label3d:not(.float) {
+  transition: opacity 0.2s ease;
+}
+
+/* Item pictures (src/view/itemIcons.ts): the item's colour until its drawn picture is ready. */
+.item-pic {
+  background-color: var(--item, #c8bfa6);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100%;
+}
+
+.item-pics .tile-swatch.item-pic {
+  background-color: #ffffff;
+}
+
+.label3d .order-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.label3d .order-row .item-pic {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: -3px 0 -3px -3px;
+  border-radius: 6px;
+}
+
+.item-pics .label3d .order-row .item-pic {
+  background-color: transparent;
+}

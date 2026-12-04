@@ -1,10 +1,11 @@
 import { PRICES } from '../data/balance';
 import { PRODUCTS, type MetalId, type ProductId } from '../data/items';
 import { RECIPES, recipeMetals } from '../data/recipes';
-import { itemName, t } from '../i18n';
+import { itemName, money, t } from '../i18n';
 import { metalUnlocked, productUnlocked } from '../sim/effective';
 import type { Simulation } from '../sim/simulation';
 import type { FactoryDef } from '../sim/stations';
+import { showItem } from '../view/itemIcons';
 import { ITEM_COLORS } from '../view/props';
 
 /** CSS colour for an item's swatch and chips. */
@@ -168,8 +169,8 @@ export class RecipeCard {
     const { state } = this.sim;
     const tile = button('tile', '');
     const top = div('tile-top');
-    const swatch = div('tile-swatch');
-    swatch.style.background = cssColor(product);
+    const swatch = div('tile-swatch item-pic');
+    showItem(swatch, product);
     top.append(swatch);
     if (making) top.append(tag('tag tag-go', t('recipes.making')));
     else if (wanted > 0) top.append(tag('tag tag-safety', t('recipes.wanted', { n: wanted })));
@@ -187,7 +188,7 @@ export class RecipeCard {
         chips.append(chip);
       }
       const price = div('tile-price');
-      price.textContent = `$${PRICES[product]}`;
+      price.textContent = money(PRICES[product]);
       tile.append(chips, price);
       tile.addEventListener('click', () => {
         if (this.sim.setLineProduct(lineId, product)) this.onPick();

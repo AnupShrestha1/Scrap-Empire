@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { businessLevel, LINE_OUTPUT } from '../data/balance';
 import { PRODUCTS } from '../data/items';
-import { itemName, t } from '../i18n';
+import { itemName, money, t } from '../i18n';
 import type { Simulation } from '../sim/simulation';
 import type { FactoryDef, LineDef } from '../sim/stations';
 import { batchTicks, lineStatus, missingInput, nextUnbuiltLine } from '../sim/systems/manufacturing';
@@ -182,7 +182,7 @@ export class FactoryView implements View {
     padTitle(
       this.buildLabel,
       t('build.line', { n: this.def.lines.indexOf(next) + 1 }),
-      locked ? t('locked.level', { level: next.requiresLevel! }) : `$${next.buildCost - (state.buildPaid[next.id] ?? 0)}`,
+      locked ? t('locked.level', { level: next.requiresLevel! }) : money(next.buildCost - (state.buildPaid[next.id] ?? 0)),
       locked,
     );
   }

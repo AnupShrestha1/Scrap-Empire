@@ -31,6 +31,22 @@ interface Placed {
 }
 
 const FLOAT_S = 0.9;
+/** HUD controls a world label never shows under (it hides instead of printing through them). */
+const HUD_BLOCKERS = '.hud-wallet > *, .hud-objective, .hud-buttons > *, .hud-drop';
+/** How often the HUD controls' boxes are measured again (they move only when their text or the screen changes). */
+const BLOCKERS_EVERY_S = 0.5;
+/** Opacity of a label over the player, so the character stays in sight. */
+const OVER_PLAYER_OPACITY = '0.3';
+/** The player's height and half-width, in world units, for the box labels fade over. */
+const PLAYER_TALL = 1.9;
+const PLAYER_HALF_W = 0.45;
+
+interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
 /** Gap kept between a pad title and the screen edge. */
 const EDGE_PX = 4;
 /** Height of a pad title box, near enough, for overlap checks. */
@@ -46,9 +62,17 @@ export class Labels implements LabelMaker {
   private readonly labels: Label[] = [];
   private floaters: Floater[] = [];
   private readonly v = new THREE.Vector3();
-  private readonly widths = new WeakMap<HTMLElement, { text: string; w: number }>();
+  private readonly sizes = new WeakMap<HTMLElement, { text: string; w: number; h: number }>();
+  /** The HUD controls' boxes, in the layer's coordinates. */
+  private blockers: Box[] = [];
+  private blockersAge = Infinity;
+  private blockersSize = '';
+  /** Where the player stands (feet), for fading labels that would hide them; unset in the menu. */
+  readonly player = new THREE.Vector3();
+  playerShown = false;
+  private readonly v2 = new THREE.Vector3();
 
-  constructor(parent: HTMLElement) {
+  constructor(private readonly parent: HTMLElement) {
     this.layer = document.createElement('div');
     this.layer.className = 'labels3d';
     // First in the UI layer, so the HUD, cards and banners always draw over world labels.
@@ -127,6 +151,8 @@ export class Labels implements LabelMaker {
   }
 
   update(camera: THREE.Camera, width: number, height: number, dt: number): void {
+    this.measureBlockers(width, height, dt);
+    const player = this.playerBox(camera, width, height);
     const pads: Placed[] = [];
     for (const label of this.labels) {
       const at = label.visible && label.el.textContent !== '' && shown(label.owner) ? this.project(label.at, camera, width, height) : null;
@@ -145,18 +171,26 @@ export class Labels implements LabelMaker {
         const w = this.widthOf(label.el);
         at.x = Math.min(Math.max(at.x, w / 2 + EDGE_PX), width - w / 2 - EDGE_PX);
       }
-      if (at) this.move(label.el, at.x, at.y);
-      label.el.style.display = at ? '' : 'none';
+      // Never printed through a HUD control: hidden while under one.
+      const show = at !== null && !this.overlaps(label.el, at.x, at.y, this.blockers);
+      if (show) {
+        this.move(label.el, at.x, at.y);
+        this.fade(label.el, at.x, at.y, player);
+      }
+      label.el.style.display = show ? '' : 'none';
     }
     // Where pad titles overlap (packed pads on a narrow phone screen), the one nearest the middle of the
     // screen, where the player is, wins and the others hide until the player walks closer.
     pads.sort((a, b) => a.d - b.d);
     const kept: Placed[] = [];
     for (const p of pads) {
-      const clash = kept.some((k) => Math.abs(k.x - p.x) < (k.w + p.w) / 2 + 2 && Math.abs(k.y - p.y) < PAD_TITLE_H);
+      const clash =
+        kept.some((k) => Math.abs(k.x - p.x) < (k.w + p.w) / 2 + 2 && Math.abs(k.y - p.y) < PAD_TITLE_H) ||
+        this.overlaps(p.label.el, p.x, p.y, this.blockers);
       if (!clash) {
         kept.push(p);
         this.move(p.label.el, p.x, p.y);
+        this.fade(p.label.el, p.x, p.y, player);
       }
       p.label.el.style.display = clash ? 'none' : '';
     }
@@ -193,14 +227,65 @@ export class Labels implements LabelMaker {
 
   /** A label's width, measured again only when its text changes (measuring every frame forces layout). */
   private widthOf(el: HTMLElement): number {
-    const cached = this.widths.get(el);
-    if (cached && cached.text === el.textContent) return cached.w;
+    return this.sizeOf(el).w;
+  }
+
+  private sizeOf(el: HTMLElement): { w: number; h: number } {
+    const cached = this.sizes.get(el);
+    if (cached && cached.text === el.textContent) return cached;
     const shownBefore = el.style.display;
     el.style.display = '';
-    const w = el.offsetWidth;
+    const size = { text: el.textContent ?? '', w: el.offsetWidth, h: el.offsetHeight };
     el.style.display = shownBefore;
-    this.widths.set(el, { text: el.textContent ?? '', w });
-    return w;
+    this.sizes.set(el, size);
+    return size;
+  }
+
+  /** Measures the HUD controls again now and then, and whenever the screen changes size. */
+  private measureBlockers(width: number, height: number, dt: number): void {
+    this.blockersAge += dt;
+    const size = `${width}x${height}`;
+    if (this.blockersAge < BLOCKERS_EVERY_S && size === this.blockersSize) return;
+    this.blockersAge = 0;
+    this.blockersSize = size;
+    const origin = this.layer.getBoundingClientRect();
+    this.blockers = [];
+    for (const el of this.parent.querySelectorAll(HUD_BLOCKERS)) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      this.blockers.push({ left: r.left - origin.left, top: r.top - origin.top, right: r.right - origin.left, bottom: r.bottom - origin.top });
+    }
+  }
+
+  /** The player's box on screen, or null when there's no player to keep in sight. */
+  private playerBox(camera: THREE.Camera, width: number, height: number): Box | null {
+    if (!this.playerShown) return null;
+    const feet = this.project(this.player, camera, width, height);
+    const head = this.project(this.v2.copy(this.player).setY(PLAYER_TALL), camera, width, height);
+    if (!feet || !head) return null;
+    const half = ((feet.y - head.y) / PLAYER_TALL) * PLAYER_HALF_W;
+    return { left: feet.x - half, top: head.y, right: feet.x + half, bottom: feet.y };
+  }
+
+  /**
+   * Whether a label at (x, y) (its bottom centre) overlaps any of `boxes`. Only labels anchored near one
+   * are measured, so most labels cost nothing here.
+   */
+  private overlaps(el: HTMLElement, x: number, y: number, boxes: readonly Box[]): boolean {
+    const near = boxes.filter((b) => x > b.left - 160 && x < b.right + 160 && y > b.top - 4 && y < b.bottom + 90);
+    if (near.length === 0) return false;
+    const { w, h } = this.sizeOf(el);
+    const left = x - w / 2;
+    const right = x + w / 2;
+    const top = y - h;
+    return near.some((b) => left < b.right && right > b.left && top < b.bottom && y > b.top);
+  }
+
+  /** Fades a label that covers the player, so the character stays in sight behind it. */
+  private fade(el: HTMLElement, x: number, y: number, player: Box | null): void {
+    const over = player !== null && this.overlaps(el, x, y, [player]);
+    const opacity = over ? OVER_PLAYER_OPACITY : '';
+    if (el.style.opacity !== opacity) el.style.opacity = opacity;
   }
 }
 
