@@ -103,7 +103,7 @@ describe('business level', () => {
     expect(events.filter((e) => e.type === 'locked')).toEqual([{ type: 'locked', level: gate }]);
 
     state.earned = BUSINESS_LEVELS[gate - 1]!;
-    standOn(state, 'pad-extraction', secondsToTicks(PURCHASE.delayS + PURCHASE.payS) + 5, [], () => state.upgrades.extraction === 1);
+    standOn(state, 'pad-extraction', secondsToTicks(PURCHASE.delayS) + 5, [], () => state.upgrades.extraction === 1);
     expect(state.upgrades.extraction).toBe(1);
     // The next level needs a higher business level.
     const next = standOn(state, 'pad-extraction', secondsToTicks(5));

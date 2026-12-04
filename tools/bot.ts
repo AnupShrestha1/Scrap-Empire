@@ -2,7 +2,7 @@
 // Walking takes distance / walking speed; at each moment the bot does the most useful next thing, saves
 // up for big unlocks (factory lines, the second shredder, Extraction) when they're near, and keeps its
 // small upgrades in step with the stage of the game rather than buying every cheap level.
-import { businessLevel, BUSINESS_LEVELS, LINE_OUTPUT, STAFF } from '../src/data/balance';
+import { businessLevel, BUSINESS_LEVELS, hireLevel, LINE_OUTPUT, STAFF } from '../src/data/balance';
 import { isMetal, isProduct, type ItemId, type ProductId } from '../src/data/items';
 import { STATIONS, TRUCK_ROUTE, YARD } from '../src/data/layout';
 import { PLAYER } from '../src/data/player';
@@ -218,7 +218,7 @@ export function runBot(minutes: number, windowS = 300, profile: Profile = PROFIL
     if (big && s.money >= big.cost) return big;
     // A free hire as soon as the hut opens; later ones once a line exists and there's cash to spare.
     const hireCost = STAFF.costs[s.employees.length];
-    const hutOpen = level() >= STAFF.requiresLevel;
+    const hutOpen = level() >= hireLevel(s.employees.length);
     if (hireCost !== undefined && hutOpen && (hireCost === 0 || s.lines['line-1']?.built) && s.money >= hireCost) {
       const before = s.employees.length;
       return { zone: hut.zones.hire, done: () => s.employees.length > before };
