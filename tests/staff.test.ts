@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUSINESS_LEVELS, STAFF } from '../src/data/balance';
-import { STATIONS, YARD } from '../src/data/layout';
+import { STAFF_HOMES, STATIONS, YARD } from '../src/data/layout';
 import { PURCHASE, UPGRADE_EFFECTS, UPGRADES } from '../src/data/upgrades';
 import { PLAYER } from '../src/data/player';
 import { hopperCapacity, staffCapacity, staffSpeed, trayCapacity } from '../src/sim/effective';
@@ -13,7 +13,7 @@ import { createNewGame, isGameState, sanitizeState, secondsToTicks, type GameSta
 import type { SimEvent } from '../src/sim/events';
 import type { ProcessorDef, StaffHutDef } from '../src/sim/stations';
 import { newInteractionState, stepInteraction } from '../src/sim/systems/interaction';
-import { staffAreas } from '../src/sim/systems/staff';
+import { staffAreas, staffHome } from '../src/sim/systems/staff';
 
 const grid = parseGrid(YARD, STATIONS);
 const hut = STATIONS.find((s): s is StaffHutDef => s.kind === 'staffHut')!;
@@ -335,12 +335,53 @@ describe('staff areas', () => {
     }
   });
 
+  it('walk back to a spot in their own area when there is nothing to do, apart from each other', () => {
+    const state = createNewGame(grid, STATIONS);
+    state.field.pieces = [];
+    state.truck.timer = secondsToTicks(600);
+    state.earned = BUSINESS_LEVELS[5]!;
+    state.lines['line-1']!.built = true;
+    // Four employees (scrap, storage, factory, scrap), all finishing a job at the factory.
+    for (let i = 0; i < 4; i++) addEmployee(state, 38.5, 17.5);
+    run(simWith(state), 40);
+    const [scrap, storage, factory, scrap2] = state.employees;
+    const near = (e: { x: number; y: number }, p: { x: number; y: number }, d: number) => Math.hypot(e.x - p.x, e.y - p.y) < d;
+    expect(near(scrap!, STAFF_HOMES.scrap[0], 0.1)).toBe(true);
+    expect(near(storage!, STAFF_HOMES.storage[0], 0.1)).toBe(true);
+    expect(near(factory!, STAFF_HOMES.factory[0], 0.1)).toBe(true);
+    expect(near(scrap2!, STAFF_HOMES.scrap[1], 0.1)).toBe(true);
+    for (const e of state.employees) expect(near(e, staffHome(state, e, grid)!, 0.1)).toBe(true);
+  });
+
+  it('wait on open ground, off every pad', () => {
+    const pads = STATIONS.filter((st) => st.kind === 'cashPad' || st.kind === 'staffHut').flatMap((st) => Object.values(st.zones));
+    for (const spot of Object.values(STAFF_HOMES).flat()) {
+      expect(walkable(grid, Math.floor(spot.x), Math.floor(spot.y))).toBe(true);
+      const onPad = pads.some((r) => spot.x >= r.x && spot.x < r.x + r.w && spot.y >= r.y && spot.y < r.y + r.h);
+      expect(onPad).toBe(false);
+    }
+  });
+
+  it('one employee alone, covering everything, waits where the last job ended', () => {
+    const state = createNewGame(grid, STATIONS);
+    state.field.pieces = [];
+    state.truck.timer = secondsToTicks(600);
+    addEmployee(state, 38.5, 17.5);
+    expect(staffHome(state, state.employees[0]!, grid)).toBeUndefined();
+    run(simWith(state), 10);
+    expect(state.employees[0]).toMatchObject({ x: 38.5, y: 17.5 });
+  });
+
   it('a team of three keeps the shredder going before any line is built', () => {
     const state = createNewGame(grid, STATIONS);
     state.earned = BUSINESS_LEVELS[2]!;
     for (let i = 0; i < 3; i++) addEmployee(state, 10.5, 12.5);
     const sim = simWith(state);
-    run(sim, 20);
-    expect(Object.values(state.processors).some((p) => p.hopper > 0 || Object.values(p.tray).some((v) => v > 0))).toBe(true);
+    const shredded: SimEvent[] = [];
+    for (let i = 0; i < 4 * 20; i++) {
+      sim.advance(250);
+      shredded.push(...sim.drainEvents([]).filter((ev) => ev.type === 'processed' && ev.station === 'shredder'));
+    }
+    expect(shredded.length).toBeGreaterThan(0);
   });
 });
