@@ -2234,3 +2234,84 @@ body.menu-open #ui > :not(#menu) {
     width: auto;
   }
 }
+
+
+/* ---------------------------------------------------------------- turn your phone (src/ui/rotate.ts) */
+
+/* Over everything, the loading screen included: a phone held upright is asked to turn sideways. */
+.rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  box-sizing: border-box;
+  background: radial-gradient(circle at 50% 40%, #ffe3a3 0%, #ffc93c 45%, #f29e1f 100%);
+  color: var(--ink);
+  text-align: center;
+  font-family: var(--font);
+  pointer-events: auto;
+}
+
+.rotate[hidden] {
+  display: none;
+}
+
+.rotate-phone {
+  position: relative;
+  width: 64px;
+  height: 108px;
+  margin-bottom: 10px;
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 4px 0 var(--ink);
+  animation: rotate-turn 2.4s ease-in-out infinite;
+}
+
+.rotate-phone i {
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+@keyframes rotate-turn {
+  0%, 20% { transform: rotate(0deg); }
+  50%, 80% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.rotate-title {
+  margin: 0;
+  font: 400 32px / 1.05 var(--display);
+  color: #fff;
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+.rotate-sub {
+  margin: 0;
+  font: 800 16px / 1.3 var(--font);
+}
+
+.rotate-skip {
+  margin-top: 18px;
+  padding: 8px 16px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink);
+  font: 800 14px / 1 var(--font);
+  cursor: pointer;
+}
