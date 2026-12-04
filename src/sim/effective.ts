@@ -55,13 +55,30 @@ export function processorCycleTicks(def: ProcessorDef, state: GameState, machine
   return secondsToTicks((warm ? SHREDDER.warmCycleS : def.recipe.cycleS) * FX.shredderCycleFactor ** level);
 }
 
+/** Even Supply levels that still shorten the wait between trucks; past these, even levels add scrap too. */
+const SUPPLY_WAIT_STEPS = Math.ceil((SUPPLIER.intervalS - FX.supplyMinIntervalS) / FX.supplyIntervalPerStepS);
+
 export function supplyLoad(state: GameState): number {
-  return SUPPLIER.load + FX.supplyLoadPerStep * Math.ceil(state.upgrades.supply / 2);
+  const level = state.upgrades.supply;
+  const extra = Math.max(0, Math.floor(level / 2) - SUPPLY_WAIT_STEPS);
+  return SUPPLIER.load + FX.supplyLoadPerStep * (Math.ceil(level / 2) + extra);
 }
 
 export function supplyIntervalS(state: GameState): number {
-  const shorter = FX.supplyIntervalPerStepS * Math.floor(state.upgrades.supply / 2);
+  const shorter = FX.supplyIntervalPerStepS * Math.min(SUPPLY_WAIT_STEPS, Math.floor(state.upgrades.supply / 2));
   return Math.max(FX.supplyMinIntervalS, SUPPLIER.intervalS - shorter);
+}
+
+/** Whether the next Supply level makes trucks come sooner (rather than bring more scrap). */
+export function nextSupplyIsSooner(state: GameState): boolean {
+  const next = state.upgrades.supply + 1;
+  return next % 2 === 0 && next / 2 <= SUPPLY_WAIT_STEPS;
+}
+
+/** The metal the next Extraction level unlocks, if it unlocks one. */
+export function nextExtractionMetal(state: GameState): MetalId | undefined {
+  const next = state.upgrades.extraction + 1;
+  return METALS.find((m) => METAL_FINDS[m].extraction === next);
 }
 
 /** Whether the shredder can turn up this metal yet (by business level or Extraction level). */

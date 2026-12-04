@@ -159,9 +159,8 @@ function chooseTarget(e: Employee, state: GameState, world: StaffWorld, brains: 
       if (taken.trays.has(s.id)) continue;
       const machine = state.processors[s.id]!;
       const tray = machine.tray;
-      // The shredder has stopped (a finished piece is waiting for tray room: it needs room for every metal the
-      // piece could give, so with the rare metals unlocked that's well before the tray is full) or soon will:
-      // take everything, storing what fits and selling the rest, rather than only the metal that has room.
+      // The shredder has stopped (a finished piece is waiting for tray room) or soon will: take everything,
+      // storing what fits and selling the rest, rather than only the metal that has room.
       const stopped = machine.progress >= processorCycleTicks(s, state, machine);
       const nearlyFull = trayTotal(machine) >= trayCapacity(s, state) - 2;
       if ((stopped || nearlyFull) && world.dealer) return { kind: 'tray', shredderId: s.id, overflow: true };

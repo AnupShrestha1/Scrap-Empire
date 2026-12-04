@@ -1,7 +1,7 @@
 import { ITEM_IDS } from '../data/items';
 
 /** Current save format. Bump it, and add a migration, whenever GameState changes shape. */
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 export type Migration = (state: unknown) => unknown;
 
@@ -161,6 +161,25 @@ export const MIGRATIONS: Migrations = {
   },
   /** v13 → v14: the running estimates behind offline earnings, starting from nothing. */
   13: (state) => ({ ...(state as Json), autoRate: 0, staffShare: 0 }),
+  /**
+   * v14 → v15: "Hire a second employee" joins the chain after the second line (index 17 of 23), and rounds
+   * 0, 2 and 4 of the rotating goals (4 each) each end with a reach-level goal. Saves stay on the same
+   * objective with the same progress; one waiting at index 17 (reach level 5) is sent to the hire first.
+   */
+  14: (state) => {
+    const s = state as Json;
+    const old = (s.objectives as Json) ?? {};
+    const i = Math.max(0, Math.floor(Number(old.index) || 0));
+    let index = i;
+    if (i > 17 && i < 23) index = i + 1;
+    if (i >= 23) {
+      const round = Math.floor((i - 23) / 4);
+      const slot = (i - 23) % 4;
+      const levelGoalsBefore = [0, 2, 4].filter((r) => r < round).length;
+      index = 24 + round * 4 + levelGoalsBefore + slot;
+    }
+    return { ...s, objectives: { index, progress: Number(old.progress) || 0 } };
+  },
 };
 
 /** Runs every migration from `from` up to `to`. Throws if one is missing. */

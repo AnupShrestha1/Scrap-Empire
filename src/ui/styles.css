@@ -2315,3 +2315,9 @@ body.menu-open #ui > :not(#menu) {
   font: 800 14px / 1 var(--font);
   cursor: pointer;
 }
+
+/* What a purchase cost, floating up off its pad. */
+.label3d.float.spend {
+  color: #ff8a7a;
+  font-size: 20px;
+}

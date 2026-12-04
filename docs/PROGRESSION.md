@@ -260,7 +260,7 @@ Changes made while tuning: business level thresholds lowered (see 7.4), supply 1
 - Level chests: $100, $250, $600, $1,500, $4,000, $10,000, $25,000 for levels 2–8, paid as cash but not counted as earnings.
 - Each level-up shows a banner with what it opened and the chest, the camera swings to the biggest thing unlocked for about 2 s, and it pops in with a puff.
 - The HUD's level chip says what the next level opens.
-- After the objective chain, goals rotate (truck orders, shredding, products, rare finds), each round bigger and better paid.
+- After the objective chain, goals rotate (truck orders, shredding, products, rare finds), each round bigger and better paid (reworked in 8.3c).
 - A "Sell storage" pad beside the Scrap Dealer opens a card listing each unlocked metal in storage, with "Sell 10" and "Sell all" (user requests).
 - Six buyer truck lanes (user request), one opening per business level from 3 to 8; the east gate road is widened to reach them all and the stall moved south of the lanes.
 
@@ -339,6 +339,12 @@ After raising the rarer metals' find chances, an efficient player had bought eve
 - **Two more hires**: employees 7 and 8 at $9,000 and $16,000.
 
 The balance run is now 75 minutes; levels 9 and 10 land at about 48 and 65 minutes (targets 48–58 and 62–74). Late on, the longest wait between purchases is about 6 minutes, while saving for one big upgrade.
+
+### 8.3c Polish pass (2026-12-04)
+
+- **Repeating goals** no longer pay 1.4× more every round without limit (a long session ended up paying more for one goal than everything left to buy). A goal now pays a base for your business level ($2,500 at level 7, $3,000 / $3,500 / $4,000 at 8 / 9 / 10) times the same factor its target grows by (1 + 0.5 per round). Pay per unit of work stays level; in the 75-minute run the rewards come out about the same as before, and they grow slowly instead of exponentially after that.
+- **New objectives:** "Hire a second employee" right after the second line (the hire opens at level 4), and "Reach business level 8 / 9 / 10" closing goal rounds 1, 3 and 5, about when a steady player gets there, each paying that level's chest again like the chain's earlier level goals. Placed in the rotation rather than in a row after the chain, so the goals keep coming between level-ups. Saves move to v15, which keeps each player on the same objective.
+- **Shredder tray:** a finished piece now needs tray room for its iron and one rarer metal, not for every metal it could give. A controlled 20-minute run (late yard, staff only) earned the same or up to 20% more with the new rule.
 
 ### 8.4 Still to check by playing
 
