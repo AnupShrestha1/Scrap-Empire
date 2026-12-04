@@ -26,6 +26,7 @@ import type { Settings } from './settings';
 import { Toasts } from './ui/toasts';
 import { loadModels } from './view/assets';
 import { World } from './view/world';
+import { RotateHint } from './ui/rotate';
 import { MenuScene } from './view/menuScene';
 
 // The loading screen lives in index.html, so it shows before this code arrives; this drives its bar.
@@ -51,6 +52,7 @@ function loaderDone(): void {
 async function boot(): Promise<void> {
   const gameEl = requireElement('game');
   const uiEl = requireElement('ui');
+  new RotateHint();
   loading(8, t('loading.start'));
 
   const platform = await createPlatform();
