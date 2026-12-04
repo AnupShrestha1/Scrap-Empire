@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { en } from '../src/i18n/en';
 import { BUSINESS_LEVELS, businessLevel, METAL_FINDS, PRICES, SHREDDER } from '../src/data/balance';
 import { METALS } from '../src/data/items';
 import { STATIONS, YARD } from '../src/data/layout';
@@ -233,5 +234,14 @@ describe('save v10 → v11', () => {
     expect(state.firstOrder).toBe(true);
     expect(state.objectives.index).toBe(10);
     expect(state.bins['bin-platinum']).toEqual({ count: 0 });
+  });
+});
+
+describe('level texts', () => {
+  it('every business level has a banner line and a "Next:" name', () => {
+    for (let level = 2; level <= BUSINESS_LEVELS.length; level++) {
+      expect(en[`unlock.${level}` as keyof typeof en], `unlock.${level}`).toBeTruthy();
+      expect(en[`next.${level}` as keyof typeof en], `next.${level}`).toBeTruthy();
+    }
   });
 });
