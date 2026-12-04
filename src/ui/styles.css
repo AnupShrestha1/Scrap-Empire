@@ -2368,3 +2368,121 @@ body.menu-open #ui > :not(#menu) {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* ---- short landscape screens (phones on their side, 320–430 px tall): everything above was sized for
+   at least 600 px, so the settings window ran off the bottom (Sound and Music out of sight) and the main
+   menu's dock covered the logo. Tighter spacing and smaller type, same layout. */
+@media (max-height: 430px) {
+  #pause {
+    padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom));
+  }
+
+  .pause-card {
+    gap: 8px;
+  }
+
+  .pause-title {
+    margin: 0;
+    font-size: 34px;
+  }
+
+  .pause-big {
+    min-height: 56px;
+    padding: 6px 20px 5px;
+    font-size: 30px;
+  }
+
+  .pause-howto-btn {
+    min-height: 40px;
+    font-size: 18px;
+  }
+
+  .pause-toggle {
+    min-height: 40px;
+    font-size: 16px;
+  }
+}
+
+@media (max-height: 430px) and (min-aspect-ratio: 3/4) {
+  .mhead {
+    top: max(10px, env(safe-area-inset-top));
+  }
+
+  .mlogo-top {
+    font-size: 30px;
+  }
+
+  .mlogo-main {
+    font-size: 40px;
+  }
+
+  .mdock {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: min(420px, 48vw);
+    gap: 8px;
+  }
+
+  .mplate {
+    padding: 5px 12px 6px 5px;
+  }
+
+  .mplate-badge {
+    width: 48px;
+    height: 48px;
+  }
+
+  .mplate-badge b {
+    font-size: 22px;
+  }
+
+  .mplate-name {
+    font-size: 18px;
+  }
+
+  .mplay {
+    padding: 6px 20px 6px 6px;
+  }
+
+  .mplay-ic {
+    width: 46px;
+    height: 46px;
+  }
+
+  .mplay-ic svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .mplay-lb {
+    font-size: 38px;
+  }
+
+  .mtile {
+    padding: 5px 12px 5px 5px;
+    font-size: 18px;
+  }
+
+  .mtile-ic {
+    width: 32px;
+    height: 32px;
+  }
+
+  .mlook {
+    gap: 6px;
+    padding: 10px 14px 12px;
+  }
+
+  .mlook-title {
+    font-size: 22px;
+  }
+
+  .mlook-swatch {
+    width: 24px;
+    height: 24px;
+  }
+
+  .mlook-done {
+    padding: 6px;
+    font-size: 20px;
+  }
+}
