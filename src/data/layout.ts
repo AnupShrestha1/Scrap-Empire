@@ -179,3 +179,15 @@ export const TRUCK_ROUTE = {
   startX: -6,
   parkX: 4,
 } as const;
+
+/**
+ * Where employees with nothing to do wait, by the area they cover (src/sim/systems/staff.ts), one spot each
+ * for the 1st, 2nd and 3rd in an area: the dump site's edge facing the shredders, between the shredders and
+ * the bins, and between the factory's line outputs and the loading bays. Spots in an area differ in x as
+ * well as y, so the camera (looking north) doesn't show one employee standing behind another.
+ */
+export const STAFF_HOMES = {
+  scrap: [{ x: 16.5, y: 13.5 }, { x: 14.5, y: 11.5 }, { x: 14.5, y: 15.5 }],
+  storage: [{ x: 24.5, y: 13.5 }, { x: 25.5, y: 10.5 }, { x: 25.5, y: 16.5 }],
+  factory: [{ x: 40.5, y: 11.5 }, { x: 41.5, y: 9.5 }, { x: 39.5, y: 13.5 }],
+} as const satisfies Record<string, readonly { x: number; y: number }[]>;

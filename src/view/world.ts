@@ -126,7 +126,7 @@ export class World {
     const bays = sim.stations.flatMap((s) => (s.kind === 'bay' ? [s.rect] : []));
     this.scene.add(buildGround(sim.grid, models, bays));
     this.player = new Character(models, 'player');
-    this.staff = new StaffView(this.scene, models);
+    this.staff = new StaffView(this.scene, models, this.labels);
     const dump = sim.stations.find((s) => s.kind === 'dump');
     if (!dump || dump.kind !== 'dump') throw new Error('The yard has no dump site');
     const field = new FieldView(this.scene, models, this.labels, dump, (at) => this.nearestWorker(at), this.dust);

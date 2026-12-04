@@ -9,6 +9,7 @@ import type { Simulation } from '../sim/simulation';
 import { secondsToTicks } from '../sim/state';
 import type { BayDef, BinDef, CashPadDef, ProcessorDef, Rect, StaffHutDef, StationDef } from '../sim/stations';
 import { currentObjective } from '../sim/systems/objectives';
+import { workAreas, type StaffArea } from '../sim/systems/staff';
 import { processorStatus } from '../sim/systems/processing';
 import { bayTruckX, bayTruckY, SUPPLIER_TRUCK_Y, supplierTruckX } from '../sim/vehicles';
 import { bakedModel, fitToFootprint, type Models } from './assets';
@@ -471,13 +472,42 @@ class StaffHutView implements View {
 
 // ---------------------------------------------------------------------------------------------- people
 
-/** Employees, each a character easing along their simulated route with their load on their back. */
+/** The glyph for each area on an employee's badge, drawn white on the area's colour (24×24). */
+const AREA_ICONS: Readonly<Record<StaffArea, string>> = {
+  // A nut, for the scrap.
+  scrap: '<path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z" fill="#fff"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/>',
+  // A bin with its lid, for storage.
+  storage: '<path d="M3.5 4.5h17v4h-17zM5 10h14v10.5H5z" fill="#fff"/><path d="M9.5 13.5h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  // A sawtooth-roofed factory with its chimney.
+  factory: '<path d="M2.5 21V10.5l5.5 3.2v-3.2l5.5 3.2v-3.2l5 2.9V3h3.5v18z" fill="#fff"/>',
+};
+
+/** Height of the badge's bottom over an employee's feet, clear of their head (they're scaled up 1.7×). */
+const BADGE_Y = 1.75;
+
+/** The badge's markup: one round icon per area, with the names for screen readers. */
+function badgeHtml(areas: Iterable<StaffArea>): string {
+  const list = [...areas];
+  const icons = list.map((a) => `<i class="${a}"><svg viewBox="0 0 24 24" aria-hidden="true">${AREA_ICONS[a]}</svg></i>`).join('');
+  return `${icons}<span class="sr">${list.map((a) => t(`staff.area.${a}`)).join(', ')}</span>`;
+}
+
+/**
+ * Employees, each a character easing along their simulated route with their load on their back, under a
+ * badge with the area they look after (scrap, storage, the factory), so an employee standing still can be
+ * read at a glance: nothing to do in their area. Someone covering the whole yard has no badge.
+ */
 export class StaffView implements View {
   readonly characters: Character[] = [];
+  private readonly badges: Label[] = [];
+  /** What each badge shows now ('' for none), so its markup is only rebuilt when that changes. */
+  private readonly badgeKeys: string[] = [];
+  private readonly top = new THREE.Vector3();
 
   constructor(
     private readonly scene: THREE.Scene,
     private readonly models: Models,
+    private readonly labels: LabelMaker,
   ) {}
 
   /** The character for an employee id. */
@@ -494,13 +524,28 @@ export class StaffView implements View {
       c.root.position.set(e.x, 0, e.y);
       this.characters.push(c);
       this.scene.add(c.root);
+      this.badges.push(this.labels.add('staff-area'));
+      this.badgeKeys.push('');
     }
     const alpha = sim.alpha;
     list.forEach((e, i) => {
       // Employees move on the simulation tick; blend between the last two ticks, as for the player.
       const prev = sim.prevStaff.get(e.id) ?? e;
-      this.characters[i]!.update(dt, prev.x + (e.x - prev.x) * alpha, prev.y + (e.y - prev.y) * alpha, e.stack);
+      const c = this.characters[i]!;
+      c.update(dt, prev.x + (e.x - prev.x) * alpha, prev.y + (e.y - prev.y) * alpha, e.stack);
+      const areas = workAreas(sim.state, e);
+      const key = areas.size === 3 ? '' : [...areas].join(' ');
+      const badge = this.badges[i]!;
+      if (key !== this.badgeKeys[i]) {
+        badge.el.innerHTML = key ? badgeHtml(areas) : '';
+        this.badgeKeys[i] = key;
+      }
+      // Over the head, or over the stack when it's piled higher.
+      c.stackTop(this.top);
+      badge.at.set(c.root.position.x, Math.max(BADGE_Y, this.top.y + 0.3), c.root.position.z);
+      badge.visible = key !== '';
     });
+    for (let i = list.length; i < this.badges.length; i++) this.badges[i]!.visible = false;
   }
 }
 

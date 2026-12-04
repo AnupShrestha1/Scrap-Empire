@@ -6,10 +6,11 @@
 //      tray is filling up (so a full bin never stops the shredder),
 //   4. collect scrap from the dump site for a shredder with room.
 // With more than one employee, each keeps to an area (staffAreas) so they spread over the yard instead of
-// all rushing to the same job.
+// all rushing to the same job, and with nothing to do they walk back to a spot in their area to wait.
 // Holding something, they deliver it: products to a truck that wants them or else the stall, metal to its
 // bin or else the Scrap Dealer, scrap to a shredder (collecting more first if their hands aren't full).
 import { CARRY, PRICES, STAFF } from '../../data/balance';
+import { STAFF_HOMES } from '../../data/layout';
 import { isMetal, isProduct, ITEM_IDS, type ItemId } from '../../data/items';
 import { LINE_OUTPUT } from '../../data/balance';
 import { PIECE_KINDS, pieceItem } from '../../data/scrap';
@@ -115,6 +116,37 @@ export function staffAreas(state: GameState, e: Employee): readonly StaffArea[] 
   return [ROTATION[i % ROTATION.length]!];
 }
 
+/**
+ * The areas an employee actually works: their share (staffAreas), except that a factory hand helps the
+ * shredders until a factory line is built, as there is nothing to run there yet.
+ */
+export function workAreas(state: GameState, e: Employee): ReadonlySet<StaffArea> {
+  const areas = new Set(staffAreas(state, e));
+  if (areas.has('factory') && areas.size === 1 && !Object.values(state.lines).some((l) => l.built)) {
+    areas.add('scrap').add('storage');
+  }
+  return areas;
+}
+
+/** The area whose spot an employee waits at, if any: one who covers everything waits where they are. */
+function homeArea(state: GameState, e: Employee): StaffArea | undefined {
+  if (workAreas(state, e).size === 3) return undefined;
+  // Scrap and storage together: by the shredders, between the two jobs.
+  return staffAreas(state, e).at(-1);
+}
+
+/** Where an employee with nothing to do waits: their area's spot, beside anyone else already waiting there. */
+export function staffHome(state: GameState, e: Employee, grid: Grid): Vec2 | undefined {
+  const area = homeArea(state, e);
+  if (!area) return undefined;
+  const before = state.employees.slice(0, Math.max(0, state.employees.indexOf(e)));
+  const k = before.filter((other) => homeArea(state, other) === area).length;
+  const spots = STAFF_HOMES[area];
+  const spot = spots[k % spots.length]!;
+  // The nearest walkable tile, should the layout put something on the spot.
+  return nearestWalkableIn(grid, { x: Math.floor(spot.x) - 1, y: Math.floor(spot.y) - 1, w: 3, h: 3 }, spot);
+}
+
 function claims(brains: ReadonlyMap<number, Brain>, self: number) {
   const pieces = new Set<number>();
   const lineBay = new Set<string>();
@@ -133,11 +165,7 @@ function claims(brains: ReadonlyMap<number, Brain>, self: number) {
 /** The best job for this employee right now, or null. */
 function chooseTarget(e: Employee, state: GameState, world: StaffWorld, brains: ReadonlyMap<number, Brain>): StaffTarget | null {
   const taken = claims(brains, e.id);
-  const areas = new Set(staffAreas(state, e));
-  // Until a factory line is built there's nothing to run there, so its employee helps the shredders.
-  if (areas.has('factory') && areas.size === 1 && !lines(world).some((l) => state.lines[l.id]!.built)) {
-    areas.add('scrap').add('storage');
-  }
+  const areas = workAreas(state, e);
   const room = staffCapacity(state) - e.stack.length;
   const shredders = builtShredders(world, state);
   const hopperRoom = (s: ProcessorDef) => hopperCapacity(s, state) - state.processors[s.id]!.hopper;
@@ -358,6 +386,37 @@ function act(e: Employee, target: StaffTarget, state: GameState, world: StaffWor
   }
 }
 
+/** A route to the employee's waiting spot, or undefined when they have none or are already there. */
+function pathHome(e: Employee, state: GameState, world: StaffWorld): Vec2[] | undefined {
+  const home = staffHome(state, e, world.grid);
+  if (!home || Math.hypot(home.x - e.x, home.y - e.y) < 0.5) return undefined;
+  return findPath(world.grid, e, home);
+}
+
+/** Moves an employee `step` tiles along their route, turning to face the way they go. */
+function walk(e: Employee, path: Vec2[], step: number): boolean {
+  let moved = false;
+  while (step > 0 && path.length > 0) {
+    const next = path[0]!;
+    const dx = next.x - e.x;
+    const dy = next.y - e.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 1e-6) e.facing = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+    if (d <= step) {
+      e.x = next.x;
+      e.y = next.y;
+      path.shift();
+      step -= d;
+    } else {
+      e.x += (dx / d) * step;
+      e.y += (dy / d) * step;
+      step = 0;
+    }
+    moved = true;
+  }
+  return moved;
+}
+
 /** One tick for every employee: think if idle, walk the route, then work at the destination. */
 export function stepStaff(state: GameState, world: StaffWorld, brains: Map<number, Brain>, events: SimEvent[]): boolean {
   let changed = false;
@@ -373,42 +432,30 @@ export function stepStaff(state: GameState, world: StaffWorld, brains: Map<numbe
       brain.path = [];
     }
     if (!brain.target) {
-      if (brain.rest > 0) {
-        brain.rest--;
+      if (brain.rest > 0) brain.rest--;
+      else {
+        const target = chooseTarget(e, state, world, brains);
+        const to = target && destination(e, target, state, world);
+        const path = to && findPath(world.grid, e, to);
+        if (target && path) {
+          brain.target = target;
+          brain.path = path;
+          brain.budget = 1;
+        } else {
+          brain.rest = STAFF.thinkEveryTicks;
+          // Nothing to do: walk back to their own area and wait there (still looking for work on the way),
+          // rather than standing wherever the last job ended, which bunched idle employees together. Someone
+          // holding scrap for a full hopper stays by it.
+          if (brain.path.length === 0 && e.stack.length === 0) brain.path = pathHome(e, state, world) ?? [];
+        }
+      }
+      if (!brain.target) {
+        changed = walk(e, brain.path, staffSpeed(state) * dt) || changed;
         continue;
       }
-      const target = chooseTarget(e, state, world, brains);
-      const to = target && destination(e, target, state, world);
-      const path = to && findPath(world.grid, e, to);
-      if (!target || !path) {
-        brain.rest = STAFF.thinkEveryTicks;
-        continue;
-      }
-      brain.target = target;
-      brain.path = path;
-      brain.budget = 1;
     }
 
-    // Walk.
-    let step = staffSpeed(state) * dt;
-    while (step > 0 && brain.path.length > 0) {
-      const next = brain.path[0]!;
-      const dx = next.x - e.x;
-      const dy = next.y - e.y;
-      const d = Math.hypot(dx, dy);
-      if (d > 1e-6) e.facing = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
-      if (d <= step) {
-        e.x = next.x;
-        e.y = next.y;
-        brain.path.shift();
-        step -= d;
-      } else {
-        e.x += (dx / d) * step;
-        e.y += (dy / d) * step;
-        step = 0;
-      }
-      changed = true;
-    }
+    changed = walk(e, brain.path, staffSpeed(state) * dt) || changed;
     if (brain.path.length > 0) continue;
 
     // Work at the destination, at the same rate the player moves items.
