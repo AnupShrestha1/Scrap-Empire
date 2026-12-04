@@ -131,6 +131,7 @@ export const en = {
   'menu.level': 'Level',
   'menu.yard': 'Your scrapyard',
   'menu.earned': 'Total earned',
+  'menu.earnedAmount': '{amount} earned',
   'menu.income': 'Staff income',
   'menu.perSecond': '{amount}/s',
   'menu.toLevel': 'Level {level}: {pct}%',

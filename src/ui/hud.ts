@@ -1,4 +1,4 @@
-import { t, type StringKey } from '../i18n';
+import { cash, money, t, type StringKey } from '../i18n';
 import type { SettingsStore } from '../settings';
 import { currentObjective } from '../sim/systems/objectives';
 import { BUSINESS_LEVELS, businessLevel } from '../data/balance';
@@ -90,7 +90,7 @@ export class Hud {
     const key = `${state.money}|${state.earned}|${state.objectives.index}|${state.objectives.progress}|${rate}`;
     if (key === this.shown) return;
     this.shown = key;
-    this.cash.textContent = state.money.toLocaleString('en-US');
+    this.cash.textContent = cash(state.money);
     this.income.textContent = rate ? t('hud.income', { rate }) : '';
     const level = businessLevel(state.earned);
     this.level.textContent = t('hud.level', { level });
@@ -102,7 +102,7 @@ export class Hud {
     if (!objective) return;
     this.objectiveText.textContent = t(`objective.${objective.id}` as StringKey);
     this.objectiveCount.textContent = objective.target > 1 ? `${Math.min(state.objectives.progress, objective.target)}/${objective.target}` : '';
-    this.objectiveReward.textContent = `+$${objective.reward}`;
+    this.objectiveReward.textContent = `+${money(objective.reward)}`;
   }
 
   private toggle(setting: 'hints'): void {

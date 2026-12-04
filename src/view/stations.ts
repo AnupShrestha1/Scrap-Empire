@@ -3,7 +3,7 @@ import { METALS } from '../data/items';
 import { businessLevel, hireLevel, ORDERS, STAFF } from '../data/balance';
 import { TRUCK_ROUTE } from '../data/layout';
 import { requiredLevel, UPGRADES, upgradeCost, type UpgradeId } from '../data/upgrades';
-import { itemName, t, type StringKey } from '../i18n';
+import { itemName, money, t, type StringKey } from '../i18n';
 import { binCapacity, metalUnlocked, nextExtractionMetal, nextSupplyIsSooner, processorCycleTicks } from '../sim/effective';
 import type { Simulation } from '../sim/simulation';
 import { secondsToTicks } from '../sim/state';
@@ -16,6 +16,7 @@ import { bakedModel, fitToFootprint, type Models } from './assets';
 import { Character } from './character';
 import { centre, padTitle, type View } from './common';
 import { FactoryView } from './factory';
+import { showItem } from './itemIcons';
 import type { Puffs } from './fx';
 import type { Label, LabelMaker, Labels } from './labels';
 import type { Reveal } from './reveal';
@@ -187,6 +188,7 @@ export class BayView implements View {
   private readonly truck: THREE.Object3D;
   private readonly bubble: Label;
   private readonly what: HTMLElement;
+  private readonly pic: HTMLElement;
   private readonly patience: HTMLElement;
   private readonly exhaust: Exhaust;
 
@@ -196,12 +198,18 @@ export class BayView implements View {
     this.truck.rotation.y = Math.PI / 2;
     scene.add(this.truck, new PadProp(def.zones.load.w, def.zones.load.h, '▶', 0xd9a62b).placeOn(def.zones.load).root);
     this.bubble = labels.add('bubble order');
+    // The product's picture, then its name and how many are loaded.
+    const row = document.createElement('span');
+    row.className = 'order-row';
+    this.pic = document.createElement('i');
+    this.pic.className = 'item-pic';
     this.what = document.createElement('span');
+    row.append(this.pic, this.what);
     const bar = document.createElement('i');
     bar.className = 'patience';
     this.patience = document.createElement('i');
     bar.append(this.patience);
-    this.bubble.el.append(this.what, bar);
+    this.bubble.el.append(row, bar);
   }
 
   update(sim: Simulation, dt: number): void {
@@ -214,6 +222,7 @@ export class BayView implements View {
     const waiting = bay.phase === 'waiting' && bay.item !== null;
     this.bubble.visible = waiting;
     if (!waiting) return;
+    showItem(this.pic, bay.item!);
     setText({ el: this.what }, `${itemName(bay.item!)} ${t('bay.waiting', { have: bay.have, want: bay.want })}`);
     const left = bay.timer / secondsToTicks(ORDERS.patienceS);
     this.patience.style.width = `${Math.round(left * 100)}%`;
@@ -291,7 +300,7 @@ export class ShredderView implements View {
       const locked = businessLevel(sim.state.earned) < this.def.build!.requiresLevel;
       if (m.built) setText(this.plot.label, '');
       else {
-        const price = locked ? t('locked.level', { level: this.def.build!.requiresLevel }) : `$${this.def.build!.cost - (sim.state.buildPaid[this.def.id] ?? 0)}`;
+        const price = locked ? t('locked.level', { level: this.def.build!.requiresLevel }) : money(this.def.build!.cost - (sim.state.buildPaid[this.def.id] ?? 0));
         padTitle(this.plot.label, t('shredder.build'), price, locked);
       }
     }
@@ -409,7 +418,7 @@ class CashPadView implements View {
     const name = upgradeTitle(id, sim, Math.min(level + 1, def.maxLevel));
     const lock = lockReason(id, sim);
     const owed = upgradeCost(id, level) - sim.state.upgradePaid[id];
-    padTitle(this.title, name, max ? t('upgrade.max') : (lock ?? `$${owed}`), lock !== undefined);
+    padTitle(this.title, name, max ? t('upgrade.max') : (lock ?? money(owed)), lock !== undefined);
   }
 }
 
@@ -465,7 +474,7 @@ class StaffHutView implements View {
         ? t('staff.full')
         : cost === 0
           ? t('staff.free')
-          : `$${cost - sim.state.hirePaid}`;
+          : money(cost - sim.state.hirePaid);
     padTitle(this.title, name, price, locked);
   }
 }

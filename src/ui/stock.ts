@@ -1,9 +1,9 @@
 import { PRICES } from '../data/balance';
-import { itemName, t } from '../i18n';
+import { cash, itemName, money, t } from '../i18n';
 import { metalUnlocked } from '../sim/effective';
 import type { Simulation } from '../sim/simulation';
 import type { BinDef } from '../sim/stations';
-import { cssColor } from './recipes';
+import { showItem } from '../view/itemIcons';
 
 /** How many one tap of the smaller button sells. */
 const SMALL_BATCH = 10;
@@ -79,14 +79,14 @@ export class StockCard {
     const row = document.createElement('div');
     row.className = 'stock-row';
     const swatch = document.createElement('div');
-    swatch.className = 'tile-swatch';
-    swatch.style.background = cssColor(bin.item);
+    swatch.className = 'tile-swatch item-pic';
+    showItem(swatch, bin.item);
     const name = document.createElement('div');
     name.className = 'stock-name';
     const title = document.createElement('b');
     title.textContent = itemName(bin.item);
     const detail = document.createElement('small');
-    detail.textContent = t('stock.detail', { count, price: PRICES[bin.item] });
+    detail.textContent = t('stock.detail', { count: cash(count), price: cash(PRICES[bin.item]) });
     name.append(title, detail);
     const sell = (n: number, label: string) => {
       const b = document.createElement('button');
@@ -97,7 +97,7 @@ export class StockCard {
       const what = document.createElement('b');
       what.textContent = label;
       const value = document.createElement('small');
-      value.textContent = `$${Math.min(n, count) * PRICES[bin.item]}`;
+      value.textContent = money(Math.min(n, count) * PRICES[bin.item]);
       b.append(what, value);
       b.addEventListener('click', () => {
         this.sim.sellStock(bin.id, n);

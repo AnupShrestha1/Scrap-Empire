@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { VIEW } from '../config';
 import type { GameContext } from '../context';
-import { itemName, t, upgradeName } from '../i18n';
+import { cash, itemName, money, t, upgradeName } from '../i18n';
 import type { SimEvent } from '../sim/events';
 import type { Models } from './assets';
 import { Character } from './character';
 import { FieldView } from './field';
 import { buildGround } from './ground';
+import { drawItemIcons } from './itemIcons';
 import { Labels } from './labels';
 import { ITEM_IDS } from '../data/items';
 import { PLAYER_PLACE } from '../sim/events';
@@ -155,6 +156,7 @@ export class World {
     this.renderer.compile(this.scene, this.camera);
     this.lastFrameAt = performance.now();
     this.renderer.setAnimationLoop((time) => this.frame(time));
+    setTimeout(drawItemIcons, 300);
   }
 
   private setUpLights(mobile: boolean): void {
@@ -231,6 +233,8 @@ export class World {
     this.charge.root.position.set(px, 2.2, py);
     this.charge.face(this.camera);
 
+    this.labels.player.copy(this.player.root.position);
+    this.labels.playerShown = !this.menu;
     this.labels.update(this.camera, this.width, this.height, dt);
     if (this.menuStage) {
       this.menuStage.update(dt);
@@ -297,12 +301,12 @@ export class World {
     const mins = Math.round(result.awaySeconds / 60);
     const away = mins >= 60 ? t('offline.hours', { h: Math.floor(mins / 60), m: mins % 60 }) : t('offline.minutes', { m: Math.max(1, mins) });
     const capped = result.awaySeconds > result.seconds ? ` ${t('offline.capped')}` : '';
-    const amount = `+$${result.amount.toLocaleString('en-US')}`;
+    const amount = `+${money(result.amount)}`;
     if (double) {
       this.offlineCard.show(`${t('offline.body', { away })}${capped}`, amount, async () => {
         if (!(await double())) return;
         this.ctx.sim.grantBonus(result.amount);
-        this.ctx.toasts.show(t('offline.doubled', { amount: result.amount.toLocaleString('en-US') }), 'good');
+        this.ctx.toasts.show(t('offline.doubled', { amount: cash(result.amount) }), 'good');
         this.labels.coinBurst(this.player.root.position.clone().setY(1.5), this.camera, this.width, this.height, result.amount);
         this.ctx.sfx.play('cash');
       });
@@ -464,7 +468,7 @@ export class World {
         sfx.play('cash');
         break;
       case 'needCash':
-        toasts.show(t('toast.needCash', { amount: event.amount }), 'warn');
+        toasts.show(t('toast.needCash', { amount: cash(event.amount) }), 'warn');
         sfx.play('warn');
         break;
       case 'upgraded': {
@@ -475,7 +479,7 @@ export class World {
         break;
       }
       case 'objectiveDone':
-        toasts.show(t('toast.objectiveDone', { reward: event.reward }), 'good');
+        toasts.show(t('toast.objectiveDone', { reward: cash(event.reward) }), 'good');
         this.labels.coinBurst(this.player.root.position.clone().setY(1.5), this.camera, this.width, this.height, event.reward);
         sfx.play('objective');
         break;
@@ -502,7 +506,7 @@ export class World {
         this.banner.show(
           t('toast.levelUp', { level: event.level }),
           t(`unlock.${event.level}` as StringKey),
-          event.chest > 0 ? t('banner.chest', { amount: event.chest.toLocaleString('en-US') }) : '',
+          event.chest > 0 ? t('banner.chest', { amount: cash(event.chest) }) : '',
         );
         if (event.chest > 0) {
           this.labels.coinBurst(this.player.root.position.clone().setY(1.5), this.camera, this.width, this.height, event.chest);
@@ -521,11 +525,11 @@ export class World {
         sfx.play('horn');
         break;
       case 'orderFilled': {
-        toasts.show(t('toast.orderFilled', { value: event.value }), 'good');
+        toasts.show(t('toast.orderFilled', { value: cash(event.value) }), 'good');
         sfx.play('upgrade');
         const bay = sim.stations.find((s) => s.id === event.bay);
         if (bay) {
-          this.labels.floating(`+$${event.value}`, centre(bay.rect, 2.4));
+          this.labels.floating(`+${money(event.value)}`, centre(bay.rect, 2.4));
           this.labels.coinBurst(centre(bay.rect, 1.5), this.camera, this.width, this.height, event.value);
         }
         break;
@@ -553,14 +557,14 @@ export class World {
     this.rings.burst(at, Math.max(rect.w, rect.h) * 1.4 + 0.6);
     this.sparkle.burst(at.clone().setY(0.4), 8, 0.16);
     this.dust.burst(at, 5, 0.3);
-    if (cost > 0) this.labels.floating(`−$${cost.toLocaleString('en-US')}`, centre(rect, 1.4), 'spend');
+    if (cost > 0) this.labels.floating(`−${money(cost)}`, centre(rect, 1.4), 'spend');
   }
 
   private showSale(station: string, value: number): void {
     const def = this.ctx.sim.stations.find((s) => s.id === station);
     if (!def) return;
     const at = def.kind === 'dealer' ? def.zones.sell : def.rect;
-    this.labels.floating(`+$${value}`, centre(at, 1.4));
+    this.labels.floating(`+${money(value)}`, centre(at, 1.4));
     this.labels.coinBurst(centre(at, 0.5), this.camera, this.width, this.height, value);
   }
 }

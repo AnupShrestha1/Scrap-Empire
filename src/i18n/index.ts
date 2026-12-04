@@ -15,6 +15,16 @@ export function upgradeName(id: UpgradeId): string {
   return t(`upgradeName.${id}` as StringKey);
 }
 
+/** A whole number of dollars as shown everywhere: thousands separated ("12,500"), without the "$". */
+export function cash(n: number): string {
+  return Math.round(n).toLocaleString('en-US');
+}
+
+/** A price or reward: "$12,500". */
+export function money(n: number): string {
+  return `$${cash(n)}`;
+}
+
 /** Display name of an item. */
 export function itemName(item: ItemId): string {
   return t(`item.${item}` as StringKey);

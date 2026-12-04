@@ -6,7 +6,7 @@ import { Vector2 } from 'three';
 import type { GameContext } from './context';
 import { STATIONS, TRUCK_ROUTE, YARD } from './data/layout';
 import { DebugOverlay } from './debug/overlay';
-import { t } from './i18n';
+import { money, t } from './i18n';
 import { InputManager } from './input';
 import { createPlatform } from './platform';
 import { AutoSaver } from './save/autosave';
@@ -244,10 +244,9 @@ function menuInfo(state: GameState, settings: Readonly<Settings>): MenuInfo {
   const from = BUSINESS_LEVELS[level - 1] ?? 0;
   const to = BUSINESS_LEVELS[level];
   const progress = to === undefined ? 1 : (state.earned - from) / (to - from);
-  const money = (n: number) => `$${Math.floor(n).toLocaleString('en-US')}`;
   return {
     level,
-    earned: money(state.earned),
+    earned: t('menu.earnedAmount', { amount: money(Math.floor(state.earned)) }),
     income: state.employees.length > 0 && state.autoRate >= 0.1 ? t('menu.perSecond', { amount: `$${state.autoRate.toFixed(1)}` }) : '',
     progress,
     progressText: to === undefined ? t('menu.maxLevel') : t('menu.toLevel', { level: level + 1, pct: Math.floor(progress * 100) }),
