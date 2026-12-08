@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ITEM_IDS, type ItemId } from '../data/items';
-import { ITEM_COLORS, itemGeometry, itemMaterial } from './props';
+import { ITEM_COLORS, itemGeometry, itemMaterial, mat } from './props';
 
 /** Pixel size of each picture (shown at about a third of that, so it stays sharp on dense screens). */
 const SIZE = 96;
@@ -66,8 +66,7 @@ export function drawItemIcons(): void {
     const rules: string[] = [];
     const sphere = new THREE.Sphere();
     for (const item of ITEM_IDS) {
-      // Copies, so the game's own geometry and materials keep no ties to this short-lived renderer.
-      const mesh = new THREE.Mesh(itemGeometry(item).clone(), itemMaterial(item).clone());
+      const mesh = iconModel(item);
       scene.add(mesh);
       new THREE.Box3().setFromObject(mesh).getBoundingSphere(sphere);
       camera.position.copy(sphere.center).addScaledVector(VIEW_DIR, sphere.radius * fit);
@@ -84,8 +83,11 @@ export function drawItemIcons(): void {
       ctx.drawImage(canvas, 0, 0);
       rules.push(`.item-pic[data-item="${item}"] { background-image: url(${out.toDataURL('image/png')}); }`);
       scene.remove(mesh);
-      mesh.geometry.dispose();
-      (mesh.material as THREE.Material).dispose();
+      mesh.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        o.geometry.dispose();
+        (o.material as THREE.Material).dispose();
+      });
     }
     env.dispose();
 
@@ -100,4 +102,27 @@ export function drawItemIcons(): void {
     renderer?.dispose();
     renderer?.forceContextLoss();
   }
+}
+
+/**
+ * What a picture shows: the item as it's carried, except scrap, whose carried box says little on its own,
+ * so it's a heap of junk like the dump site's pieces. Copies throughout, so the game's own geometry and
+ * materials keep no ties to the short-lived renderer.
+ */
+function iconModel(item: ItemId): THREE.Object3D {
+  if (item !== 'scrap') return new THREE.Mesh(itemGeometry(item).clone(), itemMaterial(item).clone());
+  const heap = new THREE.Group();
+  const box = new THREE.Mesh(itemGeometry('scrap').clone(), itemMaterial('scrap').clone());
+  box.rotation.y = 0.5;
+  const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 6), mat(0x8e96a3).clone());
+  nut.position.set(0.2, 0.06, 0.16);
+  const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.085, 10), mat(0x3a3f4c).clone());
+  hole.position.copy(nut.position);
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 8), mat(0x7d8794).clone());
+  pipe.rotation.set(0, 0.9, Math.PI / 2);
+  pipe.position.set(-0.08, 0.2, 0.2);
+  const tyre = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.05, 6, 12), mat(0x2f3138).clone());
+  tyre.rotation.x = -Math.PI / 2.4;
+  tyre.position.set(-0.22, 0.08, -0.05);
+  return heap.add(box, nut, hole, pipe, tyre);
 }

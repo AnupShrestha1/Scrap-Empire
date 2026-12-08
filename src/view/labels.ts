@@ -49,6 +49,8 @@ interface Box {
 }
 /** Gap kept between a pad title and the screen edge. */
 const EDGE_PX = 4;
+/** Labels anchored this close to a screen edge are measured and slid inwards if they'd be cut off. */
+const EDGE_CHECK_PX = 160;
 /** Height of a pad title box, near enough, for overlap checks. */
 const PAD_TITLE_H = 40;
 const MAX_COINS = 8;
@@ -166,8 +168,8 @@ export class Labels implements LabelMaker {
         pads.push({ label, x: Math.min(Math.max(at.x, w / 2 + EDGE_PX), width - w / 2 - EDGE_PX), y: at.y, w, d: Math.hypot(at.x - width / 2, at.y - height / 2) });
         continue;
       }
-      if (at && label.el.classList.contains('area-title') && at.x >= 0 && at.x <= width) {
-        // Area names (the dump site) are kept on screen too, but never hidden by other labels.
+      if (at && at.x >= 0 && at.x <= width && (at.x < EDGE_CHECK_PX || at.x > width - EDGE_CHECK_PX) && !label.el.classList.contains('float')) {
+        // Near a screen edge, slid inwards so no text is cut off (only these few are measured).
         const w = this.widthOf(label.el);
         at.x = Math.min(Math.max(at.x, w / 2 + EDGE_PX), width - w / 2 - EDGE_PX);
       }

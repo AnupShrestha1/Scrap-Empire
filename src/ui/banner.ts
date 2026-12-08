@@ -17,6 +17,8 @@ export class Banner {
   private readonly chest: HTMLDivElement;
   private readonly queue: Message[] = [];
   private showing = false;
+  /** Kept clear of the banner (the toasts): moved below it while it shows. */
+  private avoid: HTMLElement | null = null;
 
   constructor(layer: HTMLElement) {
     this.el = document.createElement('div');
@@ -32,6 +34,11 @@ export class Banner {
     layer.append(this.el);
   }
 
+  /** Moves `el` (absolutely placed in the same layer) below the banner while it shows. */
+  keepClear(el: HTMLElement): void {
+    this.avoid = el;
+  }
+
   show(title: string, body: string, chest: string, ms = 3200): void {
     this.queue.push({ title, body, chest, ms });
     if (!this.showing) this.next();
@@ -42,6 +49,7 @@ export class Banner {
     this.showing = message !== undefined;
     if (!message) {
       this.el.hidden = true;
+      if (this.avoid) this.avoid.style.top = '';
       return;
     }
     this.title.textContent = message.title;
@@ -53,6 +61,8 @@ export class Banner {
     this.el.classList.remove('in');
     void this.el.offsetWidth;
     this.el.classList.add('in');
+    // The banner is centred on its top edge (translate -50%), so its bottom is half its height below that.
+    if (this.avoid) this.avoid.style.top = `${Math.round(this.el.offsetTop + this.el.offsetHeight / 2 + 10)}px`;
     // Later messages in a burst get a little less time each, so a pile of them doesn't drag on.
     setTimeout(() => this.next(), this.queue.length > 0 ? Math.min(message.ms, 2200) : message.ms);
   }

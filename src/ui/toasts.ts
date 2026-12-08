@@ -11,7 +11,8 @@ interface Toast {
 
 /** Short messages under the HUD. At most two at once; repeating a message refreshes it instead of stacking. */
 export class Toasts {
-  private readonly root: HTMLDivElement;
+  /** The column of toasts; the level-up banner moves it below itself while it shows. */
+  readonly root: HTMLDivElement;
   private readonly shown: Toast[] = [];
 
   constructor(layer: HTMLElement) {

@@ -137,6 +137,7 @@ export class World {
     this.stations = createStationViews(this.scene, models, this.labels, sim.stations, this.smoke, this.reveal);
     this.reveal.update(sim.state, 0);
     this.banner = new Banner(uiLayer);
+    this.banner.keepClear(ctx.toasts.root);
     this.offlineCard = new OfflineCard(uiLayer);
     const hint = new HintArrow(sim.stations, () => ctx.settings.value.hints && !this.menu, uiLayer, () => ({ width: this.width, height: this.height }));
     this.views.push(field, this.staff, ...this.stations.views, hint);

@@ -2797,3 +2797,14 @@ body.menu-open #ui > :not(#menu) {
   transform: rotate(45deg);
   border-bottom-right-radius: 3px;
 }
+
+/* A factory line's label when something's wrong with it (src/view/factory.ts). */
+.label3d.line-name.warn {
+  color: #ff8a7a;
+}
+
+/* Cash and level are readouts, not buttons: flat panels with a soft shadow. */
+.hud-wallet .hud-chip {
+  border: none;
+  box-shadow: 0 3px 12px rgba(29, 34, 56, 0.25);
+}

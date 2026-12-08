@@ -31,7 +31,6 @@ interface LineParts {
   ghost: THREE.Object3D;
   lamp: THREE.Mesh;
   ring: RingGauge;
-  note: Label;
   /** What the line is making, over the machine. */
   name: Label;
   pile: PileProp;
@@ -101,8 +100,6 @@ export class FactoryView implements View {
       l.position.set(spot.x, 2.1, z);
       const ring = new RingGauge(0x5cc84a, 0.7);
       ring.root.position.set(spot.x, 2.6, z);
-      const note = labels.add('note');
-      note.at.set(spot.x, 2.3, z);
       const name = labels.add('line-name');
       name.at.set(spot.x, 1.75, z);
       // A narrow pallet flush against the outside of the wall (never through it, which flickers), so the
@@ -110,7 +107,7 @@ export class FactoryView implements View {
       const pile = new PileProp(PRODUCTS, LINE_OUTPUT, PALLET_W);
       pile.root.position.copy(centre(line.output)).setX(line.output.x + PALLET_GAP + PALLET_W / 2);
       scene.add(machine, ghost, l, ring.root, pile.root);
-      this.lines.push({ def: line, machine, ghost, lamp: l, ring, note, name, pile, builtAge: Infinity, wasBuilt: false, ...parts });
+      this.lines.push({ def: line, machine, ghost, lamp: l, ring, name, pile, builtAge: Infinity, wasBuilt: false, ...parts });
     });
 
     this.buildPad = new PadProp(def.zones.build.w, def.zones.build.h, '⚒', 0x3a7bd5).placeOn(def.zones.build).root;
@@ -156,19 +153,18 @@ export class FactoryView implements View {
       parts.ring.face(camera);
       parts.pile.root.visible = st.built;
       parts.pile.show(st.outItem ? { [st.outItem]: st.out } : {});
-      setText(parts.name, st.built ? itemName(st.product) : '');
       const missing = status === 'starved' ? missingInput(st.product, binDefs, state.bins) : undefined;
       const old = st.out > 0 && st.outItem && st.outItem !== st.product ? st.outItem : undefined;
-      setText(
-        parts.note,
-        old
-          ? t('station.collect', { item: itemName(old) })
-          : status === 'blocked'
-            ? t('station.outputFull')
-            : missing
-              ? t('station.needs', { item: itemName(missing) })
-              : '',
-      );
+      const problem = old
+        ? t('station.collect', { item: itemName(old) })
+        : status === 'blocked'
+          ? t('station.outputFull')
+          : missing
+            ? t('station.needs', { item: itemName(missing) })
+            : '';
+      // One label per line, so four lines don't pile up a dozen: what it makes, or what's wrong in red.
+      setText(parts.name, st.built ? problem || itemName(st.product) : '');
+      parts.name.el.classList.toggle('warn', problem !== '');
     }
 
     this.primed = true;
