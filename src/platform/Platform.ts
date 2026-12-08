@@ -13,6 +13,8 @@ export interface Platform {
   readonly storage: KeyValueStore;
   /** BCP 47 locale such as "en-US". */
   readonly locale: string;
+  /** The device as the portal sees it, or undefined where there's no portal to ask. */
+  readonly device: 'desktop' | 'tablet' | 'mobile' | undefined;
   loadingStart(): void;
   loadingStop(): void;
   /** Call when play starts or resumes after a menu or pause. */
@@ -21,6 +23,8 @@ export interface Platform {
   gameplayStop(): void;
   /** A moment worth celebrating (a level-up); the portal may mark it. */
   happytime(): void;
+  /** How far through the game the player is, 0..100 (only ever moves forward). */
+  progress(percent: number): void;
   /** True when the portal wants the game silent (its mute setting, or an ad playing), whatever the in-game setting says. */
   audioMuted(): boolean;
   /** Whether rewarded videos are on offer here. */

@@ -6,12 +6,14 @@ export class LocalPlatform implements Platform {
   readonly name = 'local';
   readonly storage = browserStorage();
   readonly locale = navigator.language || 'en';
+  readonly device = undefined;
 
   loadingStart(): void {}
   loadingStop(): void {}
   gameplayStart(): void {}
   gameplayStop(): void {}
   happytime(): void {}
+  progress(): void {}
   audioMuted(): boolean {
     return false;
   }

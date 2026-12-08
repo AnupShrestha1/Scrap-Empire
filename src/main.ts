@@ -20,13 +20,14 @@ import { SettingsStore } from './settings';
 import { Hud } from './ui/hud';
 import { PauseMenu } from './ui/pause';
 import { Menu, type MenuInfo } from './ui/menu';
-import { BUSINESS_LEVELS, businessLevel } from './data/balance';
+import { BUSINESS_LEVELS, businessLevel, gameProgress } from './data/balance';
 import type { GameState } from './sim/state';
 import type { Settings } from './settings';
 import { Toasts } from './ui/toasts';
 import { loadModels } from './view/assets';
 import { World } from './view/world';
 import { RotateHint } from './ui/rotate';
+import { isTouchDevice, setTouchDevice } from './device';
 import { MenuScene } from './view/menuScene';
 
 // The loading screen lives in index.html, so it shows before this code arrives; this drives its bar.
@@ -52,10 +53,13 @@ function loaderDone(): void {
 async function boot(): Promise<void> {
   const gameEl = requireElement('game');
   const uiEl = requireElement('ui');
-  new RotateHint();
   loading(8, t('loading.start'));
 
   const platform = await createPlatform();
+  setTouchDevice(platform.device ? platform.device !== 'desktop' : isTouchDevice());
+  // CrazyGames handles orientation itself (the orientations chosen at submission); elsewhere phones held
+  // upright are asked to turn.
+  if (platform.name === 'local') new RotateHint();
   platform.loadingStart();
 
   const grid = parseGrid(YARD, STATIONS);
@@ -65,6 +69,7 @@ async function boot(): Promise<void> {
   const state = loaded ? sanitizeState(loaded.state, grid, STATIONS) : createNewGame(grid, STATIONS);
 
   const sim = new Simulation(state, grid, STATIONS, TRUCK_ROUTE.dump);
+  platform.progress(gameProgress(businessLevel(state.earned)));
   const autosave = new AutoSaver(saves, sim);
   autosave.start();
 
@@ -128,7 +133,7 @@ async function boot(): Promise<void> {
 
   // The main menu: returning players see it first (one click to play), with the welcome-back summary
   // after PLAY; the settings window's MAIN MENU brings it back. Gameplay starts, for the portal, on PLAY
-  // or on a new player's first input rather than on load. No ads here: CrazyGames doesn't allow them on
+  // (or at once for a new player, who starts in the yard). No ads here: CrazyGames doesn't allow them on
   // menu or settings buttons.
   let menu: Menu | null = null;
   let awayMs = loaded ? Date.now() - loaded.savedAt : 0;
@@ -194,14 +199,8 @@ async function boot(): Promise<void> {
 
   if (loaded && state.earned > 0) openMenu(false);
   else {
-    // Capture phase, so it counts even when a card or button stops the event.
-    const firstInput = (): void => {
-      window.removeEventListener('pointerdown', firstInput, true);
-      window.removeEventListener('keydown', firstInput, true);
-      if (!world.paused) platform.gameplayStart();
-    };
-    window.addEventListener('pointerdown', firstInput, true);
-    window.addEventListener('keydown', firstInput, true);
+    // New players land straight in the yard, which is playable at once (a CrazyGames rule).
+    platform.gameplayStart();
     welcome(awayMs);
   }
 

@@ -3,6 +3,7 @@
 // unfolds the controls for this device; the sound and music switches; and a small "i" in the corner for the
 // About note. Esc, Space, Enter or CONTINUE closes it.
 
+import { isTouchDevice } from '../device';
 import { t, type StringKey } from '../i18n';
 
 export interface PauseActions {
@@ -90,7 +91,7 @@ export class PauseMenu {
     this.howtoBtn.setAttribute('aria-expanded', 'false');
     this.howto.hidden = true;
     const controls = el('dl', 'pause-controls');
-    const touch = matchMedia('(pointer: coarse)').matches;
+    const touch = isTouchDevice();
     for (const [what, how] of touch ? TOUCH : DESKTOP) controls.append(el('dt', '', t(what)), el('dd', '', t(how)));
     this.howto.append(el('p', 'pause-howto-goal', t('howto.goal')), controls);
     this.howtoBtn.addEventListener('click', () => this.setHowto(!this.howtoOpen));

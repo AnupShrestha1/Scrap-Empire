@@ -186,3 +186,8 @@ export function businessLevel(earned: number): number {
   for (let i = 1; i < BUSINESS_LEVELS.length; i++) if (earned >= BUSINESS_LEVELS[i]!) level = i + 1;
   return level;
 }
+
+/** How far through the game a business level is, 0..100: 100 only at the top level. */
+export function gameProgress(level: number): number {
+  return ((level - 1) / (BUSINESS_LEVELS.length - 1)) * 100;
+}

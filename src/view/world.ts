@@ -1,3 +1,5 @@
+import { isTouchDevice } from '../device';
+import { gameProgress } from '../data/balance';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { VIEW } from '../config';
@@ -112,7 +114,7 @@ export class World {
     models: Models,
     uiLayer: HTMLElement,
   ) {
-    const mobile = matchMedia('(pointer: coarse)').matches;
+    const mobile = isTouchDevice();
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? VIEW.maxDprMobile : VIEW.maxDpr));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -517,6 +519,7 @@ export class World {
           event.chest > 0 ? t('banner.chest', { amount: cash(event.chest) }) : '',
         );
         this.ctx.platform.happytime();
+        this.ctx.platform.progress(gameProgress(event.level));
         if (event.chest > 0) {
           this.labels.coinBurst(this.player.root.position.clone().setY(1.5), this.camera, this.width, this.height, event.chest);
         }
@@ -585,7 +588,7 @@ export class World {
 function canBuzz(): boolean {
   return (
     typeof navigator.vibrate === 'function' &&
-    matchMedia('(pointer: coarse)').matches &&
+    isTouchDevice() &&
     (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive === true
   );
 }

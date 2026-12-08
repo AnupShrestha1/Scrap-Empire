@@ -1584,10 +1584,8 @@ body.menu-open #ui > :not(#menu) {
   paint-order: stroke fill;
 }
 
-@media (pointer: coarse) {
-  .mplay-key {
-    display: none;
-  }
+html.touch .mplay-key {
+  display: none;
 }
 
 /* ---- the settings gear and its panel */
@@ -1880,10 +1878,8 @@ body.menu-open #ui > :not(#menu) {
   color: rgba(255, 255, 255, 0.95);
 }
 
-@media (pointer: coarse) {
-  .pause-big .key {
-    display: none;
-  }
+html.touch .pause-big .key {
+  display: none;
 }
 
 @media (max-width: 420px) {

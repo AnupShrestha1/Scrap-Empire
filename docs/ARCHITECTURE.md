@@ -61,6 +61,8 @@ interface Platform {
   loadingStart(): void; loadingStop(): void;
   gameplayStart(): void; gameplayStop(): void; // never sent twice in a row
   happytime(): void;                           // on level-ups
+  progress(percent: number): void;             // reportGameCompletedPercentage: the business level
+  device: 'desktop' | 'tablet' | 'mobile' | undefined; // from the SDK, not guessed from touch
   audioMuted(): boolean;                       // the portal's mute switch, or a video playing
   rewardedAds: boolean;                        // whether the video offer shows at all
   rewardedBreak(): Promise<boolean>;           // true only on adFinished: never grant the reward otherwise

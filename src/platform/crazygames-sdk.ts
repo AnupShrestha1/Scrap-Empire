@@ -25,6 +25,8 @@ export interface CrazyGamesSdk {
     /** A moment of celebration (a level-up); used sparingly. */
     happytime(): void;
     readonly settings?: CrazyGamesSettings;
+    /** How far through the game the player is, 0..100; 100 only at a real completion. */
+    reportGameCompletedPercentage?(percent: number): void;
   };
   readonly ad: {
     /** Without an adError callback the SDK calls adFinished on errors too, so always pass one. */
@@ -44,7 +46,7 @@ export interface CrazyGamesSdk {
     removeItem(key: string): void;
   };
   readonly user: {
-    readonly systemInfo?: { readonly locale?: string };
+    readonly systemInfo?: { readonly locale?: string; readonly device?: { readonly type?: string } };
   };
 }
 

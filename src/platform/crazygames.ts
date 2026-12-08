@@ -18,7 +18,9 @@ export class CrazyGamesPlatform implements Platform {
   readonly name = 'crazygames';
   readonly storage: KeyValueStore;
   readonly locale: string;
+  readonly device: 'desktop' | 'tablet' | 'mobile' | undefined;
   private playing = false;
+  private reported = -1;
   private inAd = false;
   private adsOn: boolean;
 
@@ -28,6 +30,8 @@ export class CrazyGamesPlatform implements Platform {
   ) {
     this.storage = dataStore(sdk);
     this.locale = sdk.user.systemInfo?.locale || navigator.language || 'en';
+    const type = sdk.user.systemInfo?.device?.type;
+    this.device = type === 'desktop' || type === 'tablet' || type === 'mobile' ? type : undefined;
     this.adsOn = ADS_LIVE && !adblock;
   }
 
@@ -53,6 +57,17 @@ export class CrazyGamesPlatform implements Platform {
 
   happytime(): void {
     this.sdk.game.happytime();
+  }
+
+  progress(percent: number): void {
+    const pct = Math.max(0, Math.min(100, Math.floor(percent)));
+    if (pct <= this.reported) return;
+    this.reported = pct;
+    try {
+      this.sdk.game.reportGameCompletedPercentage?.(pct);
+    } catch (err) {
+      console.warn('CrazyGames progress report failed', err);
+    }
   }
 
   audioMuted(): boolean {
