@@ -1,7 +1,7 @@
 // The settings window, laid out like Cannon Catch Brainrot's: opened by the HUD's gear (or Esc / P), with the game
 // frozen behind it. Two big buttons, CONTINUE and MAIN MENU, one under the other; a How to play button that
 // unfolds the controls for this device; the sound and music switches; and a small "i" in the corner for the
-// About note. Esc, Space, Enter or CONTINUE closes it. Resuming is where a portal may show an ad (main.ts).
+// About note. Esc, Space, Enter or CONTINUE closes it.
 
 import { t, type StringKey } from '../i18n';
 

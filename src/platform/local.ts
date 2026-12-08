@@ -11,11 +11,11 @@ export class LocalPlatform implements Platform {
   loadingStop(): void {}
   gameplayStart(): void {}
   gameplayStop(): void {}
+  happytime(): void {}
   audioMuted(): boolean {
     return false;
   }
   readonly rewardedAds = false;
-  async commercialBreak(): Promise<void> {}
   async rewardedBreak(): Promise<boolean> {
     return false;
   }

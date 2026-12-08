@@ -99,6 +99,7 @@ export const en = {
   'offline.minutes': '{m} min',
   'offline.collect': 'Collect',
   'offline.double': 'Double it',
+  'offline.noVideo': 'No video right now. Try again later!',
   'offline.doubled': 'Doubled! +${amount}',
   'loading.start': 'Opening the gates…',
   'loading.models': 'Hauling in the machines…',

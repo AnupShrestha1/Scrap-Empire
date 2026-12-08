@@ -1,9 +1,8 @@
 import { defineConfig, type Plugin } from 'vitest/config';
 
-/** Each portal's SDK script, added to <head> only for that portal's build (`--mode crazygames` / `--mode poki`). */
+/** The portal's SDK script, added to <head> only for its build (`--mode crazygames`). */
 const PORTAL_SDK: Readonly<Record<string, string>> = {
   crazygames: 'https://sdk.crazygames.com/crazygames-sdk-v3.js',
-  poki: 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js',
 };
 
 function portalSdk(mode: string): Plugin {

@@ -5,8 +5,8 @@ const ICON_VIDEO =
 
 /**
  * The welcome-back card where rewarded videos are on offer: what the staff earned while the player was
- * away, a Collect button, and beside it an optional video that doubles it. Following Poki's rules, the
- * plain button is never smaller than the video one, and the video one isn't green and shows a video icon.
+ * away, a Collect button, and beside it an optional video that doubles it. Following CrazyGames' rules,
+ * both buttons are the same size and side by side, and the video one is marked with a video icon.
  */
 export class OfflineCard {
   private readonly el: HTMLDivElement;
@@ -29,7 +29,7 @@ export class OfflineCard {
     buttons.className = 'offline-buttons';
     this.collect = document.createElement('button');
     this.collect.type = 'button';
-    this.collect.className = 'btn btn-go';
+    this.collect.className = 'btn btn-safety';
     this.collect.textContent = t('offline.collect');
     this.collect.addEventListener('click', () => this.hide());
     this.double = document.createElement('button');

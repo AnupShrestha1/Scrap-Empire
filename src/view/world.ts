@@ -304,7 +304,11 @@ export class World {
     const amount = `+${money(result.amount)}`;
     if (double) {
       this.offlineCard.show(`${t('offline.body', { away })}${capped}`, amount, async () => {
-        if (!(await double())) return;
+        // No video (none to show, or it was cut short): no reward, and a word why.
+        if (!(await double())) {
+          this.ctx.toasts.show(t('offline.noVideo'), 'warn');
+          return;
+        }
         this.ctx.sim.grantBonus(result.amount);
         this.ctx.toasts.show(t('offline.doubled', { amount: cash(result.amount) }), 'good');
         this.labels.coinBurst(this.player.root.position.clone().setY(1.5), this.camera, this.width, this.height, result.amount);
@@ -508,6 +512,7 @@ export class World {
           t(`unlock.${event.level}` as StringKey),
           event.chest > 0 ? t('banner.chest', { amount: cash(event.chest) }) : '',
         );
+        this.ctx.platform.happytime();
         if (event.chest > 0) {
           this.labels.coinBurst(this.player.root.position.clone().setY(1.5), this.camera, this.width, this.height, event.chest);
         }

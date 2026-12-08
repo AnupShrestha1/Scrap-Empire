@@ -1,7 +1,6 @@
 node_modules/
 dist/
 dist-crazygames/
-dist-poki/
 coverage/
 .vite/
 *.log

@@ -127,9 +127,9 @@ async function boot(): Promise<void> {
   };
 
   // The main menu: returning players see it first (one click to play), with the welcome-back summary
-  // after PLAY; the settings window's MAIN MENU brings it back, and PLAY from there is a natural break
-  // where a portal may show an ad. Gameplay starts, for the portal, on PLAY or on a new player's first
-  // input rather than on load (a Poki rule).
+  // after PLAY; the settings window's MAIN MENU brings it back. Gameplay starts, for the portal, on PLAY
+  // or on a new player's first input rather than on load. No ads here: CrazyGames doesn't allow them on
+  // menu or settings buttons.
   let menu: Menu | null = null;
   let awayMs = loaded ? Date.now() - loaded.savedAt : 0;
   const openMenu = (back: boolean): void => {
@@ -152,7 +152,6 @@ async function boot(): Promise<void> {
         world.menuStage = null;
         stage.dispose();
         music.setSong('game');
-        if (back) await platform.commercialBreak();
         world.menu = false;
         world.paused = false;
         platform.gameplayStart();
@@ -166,13 +165,11 @@ async function boot(): Promise<void> {
     world.menuRoom = () => opened.stageRoom(window.innerWidth, window.innerHeight);
   };
 
-  // The settings window (the HUD's gear, Esc or P), with the game frozen behind it. CONTINUE is the natural
-  // break where a portal may show an ad; the game stays frozen and silent until it's over.
-  let resuming = false;
+  // The settings window (the HUD's gear, Esc or P), with the game frozen behind it.
   const settingsWindow = new PauseMenu(
     uiEl,
     {
-      resume: () => void resume(),
+      resume: () => resume(),
       menu: () => openMenu(true),
       sound: () => flip('sound'),
       music: () => flip('music'),
@@ -185,12 +182,9 @@ async function boot(): Promise<void> {
     settingsWindow.show();
     platform.gameplayStop();
   };
-  const resume = async (): Promise<void> => {
-    if (!world.paused || resuming) return;
-    resuming = true;
-    await platform.commercialBreak();
+  const resume = (): void => {
+    if (!world.paused) return;
     world.paused = false;
-    resuming = false;
     platform.gameplayStart();
   };
   openSettings = pause;

@@ -51,22 +51,25 @@ Why: DOM text stays sharp at 800×450 with no high-DPI scaling, where scaled can
 - The ground is one plane with one baked canvas texture. Trees, fence posts and rails, scrap pieces and stored bars are instanced meshes, so the scene stays around 100–170 draw calls with shadows.
 - One sun with a shadow box that follows the camera, plus sky light; light fog at the edges.
 
-**D8. Platform adapter.** One interface (the ad methods are added in M5):
+**D8. Platform adapter.** CrazyGames is the only portal (`src/platform/Platform.ts`):
 
 ```ts
 interface Platform {
-  init(): Promise<void>;
-  loadingStart(): void; loadingStop(): void;
-  gameplayStart(): void; gameplayStop(): void;
+  name: 'local' | 'crazygames';
   storage: { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void };
-  midgameAd(): Promise<void>;
-  rewardedAd(): Promise<boolean>; // false on adError: never grant the reward
-  locale(): string;
+  locale: string;
+  loadingStart(): void; loadingStop(): void;
+  gameplayStart(): void; gameplayStop(): void; // never sent twice in a row
+  happytime(): void;                           // on level-ups
+  audioMuted(): boolean;                       // the portal's mute switch, or a video playing
+  rewardedAds: boolean;                        // whether the video offer shows at all
+  rewardedBreak(): Promise<boolean>;           // true only on adFinished: never grant the reward otherwise
 }
 ```
 
-- `CrazyGamesPlatform` wraps the SDK. Its storage is the Data module, which uses localStorage for guests and cloud sync for logged-in players.
-- `LocalPlatform` uses localStorage and fakes the ads.
+- `CrazyGamesPlatform` wraps the SDK. Its storage is the Data module, which uses localStorage for guests and cloud sync for logged-in players; if the module refuses (Progress Save not turned on in the submission), saves fall back to localStorage.
+- **Ads:** no midgame ads. CrazyGames allows them only at natural breaks and never on menu or settings buttons, and the yard has no such break. The one rewarded video doubles the welcome-back earnings, beside a Collect button of the same size and colour. It is off (`ADS_LIVE` in `crazygames.ts`) during the Basic Launch, when CrazyGames shows no ads; turn it on for the Full Launch. Under an ad blocker, or after an `adsDisabled` error, the offer is left out.
+- `LocalPlatform` uses localStorage and has no ads.
 - At startup, the CrazyGames version is chosen when `window.CrazyGames?.SDK` exists and its environment isn't `disabled`.
 - Nothing outside `src/platform` touches the SDK.
 
