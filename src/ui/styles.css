@@ -2692,3 +2692,108 @@ body.menu-open #ui > :not(#menu) {
 .item-pics .label3d .order-row .item-pic {
   background-color: transparent;
 }
+
+/* ------------------------------------------------------------------------------------------------------------
+   Messages are not buttons. Only things you can press get the chunky look (ink outline, hard ink drop
+   shadow, green or yellow fill). Tutorial and info messages (toasts, the objective's reward, level-up
+   banners, pad signs, truck order bubbles) are flat: no outline or hard shadow, a soft blur instead.
+   ------------------------------------------------------------------------------------------------------------ */
+
+/* Toasts: a dark strip with a coloured dot for the tone, not a coloured pill. */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(29, 34, 56, 0.9);
+  color: var(--paper);
+  border: none;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  font-weight: 800;
+}
+
+.toast::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--info);
+}
+
+.toast-good {
+  background: rgba(29, 34, 56, 0.9);
+  color: #c8f5b8;
+}
+
+.toast-good::before {
+  background: var(--go);
+}
+
+.toast-warn {
+  background: rgba(29, 34, 56, 0.9);
+  color: #ffe08a;
+}
+
+.toast-warn::before {
+  background: var(--safety);
+}
+
+/* The objective's reward: gold text, not a yellow pill. */
+.hud-objective-reward {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  color: #ffd23f;
+}
+
+/* Level-up banner: a soft panel; the chest is gold text, not a yellow pill. */
+.banner {
+  border: none;
+  box-shadow: 0 10px 30px rgba(29, 34, 56, 0.3);
+}
+
+.banner-chest {
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: #c26200;
+}
+
+/* Pad signs: dark plates floating over the pads, not paper buttons. */
+.label3d.pad-title {
+  background: rgba(29, 34, 56, 0.84);
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  color: #ffb347;
+}
+
+.label3d.pad-title small {
+  color: #c9cfe6;
+}
+
+.label3d.pad-title.locked {
+  color: #aab1cc;
+}
+
+/* Truck orders: speech bubbles with a tail, not cards. */
+.label3d.bubble {
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+
+.label3d.bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: inherit;
+  border-right: inherit;
+  border-bottom: inherit;
+  transform: rotate(45deg);
+  border-bottom-right-radius: 3px;
+}
