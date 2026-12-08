@@ -7,7 +7,7 @@ import type { SimEvent } from '../sim/events';
 import type { Models } from './assets';
 import { Character } from './character';
 import { FieldView } from './field';
-import { buildGround } from './ground';
+import { Ground } from './ground';
 import { drawItemIcons } from './itemIcons';
 import { Labels } from './labels';
 import { ITEM_IDS } from '../data/items';
@@ -46,6 +46,7 @@ const FULL_GAP_MS = 1500;
 /** Draws the yard in 3D from simulation state, and feeds input into the simulation each frame. */
 export class World {
   readonly renderer: THREE.WebGLRenderer;
+  private readonly ground: Ground;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(VIEW.fov, 1, 0.5, 200);
   private readonly sun = new THREE.DirectionalLight(0xfff1d8, 2.6);
@@ -124,8 +125,9 @@ export class World {
     this.setUpLights(mobile);
 
     const { sim } = ctx;
-    const bays = sim.stations.flatMap((s) => (s.kind === 'bay' ? [s.rect] : []));
-    this.scene.add(buildGround(sim.grid, models, bays));
+    this.ground = new Ground(sim.grid, models, sim.stations);
+    this.ground.update(sim.state);
+    this.scene.add(this.ground.root);
     this.player = new Character(models, 'player');
     this.staff = new StaffView(this.scene, models, this.labels);
     const dump = sim.stations.find((s) => s.kind === 'dump');
@@ -223,6 +225,7 @@ export class World {
     this.stockCard.update();
     this.announceUnlocks();
     const revealed = this.reveal.update(state, dt);
+    this.ground.update(state);
     if (revealed.length > 0) {
       // Look at the biggest thing that just opened, for a moment.
       const main = revealed.reduce((a, b) => (b.rect.w * b.rect.h > a.rect.w * a.rect.h ? b : a));

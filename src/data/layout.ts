@@ -5,6 +5,8 @@
 // Solid:   #  fence     T  tree       L  lamp post B  guard booth   x  crate
 // Other:   P  player start (dirt)
 //
+// Concrete isn't painted here: each structure gets its own base, shown with it (src/view/ground.ts).
+//
 // Stations (machines, bins, the dump site) are listed separately below. Machine and bin footprints are
 // solid; the dump site and pads are walkable.
 //
@@ -24,21 +26,21 @@ export const YARD: readonly string[] = [
   'gg##################################################gTgg',
   'gg#................................................#gggg',
   'Tg#............................L...................#gggg',
-  'Tg#.dddddddddddddd.....................::::::::::::=====',
-  'Tg#.dddddddddddddd........:::::::......::::::::::::=====',
-  'Tg#.dddddddddddddd........:::::::......::::::::::::=====',
-  'gg#.dddddddddddddd.::::::.:::::::......::::::::::::=====',
-  'gB#.dddddddddddddd.::::::.:::::::......::::::::::::=====',
-  'gg#.dddddddddddddd.::::::.:::::::......::::::::::::=====',
-  '====dddddddddddddd.::::::.:::::::......::::::::::::=====',
-  '====dddddddddddddd.::::::.:::::::......::::::::::::=====',
-  'gg#.dddddddddddddd.::::::.:::::::......::::::::::::=====',
-  'Tg#.dddddddddddddd.::::::.:::::::......::::::::::::=====',
-  'gg#.dddddddddddddd.::::::.:::::::......::::::::::::=====',
-  'Tg#.dddddddddddddd.L:::::.::::.........::::::::::::#ggTg',
-  'Tg#.dddddddddddddd........::::.........::::::::::::#gTgT',
-  'gg#.dddddddddddddd........::::.....................#gTTg',
-  'gg#.......................::::.....................#gggT',
+  'Tg#.dddddddddddddd.................................=====',
+  'Tg#.dddddddddddddd.................................=====',
+  'Tg#.dddddddddddddd.................................=====',
+  'gg#.dddddddddddddd.................................=====',
+  'gB#.dddddddddddddd.................................=====',
+  'gg#.dddddddddddddd.................................=====',
+  '====dddddddddddddd.................................=====',
+  '====dddddddddddddd.................................=====',
+  'gg#.dddddddddddddd.................................=====',
+  'Tg#.dddddddddddddd.................................=====',
+  'gg#.dddddddddddddd.................................=====',
+  'Tg#.dddddddddddddd.L...............................#ggTg',
+  'Tg#.dddddddddddddd.................................#gTgT',
+  'gg#.dddddddddddddd.................................#gTTg',
+  'gg#................................................#gggT',
   'gg#.......P..................................L.....#gTgg',
   'Tg#.L..........................L...................#gggg',
   'Tg#.................................x..........xx..#gggT',

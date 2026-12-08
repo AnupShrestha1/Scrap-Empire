@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { stationOpen } from '../sim/effective';
 import { Tile, type Grid, type TileId } from '../sim/grid';
-import type { Rect } from '../sim/stations';
+import type { GameState } from '../sim/state';
+import type { Rect, StationDef } from '../sim/stations';
 import { COLORS, fences, hash, lampPost, trees } from './props';
 import { bake, fitToFootprint, type Models } from './assets';
 
@@ -34,16 +36,86 @@ function shade(color: number, f: number): string {
 }
 
 /**
- * The whole yard floor painted into one texture on one plane (one draw call), with a wide grass
- * surround so the camera never sees the edge of the world.
+ * The concrete base under a structure, in tiles, or null for things without one (the dump site, pads, and
+ * the factory, whose hall has its own floor). It covers the structure and the spots where it's used.
  */
-export function buildGround(grid: Grid, models: Models, bays: readonly Rect[] = []): THREE.Object3D {
-  const group = new THREE.Group();
-  const canvas = document.createElement('canvas');
-  canvas.width = grid.width * PX;
-  canvas.height = grid.height * PX;
-  const g = canvas.getContext('2d')!;
+export function floorRect(def: StationDef): Rect | null {
+  const grow = (r: Rect, left: number, top: number, right: number, bottom: number): Rect => ({
+    x: r.x - left,
+    y: r.y - top,
+    w: r.w + left + right,
+    h: r.h + top + bottom,
+  });
+  switch (def.kind) {
+    case 'processor':
+    case 'bin':
+    case 'staffHut':
+    case 'outlet':
+      return grow(def.rect, 1, 1, 1, 1);
+    case 'dealer':
+      // The booth, its sell pad and the sell-from-storage pad beside it.
+      return grow(def.rect, 1, 1, 3, 2);
+    case 'bay':
+      // The truck's lane, from the loading spot to the east gate.
+      return { x: def.zones.load.x - 1, y: def.rect.y - 1, w: def.lane.startX - def.zones.load.x, h: def.rect.h + 2 };
+    default:
+      return null;
+  }
+}
 
+/**
+ * The whole yard floor painted into one texture on one plane (one draw call), with a wide grass
+ * surround so the camera never sees the edge of the world. Structures stand on concrete bases that appear
+ * with them: `update` paints the ground again when one opens, so no empty slab marks what's still locked.
+ */
+export class Ground {
+  readonly root = new THREE.Group();
+  private readonly canvas = document.createElement('canvas');
+  private readonly tex: THREE.CanvasTexture;
+  private readonly floored: readonly { def: StationDef; rect: Rect }[];
+  private shown = '';
+
+  constructor(
+    private readonly grid: Grid,
+    models: Models,
+    stations: readonly StationDef[],
+  ) {
+    this.floored = stations.flatMap((def) => {
+      const rect = floorRect(def);
+      return rect ? [{ def, rect }] : [];
+    });
+    this.canvas.width = grid.width * PX;
+    this.canvas.height = grid.height * PX;
+    paintGround(this.canvas.getContext('2d')!, grid, []);
+    this.tex = new THREE.CanvasTexture(this.canvas);
+    this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.tex.anisotropy = 8;
+    this.root.add(buildGround(grid, models, this.tex));
+  }
+
+  /** Paints the bases of the structures open now, if that changed. */
+  update(state: GameState): void {
+    const open = this.floored.filter((f) => stationOpen(f.def, state));
+    const key = open.map((f) => f.def.id).join(',');
+    if (key === this.shown) return;
+    this.shown = key;
+    const tiles = new Uint8Array(this.grid.tiles);
+    for (const { rect } of open) {
+      for (let y = rect.y; y < rect.y + rect.h; y++) {
+        for (let x = rect.x; x < rect.x + rect.w; x++) {
+          const i = y * this.grid.width + x;
+          if (x >= 0 && y >= 0 && x < this.grid.width && y < this.grid.height && tiles[i] === Tile.Dirt) tiles[i] = Tile.Concrete;
+        }
+      }
+    }
+    const bays = open.flatMap((f) => (f.def.kind === 'bay' ? [f.def.rect] : []));
+    paintGround(this.canvas.getContext('2d')!, { ...this.grid, tiles }, bays);
+    this.tex.needsUpdate = true;
+  }
+}
+
+/** Paints every tile, its texture, the concrete kerbs and the bay and road markings. */
+function paintGround(g: CanvasRenderingContext2D, grid: Grid, bays: readonly Rect[]): void {
   for (let y = 0; y < grid.height; y++) {
     for (let x = 0; x < grid.width; x++) {
       const tile = tileAt(grid, x, y)!;
@@ -64,10 +136,11 @@ export function buildGround(grid: Grid, models: Models, bays: readonly Rect[] = 
   kerbs(g, grid);
   bayMarkings(g, bays);
   roadMarkings(g, grid);
+}
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+/** The floor plane with the painted texture, the grass surround and the fixed scenery. */
+function buildGround(grid: Grid, models: Models, tex: THREE.Texture): THREE.Object3D {
+  const group = new THREE.Group();
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(grid.width, grid.height), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(grid.width / 2, 0, grid.height / 2);
