@@ -10,7 +10,7 @@ How Scrap Empire meets the CrazyGames requirements (docs.crazygames.com/requirem
 ## Submission form
 
 - **Progress Save:** "Yes, using the Data Module from the CrazyGames SDK". Without it, the Data module throws `dataModuleDisabled` and the game falls back to the browser's storage, so cloud saves are lost.
-- **Orientations (mobile):** landscape and portrait. The game plays in both. On CrazyGames it doesn't show its own "turn your phone" screen, since the portal handles orientation.
+- **Orientations (mobile):** landscape only. On CrazyGames the portal asks players to turn their phone, so the game doesn't show its own "turn your phone" screen there (it does elsewhere, with no way to play upright).
 - **Controls:**
   - WASD or arrow keys to walk.
   - Q (or the Drop button) to drop what you carry.
@@ -48,3 +48,9 @@ How Scrap Empire meets the CrazyGames requirements (docs.crazygames.com/requirem
 ## At Full Launch
 
 1. Set `ADS_LIVE = true` in `src/platform/crazygames.ts`, rebuild and upload.
+
+## Store assets (`store-assets/crazygames/`)
+
+- `cover-landscape-1920x1080.png`, `cover-portrait-800x1200.png` and `cover-square-800x800.png` are rendered from the game, with the title as the only text.
+- `video-landscape-1920x1080.mp4` is 18.5 s, silent, 30 fps H.264. Its first frame is the landscape cover. It isn't committed, because of its size (32 MB).
+- Still needed: the 1080p portrait video (2:3).

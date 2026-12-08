@@ -9,3 +9,6 @@ Thumbs.db
 .claude/
 
 assets-src/
+
+# Preview videos are large; kept locally, uploaded to CrazyGames by hand.
+store-assets/**/*.mp4
