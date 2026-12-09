@@ -4,7 +4,7 @@ import { businessLevel, hireLevel, ORDERS, STAFF } from '../data/balance';
 import { TRUCK_ROUTE } from '../data/layout';
 import { requiredLevel, UPGRADES, upgradeCost, type UpgradeId } from '../data/upgrades';
 import { itemName, money, t, type StringKey } from '../i18n';
-import { binCapacity, metalUnlocked, nextExtractionMetal, nextSupplyIsSooner, processorCycleTicks } from '../sim/effective';
+import { binCapacity, metalUnlocked, unstorableMetal, nextExtractionMetal, nextSupplyIsSooner, processorCycleTicks } from '../sim/effective';
 import type { Simulation } from '../sim/simulation';
 import { secondsToTicks } from '../sim/state';
 import type { BayDef, BinDef, CashPadDef, ProcessorDef, Rect, StaffHutDef, StationDef } from '../sim/stations';
@@ -573,7 +573,10 @@ export class HintArrow {
 
   constructor(
     private readonly stations: readonly StationDef[],
-    private readonly enabled: () => boolean,
+    /** Whether objective hints are on (the Hints setting). */
+    private readonly hints: () => boolean,
+    /** Whether the arrow may show at all (not while the menu is up). */
+    private readonly active: () => boolean,
     uiLayer: HTMLElement,
     /** The canvas size in CSS pixels. */
     private readonly size: () => { width: number; height: number },
@@ -617,7 +620,7 @@ export class HintArrow {
   }
 
   update(sim: Simulation, _dt: number, timeMs: number, camera: THREE.Camera): void {
-    const point = this.enabled() ? this.point(sim) : null;
+    const point = this.active() ? this.point(sim) : null;
     this.root.visible = point !== null;
     if (!point) {
       this.edge.hidden = true;
@@ -629,8 +632,17 @@ export class HintArrow {
     this.placeEdge(point, camera);
   }
 
-  /** Where the arrow goes: the hinted zone, or for the dump site the nearest piece of scrap. */
+  /**
+   * Where the arrow goes: the Scrap Dealer while the player carries metal whose storage is full, else the
+   * objective's zone, or for the dump site the nearest piece of scrap.
+   */
   private point(sim: Simulation): THREE.Vector3 | null {
+    if (unstorableMetal(sim.state, sim.stations)) {
+      const dealer = this.stations.find((s) => s.kind === 'dealer');
+      if (dealer?.kind === 'dealer') return this.target.copy(centre(dealer.zones.sell, 1.3));
+    }
+    // Pointing the way to the dealer is a warning and shows even with Hints off; the objective's is a hint.
+    if (!this.hints()) return null;
     const hint = currentObjective(sim.state)?.hint;
     const station = hint && this.stations.find((s) => s.id === hint.station);
     if (!hint || !station) return null;

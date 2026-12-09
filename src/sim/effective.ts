@@ -1,6 +1,6 @@
 // Values after upgrades. Systems and views read these instead of the raw balance numbers.
 import { businessLevel, CARRY, FIELD, METAL_FINDS, SHREDDER, STAFF, SUPPLIER } from '../data/balance';
-import { METALS, type MetalId, type ProductId } from '../data/items';
+import { isMetal, METALS, type MetalId, type ProductId } from '../data/items';
 import { RECIPES, recipeMetals } from '../data/recipes';
 import { UPGRADE_EFFECTS as FX } from '../data/upgrades';
 import { secondsToTicks, type GameState, type ProcessorState } from './state';
@@ -46,6 +46,20 @@ export function trayCapacity(def: ProcessorDef, state: GameState): number {
 
 export function binCapacity(def: BinDef, state: GameState): number {
   return def.capacity + FX.binPerLevel * state.upgrades.binSize;
+}
+
+/**
+ * A metal the player carries but can't store, because its storage (in the yard) is full; null if none.
+ * The hint arrow then points at the Scrap Dealer, where it can be sold.
+ */
+export function unstorableMetal(state: GameState, stations: readonly StationDef[]): MetalId | null {
+  for (const item of state.player.stack) {
+    if (!isMetal(item)) continue;
+    const bin = stations.find((s): s is BinDef => s.kind === 'bin' && s.item === item);
+    const stored = bin && state.bins[bin.id];
+    if (bin && stored && stored.count >= binCapacity(bin, state)) return item;
+  }
+  return null;
 }
 
 /** Cycle length after the speed upgrade; the first few scraps of a game go faster (a warm start). */

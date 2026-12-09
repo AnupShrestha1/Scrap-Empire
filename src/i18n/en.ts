@@ -233,7 +233,7 @@ export const en = {
   'objective.goalShred': 'Goal: shred scrap',
   'objective.goalProducts': 'Goal: make products',
   'objective.goalRare': 'Goal: find titanium, gold or platinum',
-  'toast.storageFull': '{item} storage is full. Sell some at the Scrap Dealer.',
+  'toast.storageFull': '{item} storage is full! Sell some at the Scrap Dealer: follow the green arrow.',
   'toast.needCash': 'Need ${amount} more',
   'toast.upgraded': '{name} upgraded to level {level}!',
   'toast.objectiveDone': 'Objective complete! +${reward}',

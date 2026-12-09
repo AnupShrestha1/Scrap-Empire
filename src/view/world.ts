@@ -141,7 +141,7 @@ export class World {
     this.banner = new Banner(uiLayer);
     this.banner.keepClear(ctx.toasts.root);
     this.offlineCard = new OfflineCard(uiLayer);
-    const hint = new HintArrow(sim.stations, () => ctx.settings.value.hints && !this.menu, uiLayer, () => ({ width: this.width, height: this.height }));
+    const hint = new HintArrow(sim.stations, () => ctx.settings.value.hints, () => !this.menu, uiLayer, () => ({ width: this.width, height: this.height }));
     this.views.push(field, this.staff, ...this.stations.views, hint);
     this.scene.add(this.player.root, this.charge.root, hint.root, this.dust.root, this.smoke.root, this.flyers.root, this.sparkle.root, this.rings.root);
     this.recipeCard = new RecipeCard(uiLayer, sim, () => ctx.sfx.play('upgrade'));
