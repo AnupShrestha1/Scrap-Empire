@@ -132,8 +132,9 @@ export const STATIONS: readonly StationDef[] = [
   cashPad('pad-shredder-capacity', 'shredderCapacity', 19, 6),
   cashPad('pad-shredder', 'shredderSpeed', 22, 6),
   cashPad('pad-yield', 'shredderYield', 25, 6),
-  cashPad('pad-extraction', 'extraction', 28, 6),
-  cashPad('pad-bins', 'binSize', 32, 20),
+  // Storage size right above the storage it enlarges; Extraction (rarer metals) above the rare metals' bins.
+  cashPad('pad-bins', 'binSize', 28, 6),
+  cashPad('pad-extraction', 'extraction', 31, 6),
   // Line speed in front of the factory, beside the recipe pad (both off the routes, and in the camera's view).
   cashPad('pad-line-speed', 'lineSpeed', 38, 18),
   // The loading bay: buyer trucks back in along two lanes from the east gate. Load them from the zone at

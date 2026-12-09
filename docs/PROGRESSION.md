@@ -49,7 +49,7 @@ The problems behind those numbers:
 | 0:35 | **First upgrade lights up** ("NEW!" sparkle): Carry | Visibly bigger stack | — |
 | 1:00 | Magnet | Sweeping the field starts to feel good | — |
 | 1:30 | **Business level 2**: "Sorting line unlocked" | The fence by the bins drops: the aluminium bin. The shredder now also gives aluminium (worth more) | level chest |
-| 2:00 | Shredder speed, Bin size | Steady upgrades | — |
+| 2:00 | Shredder speed, Storage size | Steady upgrades | — |
 | 2:40 | **Objective reward: your first employee, free.** "Meet Sam!" | The hut opens and Sam walks out to collect scrap: automation at 3 minutes | a worker |
 | 3:30 | **Business level 3**: "Factory unlocked" | The camera pans and the factory rises from its plot (it was a fenced construction site until now). The Press line is cheap | level chest |
 | 4:30 | Press makes its first sheets | The **first truck arrives straight away (scripted)** and wants 3 sheets: its bubble and the bay are revealed. Deliver for a big payout | ~$120 |
@@ -105,7 +105,7 @@ Each level is an event:
 | Level | Unlocks |
 |---|---|
 | 1 | Dump site, shredder (iron only), iron bin, Scrap Dealer, Carry, Magnet |
-| 2 | Sorting: aluminium output and bin, staff hut (first employee comes from an objective), Shredder speed, Bin size |
+| 2 | Sorting: aluminium output and bin, staff hut (first employee comes from an objective), Shredder speed, Storage size |
 | 3 | Factory + Press line, paid hiring, Supply |
 | 4 | Loading bay 2, Can line, Extraction (copper) + copper bin, Press speed |
 | 5 | Yield, Can line speed, more employee slots |
@@ -256,7 +256,7 @@ Changes made while tuning: business level thresholds lowered (see 7.4), supply 1
 
 ### 7.7 P2 as built
 
-- Reveal levels per station are in `src/data/unlocks.ts`; the simulation gates the same things (Shredder speed and Bin size at level 2, Supply at 3, the second loading bay at 4). Solid stations (factory, bins, hut) are never fully hidden: before their level they stand as dark silhouettes with a level sign.
+- Reveal levels per station are in `src/data/unlocks.ts`; the simulation gates the same things (Shredder speed and Storage size at level 2, Supply at 3, the second loading bay at 4). Solid stations (factory, bins, hut) are never fully hidden: before their level they stand as dark silhouettes with a level sign.
 - Level chests: $100, $250, $600, $1,500, $4,000, $10,000, $25,000 for levels 2–8, paid as cash but not counted as earnings.
 - Each level-up shows a banner with what it opened and the chest, the camera swings to the biggest thing unlocked for about 2 s, and it pops in with a puff.
 - The HUD's level chip says what the next level opens.

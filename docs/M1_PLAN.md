@@ -43,7 +43,7 @@ The first upgrades, bought on in-world cash pads:
 |---|---|---|---|
 | Carry capacity | $25 | ×1.6 | +3 |
 | Shredder speed | $40 | ×1.5 | −15% cycle time |
-| Bin size | $30 | ×1.5 | +15 per bin |
+| Storage size | $30 | ×1.5 | +15 per bin |
 | Supply rate | $60 | ×1.7 | Alternates: +2 scrap per load / −2 s between trucks |
 
 These are first guesses. A debug panel (time ×4, add cash, reset save) makes them quick to tune by playing.
