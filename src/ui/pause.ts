@@ -4,6 +4,7 @@
 // About note. Esc, Space, Enter or CONTINUE closes it.
 
 import { isTouchDevice } from '../device';
+import { SOUND_ICON, type SoundSwitch } from './sound-icons';
 import { t, type StringKey } from '../i18n';
 
 export interface PauseActions {
@@ -26,8 +27,6 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''):
 const ICON = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4c0 .8.9 1.3 1.6.8l10.6-7.2a1 1 0 0 0 0-1.6L8.6 4c-.7-.5-1.6 0-1.6.8z"/></svg>',
   home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
-  sound: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>',
-  music: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.8"/><circle cx="16.5" cy="15.5" r="2.8"/></svg>',
 };
 
 /** The controls, as [what, how] string keys, for a keyboard and for a touch screen. */
@@ -100,11 +99,11 @@ export class PauseMenu {
 
     // Sound and Music: two equal halves.
     const toggles = el('div', 'pause-toggles');
-    const toggle = (label: string, icon: string, read: () => boolean, flip: () => boolean) => {
+    const toggle = (label: string, icon: SoundSwitch, read: () => boolean, flip: () => boolean) => {
       const b = el('button', 'pause-toggle');
       b.type = 'button';
       const paint = (on = read()) => {
-        b.innerHTML = icon;
+        b.innerHTML = SOUND_ICON[icon][on ? 'on' : 'off'];
         b.append(`${label} ${on ? t('pause.on') : t('pause.off')}`);
         b.classList.toggle('off', !on);
         b.setAttribute('aria-pressed', String(on));
@@ -114,8 +113,8 @@ export class PauseMenu {
       this.toggles.push({ paint: () => paint() });
       toggles.append(b);
     };
-    toggle(t('menu.sound'), ICON.sound, () => this.state().sound, () => this.actions.sound());
-    toggle(t('menu.music'), ICON.music, () => this.state().music, () => this.actions.music());
+    toggle(t('menu.sound'), 'sound', () => this.state().sound, () => this.actions.sound());
+    toggle(t('menu.music'), 'music', () => this.state().music, () => this.actions.music());
 
     // About: a small round "i" in the corner, opening a bubble above it.
     const info = el('div', 'pause-info');

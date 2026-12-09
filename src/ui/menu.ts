@@ -4,6 +4,7 @@
 // (MenuScene). Customize opens the Customize editor (src/ui/profile.ts) over it. One click (or Space / Enter) on PLAY and you're in; new players skip the menu
 // and land straight in the tutorial.
 
+import { SOUND_ICON, type SoundSwitch } from './sound-icons';
 import { t } from '../i18n';
 
 export interface MenuInfo {
@@ -46,8 +47,6 @@ const ICON = {
   earned: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5h18v-3H3z"/><path class="line" d="M4.5 14l5-5 3.5 3.5 6.5-6.5M15 6h4.5v4.5"/></svg>',
   staff: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6z"/></svg>',
   gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.97 4.68 L10.05 1.99 L13.95 1.99 L14.03 4.68 L15.74 5.39 L17.70 3.54 L20.46 6.30 L18.61 8.26 L19.32 9.97 L22.01 10.05 L22.01 13.95 L19.32 14.03 L18.61 15.74 L20.46 17.70 L17.70 20.46 L15.74 18.61 L14.03 19.32 L13.95 22.01 L10.05 22.01 L9.97 19.32 L8.26 18.61 L6.30 20.46 L3.54 17.70 L5.39 15.74 L4.68 14.03 L1.99 13.95 L1.99 10.05 L4.68 9.97 L5.39 8.26 L3.54 6.30 L6.30 3.54 L8.26 5.39Z"/><circle cx="12" cy="12" r="3.4"/></svg>',
-  sound: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>',
-  music: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.8"/><circle cx="16.5" cy="15.5" r="2.8"/></svg>',
   hint: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/><path class="line" d="M9.5 19h5M10.5 21.5h3"/></svg>',
 };
 
@@ -131,7 +130,8 @@ export class Menu {
     this.panel.setAttribute('role', 'dialog');
     this.panel.setAttribute('aria-label', t('menu.settings'));
     const rows = el('div', 'msettings-rows');
-    const toggle = (label: string, icon: string, on: boolean, flip: () => boolean) => {
+    // Sound and Music show their icon crossed out while off; the hint icon stays as it is.
+    const toggle = (label: string, icon: string | SoundSwitch, on: boolean, flip: () => boolean) => {
       const b = el('button', 'mswitch');
       b.type = 'button';
       b.setAttribute('role', 'switch');
@@ -139,6 +139,7 @@ export class Menu {
       ic.innerHTML = icon;
       b.append(ic, el('span', 'mswitch-lb', label), el('span', 'mswitch-knob'));
       const paint = (state: boolean) => {
+        if (icon in SOUND_ICON) ic.innerHTML = SOUND_ICON[icon as SoundSwitch][state ? 'on' : 'off'];
         b.setAttribute('aria-checked', String(state));
         b.classList.toggle('off', !state);
       };
@@ -146,8 +147,8 @@ export class Menu {
       b.addEventListener('click', () => paint(flip()));
       rows.append(b);
     };
-    toggle(t('menu.sound'), ICON.sound, info.sound, () => this.actions.sound());
-    toggle(t('menu.music'), ICON.music, info.music, () => this.actions.music());
+    toggle(t('menu.sound'), 'sound', info.sound, () => this.actions.sound());
+    toggle(t('menu.music'), 'music', info.music, () => this.actions.music());
     toggle(t('menu.hints'), ICON.hint, info.hints, () => this.actions.hints());
     this.panel.append(el('h2', 'msettings-title', t('menu.settings')), rows);
     this.gear.addEventListener('click', (e) => {

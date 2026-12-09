@@ -3009,3 +3009,22 @@ html.touch .pause-big .key {
 .pause-customize {
   font-size: 19px;
 }
+
+/* Sound and Music icons (src/ui/sound-icons.ts): sound waves as plain strokes, and a red cross while off. */
+.pause-toggle svg .line,
+.mswitch-ic svg .line,
+.pause-toggle svg .cross,
+.mswitch-ic svg .cross {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.pause-toggle svg .line {
+  stroke-width: 2;
+}
+
+.pause-toggle svg .cross,
+.mswitch-ic svg .cross {
+  stroke: #e8423a;
+  stroke-width: 2.8;
+}
