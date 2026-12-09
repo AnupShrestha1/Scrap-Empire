@@ -2793,3 +2793,29 @@ html.touch .pause-big .key {
   border: none;
   box-shadow: 0 3px 12px rgba(29, 34, 56, 0.25);
 }
+
+/* ---- the objective: bigger and wider, so the goal reads at a glance. It keeps clear of the wallet on
+   the left and the buttons on the right (250px each side), and on wide screens it's at least 460px long. */
+.hud-objective {
+  gap: 12px;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: min(460px, calc(100vw - 500px));
+  max-width: min(780px, calc(100vw - 500px));
+  padding: 9px 24px;
+  font-size: 18px;
+}
+
+@media (max-width: 960px), (max-height: 430px) {
+  .hud-objective {
+    min-width: 0;
+    padding: 6px 16px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 560px) {
+  .hud-objective {
+    max-width: calc(100vw - 74px);
+  }
+}
