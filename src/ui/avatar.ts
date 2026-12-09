@@ -44,14 +44,31 @@ function glassesShape(look: Look): string {
   }
 }
 
+/** How high each hat reaches (its outline included), so the drawing can be centred in the button. */
+const HAT_TOP: Record<Look['hat'], number> = {
+  none: 10,
+  hardhat: 5.7,
+  cap: 4.2,
+  beanie: 2.8,
+  propeller: 2.3,
+  tophat: 2.2,
+  cowboy: 4.4,
+  crown: 4.8,
+  party: 0.5,
+};
+/** The bottom of the head, outline included. */
+const CHIN = 26.8;
+
 export function avatarSvg(look: Look): string {
+  // Centred top to bottom: a bare head would otherwise sit low, below the room left for tall hats.
+  const dy = (14 - (HAT_TOP[look.hat] + CHIN) / 2).toFixed(2);
   return (
-    '<svg viewBox="0 0 28 28" aria-hidden="true">' +
+    `<svg viewBox="0 0 28 28" aria-hidden="true"><g transform="translate(0 ${dy})">` +
     `<rect x="6" y="11.5" width="16" height="14.5" rx="3.5" fill="${hex(look.skin)}" stroke="${INK}" stroke-width="1.6"/>` +
     `<path d="M6.8 16v-2.6A2.6 2.6 0 0 1 9.4 10.8h9.2a2.6 2.6 0 0 1 2.6 2.6V16c-1.8-1.3-4-2-7.2-2s-5.4.7-7.2 2z" fill="${hex(look.hair)}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>` +
     glassesShape(look) +
     `<path d="M11.6 23.1q2.4 1.3 4.8 0" fill="none" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>` +
     hatShape(look) +
-    '</svg>'
+    '</g></svg>'
   );
 }
