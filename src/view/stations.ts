@@ -556,7 +556,7 @@ export class StaffView implements View {
 }
 
 /** Gap kept between the edge pointer and the screen edges; more at the top, under the HUD. */
-const EDGE_MARGIN = { side: 48, top: 130, bottom: 52 };
+const EDGE_MARGIN = { side: 56, top: 130, bottom: 58 };
 /** The target counts as on screen (no edge arrow) inside this inset, even if it's under the top bar. */
 const ON_SCREEN_INSET = 24;
 

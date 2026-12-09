@@ -1187,9 +1187,9 @@ body {
 /* Only the arrow turns, nudging the way it points; the shadow (on the parent) stays below it. */
 .hint-edge-arrow {
   display: block;
-  width: 72px;
-  height: 72px;
-  margin: -36px 0 0 -36px;
+  width: 90px;
+  height: 90px;
+  margin: -45px 0 0 -45px;
   animation: hint-edge-nudge 0.8s ease-in-out infinite;
 }
 
