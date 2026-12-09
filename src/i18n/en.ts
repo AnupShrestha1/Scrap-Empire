@@ -44,7 +44,7 @@ export const en = {
   'dump.title': 'Dump site · {count}',
   'dealer.title': 'Scrap Dealer',
   'shredder.build': 'Second shredder',
-  'dealer.stock': 'Sell storage',
+  'dealer.stock': 'Sell from storage',
   'stock.title': 'Sell metal from storage',
   'stock.detail': '{count} stored · ${price} each',
   'stock.sellSome': 'Sell {n}',
