@@ -15,7 +15,7 @@ export interface ObjectiveDef {
   counts?: (e: SimEvent) => number;
   /** Already satisfied by the current state (e.g. an upgrade bought earlier). */
   done?: (s: GameState) => boolean;
-  /** Where the hint arrow points: a station and one of its zones. */
+  /** Where the hint arrow points: a station and one of its zones (for the factory, also a line's id: its output spot). */
   hint?: { station: string; zone: string };
 }
 
@@ -78,14 +78,31 @@ export const OBJECTIVES: readonly ObjectiveDef[] = [
     counts: (e) => +(e.type === 'itemMoved' && e.from === 'player' && e.to.startsWith('bin-') && isMetal(e.item)),
     hint: { station: 'bin-iron', zone: 'deposit' },
   },
+  // The factory line tutorial: products come out on the line's output spot; the first truck comes for the
+  // first product and wants three, so the three picked up fill it. Then the recipe pad and the stall.
+  {
+    id: 'collectProducts',
+    target: 3,
+    reward: 60,
+    counts: (e) => +(e.type === 'itemMoved' && e.from.startsWith('line-') && e.to === 'player'),
+    hint: { station: 'factory', zone: 'line-1' },
+  },
+  { id: 'fillOrder', target: 1, reward: 300, counts: (e) => +(e.type === 'orderFilled'), hint: { station: 'bay-a', zone: 'load' } },
+  { id: 'chooseProduct', target: 1, reward: 50, counts: (e) => +(e.type === 'recipesOpen'), hint: { station: 'factory', zone: 'recipes' } },
+  {
+    id: 'sellProduct',
+    target: 1,
+    reward: 80,
+    counts: (e) => +(e.type === 'sold' && e.station === 'outlet' && !e.staff),
+    hint: { station: 'outlet', zone: 'sell' },
+  },
   {
     id: 'makeProducts',
     target: 10,
     reward: 200,
     counts: (e) => +(e.type === 'processed' && e.station.startsWith('line-')),
-    hint: { station: 'bin-iron', zone: 'deposit' },
+    hint: { station: 'factory', zone: 'line-1' },
   },
-  { id: 'fillOrder', target: 1, reward: 300, counts: (e) => +(e.type === 'orderFilled'), hint: { station: 'bay-a', zone: 'load' } },
   { id: 'unlockCopper', target: 1, reward: 400, done: extraction(1), hint: { station: 'pad-extraction', zone: 'buy' } },
   { id: 'secondLine', target: 1, reward: 600, done: (s) => s.lines['line-2']?.built === true, hint: { station: 'factory', zone: 'build' } },
   // The second hire opens at business level 4 (balance.ts STAFF.hireLevels), about when the second line is built.

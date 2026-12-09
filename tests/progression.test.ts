@@ -5,7 +5,7 @@ import { OBJECTIVES, rotatingGoal } from '../src/data/objectives';
 import { currentObjective } from '../src/sim/systems/objectives';
 import { PURCHASE, UPGRADE_EFFECTS, UPGRADES, upgradeCost } from '../src/data/upgrades';
 import { memoryStorage } from '../src/platform/memoryStorage';
-import { MIGRATIONS, migrate } from '../src/save/migrations';
+import { MIGRATIONS, SAVE_VERSION, migrate } from '../src/save/migrations';
 import { SAVE_KEYS, SaveManager } from '../src/save/saveManager';
 import { carryCapacity, processorCycleTicks, supplyIntervalS, supplyLoad } from '../src/sim/effective';
 import type { SimEvent } from '../src/sim/events';
@@ -198,7 +198,7 @@ describe('rotating goals', () => {
   });
 
   it('keep an existing save on the same objective when the chain grows', () => {
-    const at = (index: number, progress = 0) => (migrate({ objectives: { index, progress } }, 14, MIGRATIONS, 15) as { objectives: { index: number; progress: number } }).objectives;
+    const at = (index: number, progress = 0) => (migrate({ objectives: { index, progress } }, 14, MIGRATIONS, SAVE_VERSION) as { objectives: { index: number; progress: number } }).objectives;
     const id = (index: number) => (OBJECTIVES[index] ?? rotatingGoal(index - OBJECTIVES.length, 8)).id;
     expect(id(at(16).index)).toBe('secondLine');
     expect(id(at(17).index)).toBe('hireSecond');
@@ -212,5 +212,20 @@ describe('rotating goals', () => {
     expect(at(23 + 4 * 3).index).toBe(OBJECTIVES.length + 14);
     expect(id(at(23 + 4 * 5 + 2).index)).toBe('goalProducts');
     expect(at(23 + 4 * 5 + 2).index).toBe(OBJECTIVES.length + 23 + 2);
+  });
+
+  it('keep a save on its objective when the factory line tutorial is added', () => {
+    const at = (index: number, progress = 0) => (migrate({ objectives: { index, progress } }, 15, MIGRATIONS, 16) as { objectives: { index: number; progress: number } }).objectives;
+    const id = (index: number) => (OBJECTIVES[index] ?? rotatingGoal(index - OBJECTIVES.length, 8)).id;
+    expect(id(at(11).index)).toBe('buildLine');
+    expect(at(12, 3)).toEqual({ index: 12, progress: 3 });
+    expect(id(12)).toBe('storeMetal');
+    // Making products: starts the tutorial at picking them up.
+    expect(id(at(13, 7).index)).toBe('collectProducts');
+    expect(at(13, 7).progress).toBe(0);
+    expect(id(at(14).index)).toBe('fillOrder');
+    expect(id(at(15).index)).toBe('unlockCopper');
+    expect(id(at(23).index)).toBe('unlockPlatinum');
+    expect(at(24 + 5, 60)).toEqual({ index: OBJECTIVES.length + 5, progress: 60 });
   });
 });

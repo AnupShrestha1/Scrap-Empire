@@ -1,7 +1,7 @@
 import { ITEM_IDS } from '../data/items';
 
 /** Current save format. Bump it, and add a migration, whenever GameState changes shape. */
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 export type Migration = (state: unknown) => unknown;
 
@@ -179,6 +179,19 @@ export const MIGRATIONS: Migrations = {
       index = 24 + round * 4 + levelGoalsBefore + slot;
     }
     return { ...s, objectives: { index, progress: Number(old.progress) || 0 } };
+  },
+  /**
+   * v15 → v16: the factory line tutorial. After "store metal" (12) come "pick up products", "load a truck",
+   * "choose the product" and "sell at the stall", then "make products". A save making products (13) starts
+   * the new steps; one loading a truck (14) stays there; everything after moves along three.
+   */
+  15: (state) => {
+    const s = state as Json;
+    const old = (s.objectives as Json) ?? {};
+    const i = Math.max(0, Math.floor(Number(old.index) || 0));
+    const progress = Number(old.progress) || 0;
+    if (i === 13) return { ...s, objectives: { index: 13, progress: 0 } };
+    return { ...s, objectives: { index: i >= 15 ? i + 3 : i, progress } };
   },
 };
 

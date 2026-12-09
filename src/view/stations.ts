@@ -660,7 +660,10 @@ export class HintArrow {
       }
       if (best) return this.target.set(best.x, 1.1, best.y);
     }
-    const rect = (station.zones as Readonly<Record<string, Rect>>)[hint.zone];
+    const rect =
+      station.kind === 'factory' && hint.zone.startsWith('line-')
+        ? station.lines.find((l) => l.id === hint.zone)?.output
+        : (station.zones as Readonly<Record<string, Rect>>)[hint.zone];
     return rect ? this.target.copy(centre(rect, 1.3)) : null;
   }
 
