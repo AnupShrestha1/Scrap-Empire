@@ -1256,7 +1256,7 @@ body {
 /* Returning players: a title screen over the live yard. The logo top left, the nameplate and PLAY bottom
    left, the settings gear top right; on a tall phone the logo sits on top and the buttons at the bottom.
    Laid out like Cannon Catch Brainrot's menu. While it's up, the HUD and world labels are hidden. */
-body.menu-open #ui > :not(#menu) {
+body.menu-open #ui > :not(#menu):not(.profile) {
   visibility: hidden;
 }
 
@@ -2150,86 +2150,15 @@ html.touch .pause-big .key {
 }
 
 .mdock[hidden],
-.mlook[hidden] {
-  display: none;
-}
 
-.mlook {
-  position: absolute;
-  left: max(30px, env(safe-area-inset-left));
-  bottom: max(22px, env(safe-area-inset-bottom));
-  width: min(420px, calc(100vw - 32px));
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px 16px;
-  border: 3px solid var(--ink);
-  border-radius: 20px;
-  background: var(--paper);
-  box-shadow: 0 3px 0 var(--ink);
-  box-sizing: border-box;
-}
 
-.mlook-title {
-  margin: 0;
-  font: 400 28px / 1 var(--display);
-}
 
-.mlook-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 
-.mlook-lb {
-  flex: 0 0 74px;
-  font: 800 14px / 1 var(--font);
-}
 
-.mlook-swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 
-.mlook-swatch {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 2.5px solid var(--ink);
-  border-radius: 50%;
-  box-shadow: 0 2px 0 var(--ink);
-  cursor: pointer;
-}
 
-.mlook-swatch.on {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
-  transform: scale(1.12);
-}
 
-.mlook-done {
-  align-self: stretch;
-  margin-top: 4px;
-  padding: 10px;
-  border: 3px solid var(--ink);
-  border-radius: 16px;
-  background: linear-gradient(180deg, #a8f7b4 0%, #3ccf5a 45%, #1f9e3c 100%);
-  box-shadow: 0 3px 0 var(--ink);
-  color: #fff;
-  font: 400 24px / 1 var(--display);
-  -webkit-text-stroke: 1.5px var(--ink);
-  paint-order: stroke fill;
-  cursor: pointer;
-}
 
-@media (max-aspect-ratio: 3/4) {
-  .mlook {
-    left: 16px;
-    right: 16px;
-    width: auto;
-  }
-}
 
 
 /* ---------------------------------------------------------------- turn your phone (src/ui/rotate.ts) */
@@ -2452,24 +2381,9 @@ html.touch .pause-big .key {
     height: 32px;
   }
 
-  .mlook {
-    gap: 6px;
-    padding: 10px 14px 12px;
-  }
 
-  .mlook-title {
-    font-size: 22px;
-  }
 
-  .mlook-swatch {
-    width: 24px;
-    height: 24px;
-  }
 
-  .mlook-done {
-    padding: 6px;
-    font-size: 20px;
-  }
 }
 
 /* ---- the objective: a long one wraps to a second line rather than losing its end ("…find tit…"). */
@@ -2818,4 +2732,280 @@ html.touch .pause-big .key {
   .hud-objective {
     max-width: calc(100vw - 74px);
   }
+}
+
+/* ---------------------------------------------------------------- Customize (src/ui/profile.ts) */
+
+.profile {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  background: rgba(29, 34, 56, 0.55);
+  pointer-events: auto;
+  font-family: var(--font);
+  color: var(--ink);
+  animation: pause-in 0.2s ease-out;
+}
+
+.profile[hidden] {
+  display: none;
+}
+
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(820px, 100%);
+  max-height: 100%;
+  padding: 14px 18px 16px;
+  border: var(--outline);
+  border-radius: 24px;
+  background: var(--paper);
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.profile-title {
+  margin: 0;
+  text-align: center;
+  color: #fff;
+  font: 400 36px / 1 var(--display);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  -webkit-text-stroke: 2.5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+.profile-body {
+  display: flex;
+  gap: 16px;
+  min-height: 0;
+}
+
+.profile-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 0 0 min(260px, 34%);
+}
+
+.profile-stage {
+  position: relative;
+  flex: 1;
+  min-height: 200px;
+  border: var(--outline);
+  border-radius: 18px;
+  background: radial-gradient(90% 60% at 50% 85%, #ffe9a8 0%, #bfe3ff 70%);
+  overflow: hidden;
+}
+
+.profile-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.profile-canvas:active {
+  cursor: grabbing;
+}
+
+.profile-drag {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: rgba(29, 34, 56, 0.6);
+  pointer-events: none;
+}
+
+.profile-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: var(--outline);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: 800 17px / 1.2 var(--font);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.profile-input:focus {
+  outline: 3px solid var(--safety);
+  outline-offset: 1px;
+}
+
+.profile-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  max-height: min(56vh, 440px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.profile-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.profile-lb {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.profile-chips,
+.profile-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.profile-chip {
+  padding: 6px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: 800 14px / 1 var(--font);
+  cursor: pointer;
+}
+
+.profile-chip.on {
+  background: var(--safety);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.profile-swatch {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.profile-swatch.on {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.profile-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.profile-btn {
+  flex: 1;
+  min-height: 48px;
+  border: var(--outline);
+  border-radius: 16px;
+  box-shadow: var(--sticker);
+  color: var(--ink);
+  font: 400 22px / 1 var(--display);
+  cursor: pointer;
+}
+
+.profile-cancel {
+  background: #fff;
+}
+
+.profile-save {
+  background: #3ccf5a;
+  color: #fff;
+  -webkit-text-stroke: 1.5px var(--ink);
+  paint-order: stroke fill;
+}
+
+/* Short screens (phones held sideways): a smaller title and buttons, the rows scrolling beside the preview. */
+@media (max-height: 500px) {
+  .profile-card {
+    gap: 8px;
+    padding: 8px 12px 10px;
+  }
+
+  .profile-title {
+    font-size: 24px;
+  }
+
+  .profile-stage {
+    min-height: 120px;
+  }
+
+  .profile-rows {
+    max-height: calc(100vh - 150px);
+    gap: 6px;
+  }
+
+  .profile-chip {
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+
+  .profile-swatch {
+    width: 26px;
+    height: 26px;
+  }
+
+  .profile-btn {
+    min-height: 38px;
+    font-size: 18px;
+  }
+}
+
+/* Narrow screens held upright: the preview above the rows. */
+@media (max-width: 560px) {
+  .profile-body {
+    flex-direction: column;
+  }
+
+  .profile-side {
+    flex-basis: auto;
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .profile-stage {
+    flex: 0 0 140px;
+    height: 160px;
+  }
+
+  .profile-name {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* The HUD's profile button: the player's head. */
+.hud-profile svg {
+  width: 34px;
+  height: 34px;
+}
+
+/* Customize in the settings window. */
+.pause-customize {
+  font-size: 19px;
 }

@@ -1,12 +1,10 @@
 // The landing menu for returning players, laid out like Cannon Catch Brainrot's: the logo big and tilted top
 // left; a nameplate (business level, earnings, progress to the next level), one hero PLAY button and a
 // Customize tile bottom left; a settings gear top right (sound, music, hints). Behind it, its own stage
-// (MenuScene). Customize swaps the nameplate and PLAY for the colour picker while it's open, so the character
-// on the stage stays in view. One click (or Space / Enter) on PLAY and you're in; new players skip the menu
+// (MenuScene). Customize opens the Customize editor (src/ui/profile.ts) over it. One click (or Space / Enter) on PLAY and you're in; new players skip the menu
 // and land straight in the tutorial.
 
-import { LOOK_OPTIONS, LOOK_PARTS, type Look, type LookPart } from '../data/looks';
-import { t, type StringKey } from '../i18n';
+import { t } from '../i18n';
 
 export interface MenuInfo {
   level: number;
@@ -19,13 +17,14 @@ export interface MenuInfo {
   sound: boolean;
   music: boolean;
   hints: boolean;
-  look: Look;
+  /** The player's name ('' for none). */
+  name: string;
 }
 
 export interface MenuActions {
   play(): void;
-  /** Sets one part of the character's look (and shows it on the stage). */
-  look(part: LookPart, color: number): void;
+  /** Opens Customize. */
+  customize(): void;
   /** Toggle and return the new state (true = on). */
   sound(): boolean;
   music(): boolean;
@@ -56,8 +55,7 @@ export class Menu {
   private readonly root = el('div');
   private closed = false;
   private dock!: HTMLDivElement;
-  private customize!: HTMLDivElement;
-  private customizing = false;
+  private readonly plateName: HTMLDivElement;
   private settingsOpen = false;
   private readonly gear: HTMLButtonElement;
   private readonly panel: HTMLDivElement;
@@ -81,7 +79,9 @@ export class Menu {
     const badge = el('div', 'mplate-badge');
     badge.append(el('small', '', t('menu.level')), el('b', '', String(info.level)));
     const body = el('div', 'mplate-body');
-    const name = el('div', 'mplate-name', t('menu.yard'));
+    const name = el('div', 'mplate-name');
+    this.plateName = name;
+    this.setName(info.name);
     const stats = el('div', 'mplate-stats');
     const stat = (icon: string, text: string, label: string) => {
       const s = el('span', 'mstat');
@@ -117,8 +117,7 @@ export class Menu {
     const tileIcon = el('span', 'mtile-ic');
     tileIcon.innerHTML = ICON.shirt;
     tile.append(tileIcon, el('span', 'mtile-lb', t('menu.customize')));
-    tile.addEventListener('click', () => this.setCustomize(true));
-    this.customize = this.lookCard(info.look);
+    tile.addEventListener('click', () => this.actions.customize());
 
     // Settings, in the corner: one gear that opens a small panel of switches.
     const corner = el('div', 'mcorner');
@@ -161,7 +160,7 @@ export class Menu {
     head.append(logo);
     this.dock = el('div', 'mdock');
     this.dock.append(plate, play, tile);
-    this.root.append(head, this.dock, this.customize, corner);
+    this.root.append(head, this.dock, corner);
     // Taps on the menu never reach the joystick underneath.
     this.root.addEventListener('pointerdown', (e) => e.stopPropagation());
     layer.append(this.root);
@@ -176,13 +175,20 @@ export class Menu {
     return !this.closed;
   }
 
+  /** The nameplate's title: the player's scrapyard by name, once they've chosen one. */
+  setName(name: string): void {
+    this.plateName.textContent = !name
+      ? t('menu.yard')
+      : t(/s$/i.test(name) ? 'menu.yardOfS' : 'menu.yardOf', { name });
+  }
+
   /**
    * The part of the screen the menu leaves free for its stage (CSS pixels): right of the logo and the
    * buttons on a wide screen, between them when they're stacked on a tall one.
    */
   stageRoom(w: number, h: number): { x: number; y: number; w: number; h: number } {
     const head = this.root.querySelector('.mhead')?.getBoundingClientRect();
-    const dock = (this.customizing ? this.customize : this.dock).getBoundingClientRect();
+    const dock = this.dock.getBoundingClientRect();
     if (!head || !dock || this.closed) return { x: 0, y: 0, w, h };
     if (w < h * 0.75) {
       const y = head.bottom + 4;
@@ -194,7 +200,8 @@ export class Menu {
 
   /** While the menu is up the game gets no keys; Space or Enter plays, Esc closes the settings panel. */
   private onKey = (e: KeyboardEvent): void => {
-    if (this.closed) return;
+    // Customize, opened over the menu, takes the keys while it's up.
+    if (this.closed || document.body.classList.contains('profile-open')) return;
     e.stopImmediatePropagation();
     if (this.settingsOpen) {
       if (e.code === 'Escape') {
@@ -203,54 +210,11 @@ export class Menu {
       }
       return;
     }
-    if (this.customizing) {
-      if (e.code === 'Escape') this.setCustomize(false);
-      return;
-    }
     if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') {
       e.preventDefault();
       if (!e.repeat) this.play();
     }
   };
-
-  /** The colour picker: a row of swatches per part, and Done. */
-  private lookCard(look: Look): HTMLDivElement {
-    const card = el('div', 'mlook');
-    card.hidden = true;
-    card.append(el('h2', 'mlook-title', t('menu.customize')));
-    for (const part of LOOK_PARTS) {
-      const row = el('div', 'mlook-row');
-      row.append(el('span', 'mlook-lb', t(`look.${part}` as StringKey)));
-      const swatches = el('div', 'mlook-swatches');
-      const buttons: HTMLButtonElement[] = [];
-      for (const color of LOOK_OPTIONS[part]) {
-        const b = el('button', 'mlook-swatch');
-        b.type = 'button';
-        b.style.background = `#${color.toString(16).padStart(6, '0')}`;
-        b.setAttribute('aria-label', `${t(`look.${part}` as StringKey)} ${color.toString(16)}`);
-        b.classList.toggle('on', color === look[part]);
-        b.addEventListener('click', () => {
-          for (const other of buttons) other.classList.toggle('on', other === b);
-          this.actions.look(part, color);
-        });
-        buttons.push(b);
-        swatches.append(b);
-      }
-      row.append(swatches);
-      card.append(row);
-    }
-    const done = el('button', 'mlook-done', t('recipes.close'));
-    done.type = 'button';
-    done.addEventListener('click', () => this.setCustomize(false));
-    card.append(done);
-    return card;
-  }
-
-  private setCustomize(open: boolean): void {
-    this.customizing = open;
-    this.customize.hidden = !open;
-    this.dock.hidden = open;
-  }
 
   /** A press anywhere outside the settings panel (and its gear, which toggles) closes it. */
   private onPress = (e: PointerEvent): void => {

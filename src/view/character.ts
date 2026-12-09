@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ITEM_IDS, type ItemId } from '../data/items';
 import type { Look, LookPart } from '../data/looks';
 import { PLAYER } from '../data/player';
+import { disposeAccessory, makeGlasses, makeHat, type Accessory } from './accessories';
 import type { ModelKey, Models } from './assets';
 import { ITEM_HEIGHT, itemGeometry, itemMaterial } from './props';
 
@@ -20,6 +21,12 @@ const PALETTE_STRIPS: Readonly<Record<LookPart, { x: number; y0: number; y1: num
   hair: { x: 32, y0: 384, y1: 512 },
 };
 const STRIP_W = 32;
+/**
+ * Where hats and glasses go on the head, in the head bone's space (measured from the mini characters' head):
+ * accessories are built for a head 0.6 wide, this one is 0.454; hats a little smaller again, as they sit on
+ * the hair rather than the head.
+ */
+const HEAD = { scale: 0.454 / 0.6, hatScale: 0.6, top: 0.27, eyes: 0.15, face: 0.172 } as const;
 
 /** Most items drawn on a back; anything past this is implied. */
 const MAX_SHOWN = 24;
@@ -55,6 +62,8 @@ export class Character {
   /** The shared palette material this character came with, and its own recoloured copy (setLook). */
   private baseMaterial?: THREE.MeshStandardMaterial;
   private lookMaterial?: THREE.MeshStandardMaterial;
+  /** The hat and glasses on the head (setLook), if any. */
+  private accessories: Accessory[] = [];
 
   constructor(models: Models, key: ModelKey) {
     const model = models.get(key);
@@ -131,6 +140,25 @@ export class Character {
     for (const mesh of skinned) mesh.material = this.lookMaterial;
     old?.map?.dispose();
     old?.dispose();
+    this.dress(look);
+  }
+
+  /** Puts the look's hat and glasses on the head bone, replacing any from before. */
+  private dress(look: Look): void {
+    for (const a of this.accessories) disposeAccessory(a);
+    this.accessories = [];
+    const head = this.model.getObjectByName('head');
+    if (!head) return;
+    const hat = makeHat(look.hat, look.hatColor);
+    hat.group.position.set(0, HEAD.top, 0);
+    const glasses = makeGlasses(look.glasses);
+    glasses.group.position.set(0, HEAD.eyes, HEAD.face);
+    hat.group.scale.setScalar(HEAD.hatScale);
+    glasses.group.scale.setScalar(HEAD.scale);
+    for (const a of [hat, glasses]) {
+      head.add(a.group);
+      this.accessories.push(a);
+    }
   }
 
   /** Moves to (x, z) this frame; facing and animation follow from the movement. */
@@ -163,6 +191,7 @@ export class Character {
       next.timeScale = THREE.MathUtils.clamp(this.smoothSpeed / pace, 0.75, 1.1);
     }
     this.mixer.update(dt);
+    for (const a of this.accessories) if (a.spinner) a.spinner.rotation.y += dt * 9;
     this.squashAge += dt;
     // A damped spring: squat and widen, then bounce back.
     const wobble = this.squashAge < 0.35 ? Math.sin((this.squashAge / 0.35) * Math.PI * 2) * (1 - this.squashAge / 0.35) * 0.12 : 0;

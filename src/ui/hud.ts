@@ -1,5 +1,7 @@
 import { cash, money, t, type StringKey } from '../i18n';
 import type { SettingsStore } from '../settings';
+import type { Look } from '../data/looks';
+import { avatarSvg } from './avatar';
 import { currentObjective } from '../sim/systems/objectives';
 import { BUSINESS_LEVELS, businessLevel } from '../data/balance';
 import type { GameState } from '../sim/state';
@@ -27,6 +29,7 @@ export class Hud {
   private readonly objectiveCount: HTMLSpanElement;
   private readonly objectiveReward: HTMLSpanElement;
   private readonly hintButton: HTMLButtonElement;
+  private readonly profileButton: HTMLButtonElement;
   private readonly dropButton: HTMLButtonElement;
   private shown = '';
 
@@ -36,6 +39,8 @@ export class Hud {
     onDrop: () => void,
     /** Opens the settings window. */
     onSettings: () => void,
+    /** Opens Customize. */
+    onProfile: () => void,
   ) {
     const bar = el('div', 'hud');
     const chip = el('div', 'hud-chip');
@@ -70,7 +75,12 @@ export class Hud {
     const settingsButton = iconButton(onSettings);
     settingsButton.innerHTML = ICON_GEAR;
     settingsButton.setAttribute('aria-label', t('pause.title'));
-    buttons.append(this.hintButton, settingsButton);
+    this.profileButton = iconButton(onProfile);
+    this.profileButton.classList.add('hud-profile');
+    this.profileButton.setAttribute('aria-label', t('profile.open'));
+    this.profileButton.title = t('profile.open');
+    this.setAvatar(settings.value.look);
+    buttons.append(this.profileButton, this.hintButton, settingsButton);
 
     // Drop everything carried, from the left edge where a thumb can reach it (Q on a keyboard).
     this.dropButton = el('button', 'hud-drop');
@@ -103,6 +113,11 @@ export class Hud {
     this.objectiveText.textContent = t(`objective.${objective.id}` as StringKey);
     this.objectiveCount.textContent = objective.target > 1 ? `${Math.min(state.objectives.progress, objective.target)}/${objective.target}` : '';
     this.objectiveReward.textContent = `+${money(objective.reward)}`;
+  }
+
+  /** Redraws the profile button's head (after Customize saves). */
+  setAvatar(look: Look): void {
+    this.profileButton.innerHTML = avatarSvg(look);
   }
 
   private toggle(setting: 'hints'): void {

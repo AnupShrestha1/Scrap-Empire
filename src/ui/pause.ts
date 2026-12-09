@@ -9,6 +9,8 @@ import { t, type StringKey } from '../i18n';
 export interface PauseActions {
   resume(): void;
   menu(): void;
+  /** Opens Customize (the settings window comes back when it closes). */
+  customize(): void;
   /** Toggle and return the new state (true = on). */
   sound(): boolean;
   music(): boolean;
@@ -129,7 +131,14 @@ export class PauseMenu {
     });
     info.append(this.bubble, this.infoBtn);
 
-    this.card.append(title, this.resumeBtn, menu, this.howtoBtn, this.howto, toggles);
+    const customize = el('button', 'pause-howto-btn pause-customize', t('pause.customize'));
+    customize.type = 'button';
+    customize.addEventListener('click', () => {
+      this.hide();
+      this.actions.customize();
+    });
+
+    this.card.append(title, this.resumeBtn, menu, this.howtoBtn, this.howto, customize, toggles);
     this.root.append(this.card, info);
     // Taps here must not move the joystick underneath.
     this.root.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -149,6 +158,11 @@ export class PauseMenu {
     for (const toggle of this.toggles) toggle.paint();
     this.root.hidden = false;
     requestAnimationFrame(() => this.resumeBtn.focus({ preventScroll: true }));
+  }
+
+  /** Opens it again after Customize, without resuming the game in between. */
+  reopen(): void {
+    this.show();
   }
 
   private hide(): void {

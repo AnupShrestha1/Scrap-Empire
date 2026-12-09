@@ -27,6 +27,7 @@ import { Toasts } from './ui/toasts';
 import { loadModels } from './view/assets';
 import { World } from './view/world';
 import { RotateHint } from './ui/rotate';
+import { ProfileEditor } from './ui/profile';
 import { isTouchDevice, setTouchDevice } from './device';
 import { MenuScene } from './view/menuScene';
 
@@ -87,7 +88,8 @@ async function boot(): Promise<void> {
   const music = new Music(() => sfx.context, () => !settings.value.music || platform.audioMuted());
   // The settings window is created once the world exists; the HUD's gear reaches it through this.
   let openSettings = (): void => {};
-  const hud = new Hud(uiEl, settings, () => sim.requestDrop(), () => openSettings());
+  let openProfile = (): void => {};
+  const hud = new Hud(uiEl, settings, () => sim.requestDrop(), () => openSettings(), () => openProfile());
   const ctx: GameContext = { platform, sim, input, settings, sfx, hud, toasts: new Toasts(uiEl) };
 
   loading(15, t('loading.models'));
@@ -136,6 +138,8 @@ async function boot(): Promise<void> {
   // (or at once for a new player, who starts in the yard). No ads here: CrazyGames doesn't allow them on
   // menu or settings buttons.
   let menu: Menu | null = null;
+  /** The menu's stage while the menu is up (Customize dresses its character too). */
+  let menuStage: MenuScene | null = null;
   let awayMs = loaded ? Date.now() - loaded.savedAt : 0;
   const openMenu = (back: boolean): void => {
     // The yard runs on behind the menu (the player just doesn't move).
@@ -144,18 +148,15 @@ async function boot(): Promise<void> {
     music.setSong('menu');
     // The menu's own stage, drawn instead of the yard until PLAY.
     const stage = new MenuScene(models, settings.value.look);
+    menuStage = stage;
     world.menuStage = stage;
     const opened: Menu = new Menu(uiEl, menuInfo(state, settings.value), {
-      look: (part, color) => {
-        const look = { ...settings.value.look, [part]: color };
-        settings.set({ look });
-        stage.setLook(look);
-        world.player.setLook(look);
-      },
+      customize: () => profile.show(),
       play: async () => {
         menu = null;
         world.menuStage = null;
         stage.dispose();
+        menuStage = null;
         music.setSong('game');
         world.menu = false;
         world.paused = false;
@@ -170,12 +171,27 @@ async function boot(): Promise<void> {
     world.menuRoom = () => opened.stageRoom(window.innerWidth, window.innerHeight);
   };
 
+  // Customize: saving dresses the player, the menu's stage and the HUD's head, and names the yard.
+  const profile = new ProfileEditor(
+    uiEl,
+    models,
+    () => ({ look: settings.value.look, name: settings.value.name }),
+    (look, name) => {
+      settings.set({ look, name });
+      world.player.setLook(look);
+      menuStage?.setLook(look);
+      hud.setAvatar(look);
+      menu?.setName(name);
+    },
+  );
+
   // The settings window (the HUD's gear, Esc or P), with the game frozen behind it.
   const settingsWindow = new PauseMenu(
     uiEl,
     {
       resume: () => resume(),
       menu: () => openMenu(true),
+      customize: () => profile.show(() => settingsWindow.reopen()),
       sound: () => flip('sound'),
       music: () => flip('music'),
     },
@@ -193,6 +209,16 @@ async function boot(): Promise<void> {
     platform.gameplayStart();
   };
   openSettings = pause;
+  // From the HUD: the game is frozen while Customize is open, and carries on when it closes.
+  openProfile = (): void => {
+    if (world.paused || world.menu || profile.open) return;
+    world.paused = true;
+    platform.gameplayStop();
+    profile.show(() => {
+      world.paused = false;
+      platform.gameplayStart();
+    });
+  };
   window.addEventListener('keydown', (e) => {
     if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat && !settingsWindow.open) pause();
   });
@@ -228,7 +254,7 @@ async function boot(): Promise<void> {
     },
   });
 
-  if (import.meta.env.DEV) Object.assign(window, { scrap: { ...ctx, saves, autosave, world } });
+  if (import.meta.env.DEV) Object.assign(window, { scrap: { ...ctx, saves, autosave, world, settings, profile } });
 }
 
 /** What the main menu's nameplate shows: level, earnings, staff income and progress to the next level. */
@@ -246,7 +272,7 @@ function menuInfo(state: GameState, settings: Readonly<Settings>): MenuInfo {
     sound: settings.sound,
     music: settings.music,
     hints: settings.hints,
-    look: settings.look,
+    name: settings.name,
   };
 }
 
