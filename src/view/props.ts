@@ -2,6 +2,7 @@
 // (bins, pads, items, scrap bits) and scenery we need many of (trees, fences), which are instanced.
 
 import * as THREE from 'three';
+import { commitInstances } from './common';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ItemId } from '../data/items';
 
@@ -291,8 +292,7 @@ export class BinProp {
       m.makeRotationY(turn ? Math.PI / 2 : 0).setPosition(turn ? across : along, 0.17 + layer * 0.14, turn ? along : across);
       this.bars.setMatrixAt(i, m);
     }
-    this.bars.count = n;
-    this.bars.instanceMatrix.needsUpdate = true;
+    commitInstances(this.bars, n);
   }
 }
 
@@ -326,8 +326,7 @@ export class PileProp {
         m.makeRotationY((i % 2) * 0.25).setPosition(offset, 0.12 + ITEM_HEIGHT[item] / 2 + i * ITEM_HEIGHT[item], 0);
         im.setMatrixAt(i, m);
       }
-      im.count = n;
-      im.instanceMatrix.needsUpdate = true;
+      commitInstances(im, n);
       column++;
     }
     for (const [item, im] of this.meshes) if (!used.includes(item)) im.count = 0;

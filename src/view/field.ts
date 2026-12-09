@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { commitInstances } from './common';
 import { PIECE_KINDS } from '../data/scrap';
 import { t } from '../i18n';
 import type { Simulation } from '../sim/simulation';
@@ -145,8 +146,7 @@ export class FieldView {
       return true;
     });
     this.meshes.forEach((mesh, i) => {
-      mesh.count = counts[i]!;
-      mesh.instanceMatrix.needsUpdate = true;
+      commitInstances(mesh, counts[i]!);
     });
     this.primed = true;
     setText(this.title, t('dump.title', { count: pieces.length }));

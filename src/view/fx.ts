@@ -2,6 +2,7 @@
 // one instanced mesh per look, so a burst of them costs a single draw call.
 
 import * as THREE from 'three';
+import { commitInstances } from './common';
 import type { ItemId } from '../data/items';
 import { itemGeometry, itemMaterial } from './props';
 
@@ -53,8 +54,7 @@ export class Puffs {
       this.s.setScalar(Math.max(0.001, scale));
       this.root.setMatrixAt(i, this.m.compose(this.p, this.q, this.s));
     });
-    this.root.count = this.list.length;
-    this.root.instanceMatrix.needsUpdate = true;
+    commitInstances(this.root, this.list.length);
   }
 }
 
@@ -162,8 +162,7 @@ export class Flyers {
       counts.set(f.item, n + 1);
     }
     for (const [item, mesh] of this.meshes) {
-      mesh.count = counts.get(item) ?? 0;
-      mesh.instanceMatrix.needsUpdate = true;
+      commitInstances(mesh, counts.get(item) ?? 0);
     }
   }
 }

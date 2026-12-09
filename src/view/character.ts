@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { commitInstances } from './common';
 import { ITEM_IDS, type ItemId } from '../data/items';
 import type { Look, LookPart } from '../data/looks';
 import { PLAYER } from '../data/player';
@@ -240,8 +241,7 @@ export class Character {
     });
     this.stackHeight = y;
     for (const [item, mesh] of this.stackMeshes) {
-      mesh.count = counts.get(item) ?? 0;
-      mesh.instanceMatrix.needsUpdate = true;
+      commitInstances(mesh, counts.get(item) ?? 0);
     }
   }
 

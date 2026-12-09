@@ -23,3 +23,16 @@ export function padTitle(label: Label, name: string, price: string, locked: bool
   }
   label.el.classList.toggle('locked', locked);
 }
+
+/**
+ * Sets how many instances an instanced mesh draws and sends just those to the GPU. Without the range,
+ * three.js re-uploads the whole buffer (every slot, used or not) each time; an empty mesh sends nothing.
+ */
+export function commitInstances(mesh: THREE.InstancedMesh, count: number): void {
+  mesh.count = count;
+  if (count === 0) return;
+  const matrices = mesh.instanceMatrix;
+  matrices.clearUpdateRanges();
+  matrices.addUpdateRange(0, count * 16);
+  matrices.needsUpdate = true;
+}

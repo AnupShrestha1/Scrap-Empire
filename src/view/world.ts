@@ -1,6 +1,7 @@
 import { isTouchDevice } from '../device';
 import { gameProgress } from '../data/balance';
 import * as THREE from 'three';
+import { FrameBudget, qualityLevels, type QualityLevel } from './quality';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { VIEW } from '../config';
 import type { GameContext } from '../context';
@@ -107,6 +108,9 @@ export class World {
   private lastFullAt = -Infinity;
   private width = 1;
   private height = 1;
+  /** Picture quality, stepped down when frames are slow (see quality.ts). */
+  private readonly quality: QualityLevel[];
+  private readonly budget: FrameBudget;
 
   constructor(
     private readonly parent: HTMLElement,
@@ -115,8 +119,10 @@ export class World {
     uiLayer: HTMLElement,
   ) {
     const mobile = isTouchDevice();
+    this.quality = qualityLevels(mobile);
+    this.budget = new FrameBudget(this.quality.length);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? VIEW.maxDprMobile : VIEW.maxDpr));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality[0]!.maxDpr));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.05;
@@ -175,7 +181,7 @@ export class World {
     this.scene.fog = new THREE.Fog(sky, 35, 70);
     this.scene.add(new THREE.HemisphereLight(0xdff0ff, 0x7a6a50, 1.25));
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
+    this.sun.shadow.mapSize.setScalar(this.quality[0]!.shadowMap);
     const sc = this.sun.shadow.camera;
     sc.left = -22;
     sc.right = 22;
@@ -192,6 +198,7 @@ export class World {
     const now = performance.now();
     const elapsed = Math.min(now - this.lastFrameAt, 250);
     this.lastFrameAt = now;
+    if (this.budget.sample(elapsed)) this.lowerQuality();
     const dt = elapsed / 1000;
     const { sim, input, hud } = this.ctx;
 
@@ -246,6 +253,19 @@ export class World {
       this.menuStage.update(dt);
       this.menuStage.render(this.renderer, this.width, this.height, this.menuRoom());
     } else this.renderer.render(this.scene, this.camera);
+  }
+
+  /** One step down in resolution and shadow detail, after a few seconds of slow frames. */
+  private lowerQuality(): void {
+    const level = this.quality[this.budget.level]!;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, level.maxDpr));
+    this.renderer.setSize(this.width, this.height);
+    if (this.sun.shadow.mapSize.x !== level.shadowMap) {
+      this.sun.shadow.mapSize.setScalar(level.shadowMap);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+    }
+    if (import.meta.env.DEV) console.info('Quality lowered to level', this.budget.level, level);
   }
 
   private follow(x: number, z: number, dt: number): void {

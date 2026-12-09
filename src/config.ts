@@ -19,9 +19,6 @@ export const VIEW = {
   leadTiles: 1,
   /** How quickly the camera catches up with the player, per second. */
   cameraFollowRate: 7,
-  /** Caps on devicePixelRatio, so low-end GPUs never get a huge canvas. */
-  maxDpr: 2,
-  maxDprMobile: 1.5,
 } as const;
 
 export const INPUT = {
