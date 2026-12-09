@@ -41,7 +41,6 @@ export const en = {
   'station.outputFull': 'Output full',
   'bin.locked': '{item} · locked',
   'truck.yardFull': 'Yard full!',
-  'pile.return': 'Drop scrap here',
   'dump.title': 'Dump site · {count}',
   'dealer.title': 'Scrap Dealer',
   'shredder.build': 'Second shredder',

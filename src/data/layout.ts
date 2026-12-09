@@ -73,7 +73,7 @@ export const STATIONS: readonly StationDef[] = [
     rect: { x: 4, y: 6, w: 14, h: 14 },
     capacity: FIELD.capacity,
     // Dropping scrap back is on the field's fence side (x 3), a dead end away from the shredder.
-    zones: { field: { x: 4, y: 6, w: 14, h: 14 }, return: { x: 3, y: 16, w: 1, h: 2 } },
+    zones: { field: { x: 4, y: 6, w: 14, h: 14 } },
   },
   {
     id: 'shredder',

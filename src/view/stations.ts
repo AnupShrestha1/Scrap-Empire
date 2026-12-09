@@ -128,9 +128,6 @@ export function createStationViews(
       };
     }
   }
-  // The dump site's own view is FieldView; here only the pad for putting scrap back.
-  const dump = stations.find((s) => s.kind === 'dump');
-  if (dump?.kind === 'dump') world.add(new PadProp(dump.zones.return.w, dump.zones.return.h, '↩', 0x8a6a48).placeOn(dump.zones.return).root);
   return out;
 }
 

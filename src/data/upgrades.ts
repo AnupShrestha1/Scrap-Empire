@@ -96,8 +96,6 @@ export const PURCHASE = {
    * worker fills while waiting.
    */
   delayS: 1,
-  /** The drop-off pad only gives scrap back to the field, so it waits just long enough to skip walk-overs. */
-  returnDelayS: 0.4,
   /** Pause before paying for the next level when the player stays on the pad. */
   nextLevelPauseS: 0.6,
 } as const;

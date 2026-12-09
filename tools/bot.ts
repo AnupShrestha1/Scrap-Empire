@@ -330,10 +330,6 @@ export function runBot(minutes: number, windowS = 300, profile: Profile = PROFIL
       const target = builtShredders().reduce((a, b) => (hopperRoom(b) > hopperRoom(a) ? b : a));
       goTo(target.zones.input);
       stand(() => !carrying('scrap') || hopperRoom(target) <= 0, 4);
-      if (carrying('scrap') && builtShredders().every((m) => hopperRoom(m) <= 0)) {
-        goTo(dump.zones.return);
-        stand(() => !carrying('scrap'), 4);
-      }
       continue;
     }
     const tray = builtShredders().filter((m) => trayTotal(s.processors[m.id]!) > 0).sort((a, b) => trayTotal(s.processors[b.id]!) - trayTotal(s.processors[a.id]!))[0];

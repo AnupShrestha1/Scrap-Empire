@@ -9,7 +9,6 @@ import { secondsToTicks, type GameState } from '../state';
 import { inRect, zoneAt, type BinDef, type CashPadDef, type FactoryDef, type ProcessorDef, type StaffHutDef, type StationDef, type ZoneHit } from '../stations';
 import { nextUnbuiltLine } from './manufacturing';
 import { loadOrder } from './bays';
-import { randomKind, scatterPiece } from './field';
 
 /**
  * Zones that sell, spend or open something: they wait for PURCHASE.delayS of standing still, shown by a
@@ -215,17 +214,6 @@ function transferOne(
   const id = hit.station.id;
 
   switch (hit.zone) {
-    case 'return': {
-      // A short stand-still, so walking over the drop pad doesn't empty the worker's hands.
-      if (inter.dwell < secondsToTicks(PURCHASE.returnDelayS)) return false;
-      const index = stack.lastIndexOf('scrap');
-      if (index < 0) return false;
-      stack.splice(index, 1);
-      scatterPiece(state.field, hit.station.zones.field, randomKind(state.field, 1));
-      events.push({ type: 'itemMoved', item: 'scrap', from: PLAYER_PLACE, to: id });
-      return true;
-    }
-
     case 'input': {
       const machine = state.processors[id]!;
       if (!machine.built) return false;

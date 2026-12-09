@@ -19,7 +19,7 @@ const DUMP: DumpDef = {
   kind: 'dump',
   capacity: 20,
   rect: { x: 0, y: 0, w: 3, h: 3 },
-  zones: { field: { x: 0, y: 0, w: 3, h: 3 }, return: { x: 0, y: 3, w: 1, h: 1 } },
+  zones: { field: { x: 0, y: 0, w: 3, h: 3 } },
 };
 const SHRED: ProcessorDef = {
   id: 'shredder',
@@ -158,15 +158,6 @@ describe('the dump site', () => {
     expect(['leaving', 'away']).toContain(state.truck.phase);
   });
 
-  it('takes scrap back on the drop pad, but only after standing still', () => {
-    const state = emptyGame();
-    state.player.stack = ['scrap', 'scrap', 'iron'];
-    standIn(state, 0, secondsToTicks(PURCHASE.returnDelayS) - 1, [], 3);
-    expect(state.player.stack).toHaveLength(3);
-    standIn(state, 0, secondsToTicks(3), [], 3);
-    expect(state.player.stack).toEqual(['iron']);
-    expect(state.field.pieces).toHaveLength(2);
-  });
 });
 
 describe('carrying', () => {
@@ -232,7 +223,7 @@ describe('the Scrap Dealer', () => {
 });
 
 describe('getting unstuck', () => {
-  it('can always free hands full of scrap, even with the shredder and field full', () => {
+  it('can always free hands full of scrap with Drop, even with the shredder and field full', () => {
     const state = emptyGame();
     const machine = state.processors.shredder!;
     state.player.stack = Array(CARRY.capacity).fill('scrap');
@@ -240,7 +231,8 @@ describe('getting unstuck', () => {
     machine.tray.iron = SHREDDER.tray;
     for (let i = 0; i < DUMP.capacity; i++) placePiece(state, 2.5, 2.5);
 
-    standIn(state, 0, secondsToTicks(4), [], 3);
+    // The Drop button: the scrap lands at the player's feet, even over a full field.
+    expect(dropStack(state, grid, [])).toBe(true);
     expect(state.player.stack).toEqual([]);
     expect(state.field.pieces).toHaveLength(DUMP.capacity + CARRY.capacity);
 

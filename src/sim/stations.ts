@@ -23,7 +23,7 @@ export interface DumpDef extends StationBase {
   kind: 'dump';
   /** Most pieces on the field; limits truck deliveries only (returned scrap may go over it). */
   capacity: number;
-  zones: { field: Rect; return: Rect };
+  zones: { field: Rect };
 }
 
 export interface ProcessorDef extends StationBase {
@@ -109,7 +109,6 @@ export interface CashPadDef extends StationBase {
 export type StationDef = DumpDef | ProcessorDef | BinDef | CashPadDef | FactoryDef | BayDef | OutletDef | StaffHutDef | DealerDef;
 
 export type ZoneHit =
-  | { station: DumpDef; zone: 'return' }
   | { station: ProcessorDef; zone: 'input' | 'output' }
   | { station: ProcessorDef; zone: 'buildMachine' }
   | { station: BinDef; zone: 'deposit' }
@@ -131,10 +130,6 @@ export function inRect(r: Rect, x: number, y: number): boolean {
 export function zoneAt(stations: readonly StationDef[], x: number, y: number): ZoneHit | null {
   for (const s of stations) {
     switch (s.kind) {
-      case 'dump':
-        // The field itself isn't a zone: pieces are picked up by walking near them.
-        if (inRect(s.zones.return, x, y)) return { station: s, zone: 'return' };
-        break;
       case 'processor':
         if (s.zones.build && inRect(s.zones.build, x, y)) return { station: s, zone: 'buildMachine' };
         if (inRect(s.zones.input, x, y)) return { station: s, zone: 'input' };
