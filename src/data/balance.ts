@@ -102,6 +102,8 @@ export const OFFLINE = {
   minAwayS: 60,
   /** Share of the measured automated income paid while away. */
   efficiency: 0.3,
+  /** Share of away earnings (and of the video that doubles them) that counts towards XP. */
+  xpShare: 0.5,
   /** How many seconds of play the running income estimate averages over. */
   rateWindowS: 180,
   /** How many item moves the employees' share of the work averages over. */

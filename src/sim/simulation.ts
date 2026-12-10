@@ -160,25 +160,25 @@ export class Simulation {
   }
 
   /**
-   * Pays what the employees earned while the player was away (offline.ts) and announces any business
-   * levels it passes. Returns the result, or null when nothing was earned.
+   * Pays what the employees earned while the player was away (offline.ts), counting only part of it
+   * towards XP, and announces any business levels it passes. Returns the result, or null when nothing was earned.
    */
   applyOffline(awayMs: number): OfflineResult | null {
     const result = offlineEarnings(this.state, awayMs);
     if (!result) return null;
     const before = businessLevel(this.state.earned);
     this.state.money += result.amount;
-    this.state.earned += result.amount;
+    this.state.earned += Math.floor(result.amount * OFFLINE.xpShare);
     this.levelUp(before, businessLevel(this.state.earned));
     this.dirty = true;
     return result;
   }
 
-  /** Pays a bonus (a rewarded video's reward), counting towards business levels like any income. */
-  grantBonus(amount: number): void {
+  /** Pays a bonus (a rewarded video's reward); `xpShare` of it counts towards business levels. */
+  grantBonus(amount: number, xpShare = 1): void {
     const before = businessLevel(this.state.earned);
     this.state.money += amount;
-    this.state.earned += amount;
+    this.state.earned += Math.floor(amount * xpShare);
     this.levelUp(before, businessLevel(this.state.earned));
     this.dirty = true;
   }

@@ -17,7 +17,7 @@ import { ITEM_IDS } from '../data/items';
 import { PLAYER_PLACE } from '../sim/events';
 import { centre, type View } from './common';
 import { Flyers, Puffs, Shockwaves, type Target } from './fx';
-import { STAFF } from '../data/balance';
+import { OFFLINE, STAFF } from '../data/balance';
 import { upgradeCost } from '../data/upgrades';
 import type { Rect } from '../sim/stations';
 import { RingGauge } from './props';
@@ -335,7 +335,7 @@ export class World {
           this.ctx.toasts.show(t('offline.noVideo'), 'warn');
           return;
         }
-        this.ctx.sim.grantBonus(result.amount);
+        this.ctx.sim.grantBonus(result.amount, OFFLINE.xpShare);
         this.ctx.toasts.show(t('offline.doubled', { amount: cash(result.amount) }), 'good');
         this.labels.coinBurst(this.player.root.position.clone().setY(1.5), this.camera, this.width, this.height, result.amount);
         this.ctx.sfx.play('cash');

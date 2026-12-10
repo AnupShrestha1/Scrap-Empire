@@ -34,12 +34,12 @@ describe('offline earnings', () => {
     expect(long.awaySeconds).toBe(36_000);
   });
 
-  it('count towards business levels, with their chests', () => {
+  it('count half towards business levels, with their chests', () => {
     const state = withStaff(10);
     state.earned = BUSINESS_LEVELS[1]! - 1;
     const sim = new Simulation(state, grid, STATIONS, 'dump');
     const result = sim.applyOffline(HOUR)!;
-    expect(state.earned).toBe(BUSINESS_LEVELS[1]! - 1 + result.amount);
+    expect(state.earned).toBe(BUSINESS_LEVELS[1]! - 1 + Math.floor(result.amount * OFFLINE.xpShare));
     const events = sim.drainEvents([]);
     expect(events.some((e) => e.type === 'levelUp')).toBe(true);
   });
