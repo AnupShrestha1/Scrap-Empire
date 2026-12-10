@@ -127,6 +127,7 @@ function paintGround(g: CanvasRenderingContext2D, grid: Grid, bays: readonly Rec
   // Soft blotches that ignore tile edges, so the ground reads as one surface rather than a grid.
   for (const tile of [Tile.Dirt, Tile.Grass, Tile.Dump]) blotches(g, grid, tile);
   dumpDetails(g, grid);
+  dirtDetails(g, grid);
   for (let y = 0; y < grid.height; y++) {
     for (let x = 0; x < grid.width; x++) {
       const tile = tileAt(grid, x, y)!;
@@ -283,7 +284,7 @@ function clipTo(g: CanvasRenderingContext2D, grid: Grid, tile: TileId): void {
 /** Large soft light and dark patches over every tile of one kind. */
 function blotches(g: CanvasRenderingContext2D, grid: Grid, tile: TileId): void {
   const base = GROUND_COLOR[tile]!;
-  const strength = tile === Tile.Dump ? 0.07 : 0.035;
+  const strength = tile === Tile.Dump ? 0.07 : tile === Tile.Dirt ? 0.06 : 0.035;
   g.save();
   clipTo(g, grid, tile);
   for (let y = 0; y < grid.height; y += 2) {
@@ -298,6 +299,111 @@ function blotches(g: CanvasRenderingContext2D, grid: Grid, tile: TileId): void {
       grad.addColorStop(1, `${shade(base, r > 0.5 ? strength : -strength)}00`);
       g.fillStyle = grad;
       g.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+    }
+  }
+  g.restore();
+}
+
+/**
+ * The yard floor's character, so the open dirt isn't one flat colour: sun-dried cracks, the odd oil stain,
+ * small pebbles with a lit top and a shadow, and grass tufts creeping in along the fences. All from a
+ * fixed hash, so it looks the same every time.
+ */
+function dirtDetails(g: CanvasRenderingContext2D, grid: Grid): void {
+  const base = COLORS.dirt;
+  const isDirt = (x: number, y: number) => tileAt(grid, x, y) === Tile.Dirt;
+  const nearFence = (x: number, y: number) =>
+    [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => tileAt(grid, x + dx, y + dy) === Tile.Fence));
+  g.save();
+  clipTo(g, grid, Tile.Dirt);
+  // Big, faint light and dark drifts across several tiles.
+  for (let y = 0; y < grid.height; y += 4) {
+    for (let x = 0; x < grid.width; x += 4) {
+      const r = hash(x * 3 + 11, y * 7 + 2);
+      const cx = (x + hash(x * 9, y + 4) * 4) * PX;
+      const cy = (y + hash(x + 6, y * 9) * 4) * PX;
+      const radius = PX * (3 + r * 3);
+      const tone = shade(base, r > 0.55 ? 0.045 : -0.05);
+      const grad = g.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      grad.addColorStop(0, `${tone}aa`);
+      grad.addColorStop(1, `${tone}00`);
+      g.fillStyle = grad;
+      g.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+    }
+  }
+  for (let y = 0; y < grid.height; y++) {
+    for (let x = 0; x < grid.width; x++) {
+      if (!isDirt(x, y)) continue;
+      const ox = x * PX;
+      const oy = y * PX;
+      const h = (i: number) => hash(x * 37 + i * 11, y * 23 + i * 5);
+      // A hairline crack, zig-zagging across a tile or two.
+      if (h(1) > 0.86) {
+        g.strokeStyle = shade(base, -0.13);
+        g.lineWidth = 1.5;
+        g.lineCap = 'round';
+        g.beginPath();
+        let px = ox + h(2) * PX;
+        let py = oy + h(3) * PX;
+        g.moveTo(px, py);
+        const angle = h(4) * Math.PI * 2;
+        for (let k = 0; k < 4; k++) {
+          px += Math.cos(angle + (h(5 + k) - 0.5) * 1.6) * PX * 0.35;
+          py += Math.sin(angle + (h(9 + k) - 0.5) * 1.6) * PX * 0.35;
+          g.lineTo(px, py);
+          // A short side branch now and then.
+          if (h(13 + k) > 0.7) {
+            g.moveTo(px, py);
+            g.lineTo(px + Math.cos(angle + 1.4) * PX * 0.18, py + Math.sin(angle + 1.4) * PX * 0.18);
+            g.moveTo(px, py);
+          }
+        }
+        g.stroke();
+      }
+      // An oil stain, rarely.
+      if (h(20) > 0.975) {
+        g.fillStyle = 'rgba(60, 45, 30, 0.16)';
+        g.beginPath();
+        g.ellipse(ox + PX / 2, oy + PX / 2, PX * (0.3 + h(21) * 0.25), PX * (0.2 + h(22) * 0.15), h(23) * Math.PI, 0, Math.PI * 2);
+        g.fill();
+      }
+      // Pebbles: a shadow, the stone, and a lit top.
+      const pebbles = h(30) > 0.5 ? 2 : 1;
+      for (let i = 0; i < pebbles; i++) {
+        const r = h(31 + i);
+        const px = ox + 3 + h(33 + i) * (PX - 6);
+        const py = oy + 3 + h(35 + i) * (PX - 6);
+        const size = 1.6 + r * 2.4;
+        const stone = r > 0.6 ? 0x9a948a : r > 0.3 ? 0xb89a6e : 0x8a7357;
+        g.fillStyle = 'rgba(90, 65, 35, 0.35)';
+        g.beginPath();
+        g.ellipse(px + 1, py + 1.2, size, size * 0.75, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = shade(stone, 0);
+        g.beginPath();
+        g.ellipse(px, py, size, size * 0.75, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = shade(stone, 0.12);
+        g.beginPath();
+        g.ellipse(px - size * 0.25, py - size * 0.25, size * 0.45, size * 0.3, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      // Grass tufts creeping in along the fences, and a stray one elsewhere.
+      if (nearFence(x, y) ? h(40) > 0.35 : h(40) > 0.97) {
+        const tufts = 1 + Math.floor(h(41) * 3);
+        for (let i = 0; i < tufts; i++) {
+          const tx = ox + 4 + h(42 + i) * (PX - 8);
+          const ty = oy + 6 + h(45 + i) * (PX - 8);
+          for (let b = -2; b <= 2; b++) {
+            g.strokeStyle = shade(COLORS.grass, b % 2 === 0 ? -0.08 : 0.02);
+            g.lineWidth = 1.6;
+            g.beginPath();
+            g.moveTo(tx + b * 1.2, ty);
+            g.lineTo(tx + b * 2.2, ty - 4 - h(48 + i + b + 2) * 4);
+            g.stroke();
+          }
+        }
+      }
     }
   }
   g.restore();
