@@ -566,9 +566,17 @@ export class World {
         }
         break;
       }
-      case 'orderExpired':
-        toasts.show(t('toast.orderExpired'), 'warn');
+      case 'orderExpired': {
+        if (event.value <= 0) {
+          toasts.show(t('toast.orderExpired'), 'warn');
+          break;
+        }
+        toasts.show(t('toast.orderPartial', { have: event.have, want: event.want, value: cash(event.value) }), 'info');
+        sfx.play('cash');
+        const bay = sim.stations.find((s) => s.id === event.bay);
+        if (bay) this.labels.floating(`+${money(event.value)}`, centre(bay.rect, 2.4));
         break;
+      }
       case 'truckArriving':
         sfx.play('horn');
         break;

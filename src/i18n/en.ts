@@ -67,6 +67,7 @@ export const en = {
   'toast.orderFilled': 'Order delivered! +${value}',
   'toast.orderArrived': 'A truck wants {want} × {item}',
   'toast.orderExpired': 'A truck left without its order',
+  'toast.orderPartial': 'A truck left with {have}/{want}: +${value}',
   'upgrade.carry': 'Carry +3 · Lv {level}',
   'upgrade.shredderSpeed': 'Shredder speed · Lv {level}',
   'upgrade.binSize': 'Storage size · Lv {level}',

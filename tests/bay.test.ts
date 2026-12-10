@@ -108,6 +108,19 @@ describe('the loading bay', () => {
     expect(state.money).toBe(0);
     expect(events.some((e) => e.type === 'orderExpired')).toBe(true);
   });
+
+  it('pays for a part-loaded order when the truck gives up, with half the XP', () => {
+    const state = waitingTruck();
+    const bay = state.bays[bayA.id]!;
+    bay.have = 2;
+    const earned = state.earned;
+    const events = runBay(state, secondsToTicks(ORDERS.patienceS) + 1);
+    const value = Math.round(PRICES[bay.item ?? 'sheet'] * 2 * ORDERS.bonus);
+    expect(bay.phase).toBe('leaving');
+    expect(state.money).toBe(value);
+    expect(state.earned - earned).toBe(Math.floor(value / 2));
+    expect(events).toContainEqual(expect.objectContaining({ type: 'orderExpired', have: 2, value }));
+  });
 });
 
 describe('truck lanes', () => {

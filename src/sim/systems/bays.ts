@@ -49,15 +49,15 @@ function firstProduct(factories: readonly FactoryDef[], state: GameState): ItemI
   return undefined;
 }
 
-/** What a filled order pays: base price plus the order bonus. */
-export function orderValue(bay: BayState): number {
-  return bay.item ? Math.round(PRICES[bay.item] * bay.want * ORDERS.bonus) : 0;
+/** What an order pays for `count` items (the whole order by default): base price plus the order bonus. */
+export function orderValue(bay: BayState, count = bay.want): number {
+  return bay.item ? Math.round(PRICES[bay.item] * count * ORDERS.bonus) : 0;
 }
 
 /**
  * A buyer truck's cycle in one bay: after a gap, a truck backs in with an order for something the factory
- * makes, waits while it's loaded (see loadOrder), then drives off — paid if the order was filled, or
- * unpaid once its patience runs out. No trucks come until a production line is built.
+ * makes, waits while it's loaded (see loadOrder), then drives off: paid in full if the order was filled.
+ * If its patience runs out first, it pays for what was loaded but counts only half of that towards XP. No trucks come until a production line is built.
  */
 export function stepBay(def: BayDef, bay: BayState, state: GameState, factories: readonly FactoryDef[], events: SimEvent[]): boolean {
   switch (bay.phase) {
@@ -96,7 +96,10 @@ export function stepBay(def: BayDef, bay: BayState, state: GameState, factories:
       if (--bay.timer > 0) return false;
       bay.phase = 'leaving';
       bay.timer = secondsToTicks(ORDERS.driveOutS);
-      events.push({ type: 'orderExpired', bay: def.id });
+      const value = orderValue(bay, bay.have);
+      state.money += value;
+      state.earned += Math.floor(value / 2);
+      events.push({ type: 'orderExpired', bay: def.id, have: bay.have, want: bay.want, value });
       return true;
     case 'leaving':
       if (--bay.timer > 0) return false;
