@@ -229,7 +229,8 @@ body {
 
 .toasts {
   position: absolute;
-  top: 96px;
+  /* Just under the HUD's objective bar, however many lines it wraps to (set by toasts.ts). */
+  top: var(--toast-top, 96px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -2460,7 +2461,7 @@ html.touch .pause-big .key {
   }
 
   .toasts {
-    top: 48px;
+    top: var(--toast-top, 48px);
     gap: 4px;
   }
 

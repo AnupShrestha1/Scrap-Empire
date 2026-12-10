@@ -555,6 +555,8 @@ export class StaffView implements View {
   }
 }
 
+/** How high over a pad the hint arrow's tip floats: above the name tag drawn just over the pad. */
+const ARROW_OVER_PAD = 2;
 /** Gap kept between the edge pointer and the screen edges; more at the top, under the HUD. */
 const EDGE_MARGIN = { side: 56, top: 130, bottom: 58 };
 /** The target counts as on screen (no edge arrow) inside this inset, even if it's under the top bar. */
@@ -664,7 +666,8 @@ export class HintArrow {
       station.kind === 'factory' && hint.zone.startsWith('line-')
         ? station.lines.find((l) => l.id === hint.zone)?.output
         : (station.zones as Readonly<Record<string, Rect>>)[hint.zone];
-    return rect ? this.target.copy(centre(rect, 1.3)) : null;
+    // High enough to point at the pad's name tag (just above the pad) rather than cover it.
+    return rect ? this.target.copy(centre(rect, ARROW_OVER_PAD)) : null;
   }
 
   /** Shows the edge arrow, pointing the way, while the target is off screen; hides it otherwise. */

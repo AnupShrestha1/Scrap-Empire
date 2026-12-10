@@ -31,12 +31,22 @@ export class Toasts {
       return;
     }
     if (this.shown.length >= MAX_SHOWN) this.remove(this.shown[0]!);
+    this.placeUnderHud();
     const el = document.createElement('div');
     el.className = `toast toast-${kind}`;
     el.textContent = text;
     this.root.append(el);
     const toast: Toast = { el, text, timer: setTimeout(() => this.remove(toast), SHOW_MS) };
     this.shown.push(toast);
+  }
+
+  /** Keeps the toasts clear of the objective bar, which wraps to two lines on narrow screens. */
+  private placeUnderHud(): void {
+    const layer = this.root.parentElement;
+    const hud = layer?.querySelector<HTMLElement>('.hud');
+    if (!layer || !hud || hud.offsetParent === null) return;
+    const bottom = hud.getBoundingClientRect().bottom - layer.getBoundingClientRect().top;
+    this.root.style.setProperty('--toast-top', `${Math.round(bottom + 6)}px`);
   }
 
   private remove(toast: Toast): void {
