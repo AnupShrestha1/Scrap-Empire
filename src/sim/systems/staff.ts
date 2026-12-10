@@ -200,6 +200,22 @@ function chooseTarget(e: Employee, state: GameState, world: StaffWorld, brains: 
     return null;
   };
 
+  // Factory work in order: a waiting truck's load, then a line stuck with products nobody wants.
+  const factoryJob = (): StaffTarget | null => {
+    if (!areas.has('factory')) return null;
+    for (const b of world.bays) {
+      const bay = state.bays[b.id]!;
+      if (bay.phase !== 'waiting' || !bay.item || bay.have >= bay.want || taken.lineBay.has(b.id)) continue;
+      const line = lines(world).find((l) => state.lines[l.id]!.outItem === bay.item && state.lines[l.id]!.out > 0);
+      if (line) return { kind: 'line', lineId: line.id, bayId: b.id };
+    }
+    if (world.outlet) {
+      const stuck = lines(world).find((l) => !taken.lineClear.has(l.id) && stuckLine(world, state, l));
+      if (stuck) return { kind: 'line', lineId: stuck.id, bayId: null };
+    }
+    return null;
+  };
+
   if (e.stack.length > 0) {
     for (const item of new Set(e.stack)) {
       if (isProduct(item)) {
@@ -215,7 +231,9 @@ function chooseTarget(e: Employee, state: GameState, world: StaffWorld, brains: 
     if (e.stack.every((i) => i === 'scrap')) {
       const target = roomiest();
       const space = target ? hopperRoom(target) : 0;
-      const more = room > 0 && space > e.stack.length ? nearestPiece() : undefined;
+      // Collecting scrap comes last: with other work waiting, drop what's in hand at the shredder first.
+      const busy = !!factoryJob() || (areas.has('storage') && !!trayJob());
+      const more = !busy && room > 0 && space > e.stack.length ? nearestPiece() : undefined;
       if (more) return { kind: 'piece', pieceId: more.id };
       if (target && space > 0) return { kind: 'hopper', shredderId: target.id };
       // Every hopper is full, so a shredder's tray is backed up (its bins full too): clear it, scrap in
@@ -226,17 +244,10 @@ function chooseTarget(e: Employee, state: GameState, world: StaffWorld, brains: 
     return null;
   }
 
-  // Empty-handed, within their areas: trucks first, then stuck lines, then the shredders' trays, then scrap.
-  if (areas.has('factory')) for (const b of world.bays) {
-    const bay = state.bays[b.id]!;
-    if (bay.phase !== 'waiting' || !bay.item || bay.have >= bay.want || taken.lineBay.has(b.id)) continue;
-    const line = lines(world).find((l) => state.lines[l.id]!.outItem === bay.item && state.lines[l.id]!.out > 0);
-    if (line) return { kind: 'line', lineId: line.id, bayId: b.id };
-  }
-  if (areas.has('factory') && world.outlet) {
-    const stuck = lines(world).find((l) => !taken.lineClear.has(l.id) && stuckLine(world, state, l));
-    if (stuck) return { kind: 'line', lineId: stuck.id, bayId: null };
-  }
+  // Empty-handed, within their areas: trucks first, then stuck lines, then the shredders' trays, and
+  // collecting scrap last of all.
+  const factory = factoryJob();
+  if (factory) return factory;
   const tray = areas.has('storage') ? trayJob() : null;
   if (tray) return tray;
   const target = roomiest();

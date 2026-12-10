@@ -377,6 +377,28 @@ describe('staff areas', () => {
     expect(state.employees[0]).toMatchObject({ x: 38.5, y: 17.5 });
   });
 
+  it('collect scrap last: with scrap in hand and the tray filling up, feed the shredder before picking up more', () => {
+    const state = createNewGame(grid, STATIONS);
+    state.truck.timer = secondsToTicks(600);
+    const shredder = STATIONS.find((s): s is ProcessorDef => s.id === 'shredder')!;
+    const machine = state.processors.shredder!;
+    machine.tray.iron = trayCapacity(shredder, state) - 1;
+    // One employee (does everything), by the dump with one scrap in hand and more lying around.
+    addEmployee(state, 15.5, 12.5);
+    state.employees[0]!.stack = ['scrap'];
+    const sim = simWith(state);
+    const order: string[] = [];
+    for (let i = 0; i < 4 * 20 && order.length < 2; i++) {
+      sim.advance(250);
+      for (const ev of sim.drainEvents([])) {
+        if (ev.type !== 'itemMoved' || !ev.from.startsWith('staff-') && ev.from !== 'dump') continue;
+        if (ev.from === 'dump') order.push('pickup');
+        else if (ev.to === 'shredder') order.push('hopper');
+      }
+    }
+    expect(order[0]).toBe('hopper');
+  });
+
   it('a team of three keeps the shredder going before any line is built', () => {
     const state = createNewGame(grid, STATIONS);
     state.earned = BUSINESS_LEVELS[2]!;
