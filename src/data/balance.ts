@@ -101,7 +101,7 @@ export const OFFLINE = {
   /** Shorter absences earn nothing (and a hidden tab under this just pauses). */
   minAwayS: 60,
   /** Share of the measured automated income paid while away. */
-  efficiency: 0.6,
+  efficiency: 0.3,
   /** How many seconds of play the running income estimate averages over. */
   rateWindowS: 180,
   /** How many item moves the employees' share of the work averages over. */
