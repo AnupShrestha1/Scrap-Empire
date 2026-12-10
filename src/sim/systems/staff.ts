@@ -98,15 +98,17 @@ export type StaffArea = 'scrap' | 'storage' | 'factory';
 
 /**
  * Who covers what, by hire order: one employee does everything; two split the shredders (scrap in, metal
- * out) from the factory; three or more take one area each, and later hires double up where the work is
- * heaviest (scrap, then the factory, then storage).
+ * out) from the factory. From three on, at least two always run the factory lines (user request): three
+ * are one on scrap and storage and two on the factory; four take scrap, storage and two on the factory,
+ * and later hires double up on scrap, then storage.
  */
 const TEAMS: readonly (readonly (readonly StaffArea[])[])[] = [
   [],
   [['scrap', 'storage', 'factory']],
   [['scrap', 'storage'], ['factory']],
+  [['scrap', 'storage'], ['factory'], ['factory']],
 ];
-const ROTATION: readonly StaffArea[] = ['scrap', 'storage', 'factory', 'scrap', 'factory', 'storage'];
+const ROTATION: readonly StaffArea[] = ['scrap', 'storage', 'factory', 'factory', 'scrap', 'storage'];
 
 export function staffAreas(state: GameState, e: Employee): readonly StaffArea[] {
   const n = state.employees.length;

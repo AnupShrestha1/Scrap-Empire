@@ -327,11 +327,16 @@ describe('staff areas', () => {
     expect(team(2)).toEqual([['scrap', 'storage'], ['factory']]);
   });
 
-  it('three or more each keep to one area, every area covered', () => {
-    for (const n of [3, 4, 5, 6]) {
+  it('three: one on scrap and storage, two on the factory lines', () => {
+    expect(team(3)).toEqual([['scrap', 'storage'], ['factory'], ['factory']]);
+  });
+
+  it('four or more each keep to one area, every area covered, at least two on the factory', () => {
+    for (const n of [4, 5, 6, 7, 8]) {
       const areas = team(n);
       expect(areas.every((a) => a.length === 1)).toBe(true);
       expect(new Set(areas.flat())).toEqual(new Set(['scrap', 'storage', 'factory']));
+      expect(areas.filter((a) => a[0] === 'factory').length).toBeGreaterThanOrEqual(2);
     }
   });
 
@@ -341,15 +346,15 @@ describe('staff areas', () => {
     state.truck.timer = secondsToTicks(600);
     state.earned = BUSINESS_LEVELS[5]!;
     state.lines['line-1']!.built = true;
-    // Four employees (scrap, storage, factory, scrap), all finishing a job at the factory.
+    // Four employees (scrap, storage, factory, factory), all finishing a job at the factory.
     for (let i = 0; i < 4; i++) addEmployee(state, 38.5, 17.5);
     run(simWith(state), 40);
-    const [scrap, storage, factory, scrap2] = state.employees;
+    const [scrap, storage, factory, factory2] = state.employees;
     const near = (e: { x: number; y: number }, p: { x: number; y: number }, d: number) => Math.hypot(e.x - p.x, e.y - p.y) < d;
     expect(near(scrap!, STAFF_HOMES.scrap[0], 0.1)).toBe(true);
     expect(near(storage!, STAFF_HOMES.storage[0], 0.1)).toBe(true);
     expect(near(factory!, STAFF_HOMES.factory[0], 0.1)).toBe(true);
-    expect(near(scrap2!, STAFF_HOMES.scrap[1], 0.1)).toBe(true);
+    expect(near(factory2!, STAFF_HOMES.factory[1], 0.1)).toBe(true);
     for (const e of state.employees) expect(near(e, staffHome(state, e, grid)!, 0.1)).toBe(true);
   });
 
