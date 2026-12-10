@@ -6,10 +6,12 @@
 //      tray is filling up (so a full bin never stops the shredder),
 //   4. collect scrap from the dump site for a shredder with room.
 // With more than one employee, each keeps to an area (staffAreas) so they spread over the yard instead of
-// all rushing to the same job, and with nothing to do they walk back to a spot in their area to wait.
+// all rushing to the same job. Emergencies anywhere (a stopped shredder, a truck about to leave) go to the
+// nearest free employee, and with nothing to do in their own area they help where the yard is behind, or
+// else walk back to a spot in their area to wait.
 // Holding something, they deliver it: products to a truck that wants them or else the stall, metal to its
 // bin or else the Scrap Dealer, scrap to a shredder (collecting more first if their hands aren't full).
-import { CARRY, PRICES, STAFF } from '../../data/balance';
+import { CARRY, ORDERS, PRICES, STAFF } from '../../data/balance';
 import { STAFF_HOMES } from '../../data/layout';
 import { isMetal, isProduct, ITEM_IDS, type ItemId } from '../../data/items';
 import { LINE_OUTPUT } from '../../data/balance';
@@ -19,7 +21,7 @@ import { binCapacity, hopperCapacity, processorCycleTicks, staffCapacity, staffS
 import type { SimEvent } from '../events';
 import type { Grid } from '../grid';
 import { findPath, nearestWalkableIn } from '../path';
-import type { Employee, GameState } from '../state';
+import { secondsToTicks, type Employee, type GameState } from '../state';
 import type { BayDef, BinDef, DealerDef, DumpDef, FactoryDef, LineDef, OutletDef, ProcessorDef, Rect } from '../stations';
 import type { Vec2 } from '../vec';
 import { loadOrder } from './bays';
@@ -164,14 +166,38 @@ function claims(brains: ReadonlyMap<number, Brain>, self: number) {
   return { pieces, lineBay, lineClear, trays };
 }
 
-/** The best job for this employee right now, or null. */
-function chooseTarget(e: Employee, state: GameState, world: StaffWorld, brains: ReadonlyMap<number, Brain>): StaffTarget | null {
+/** Under this share of its patience left, a waiting truck is about to leave: an emergency. */
+const LEAVING_SOON = 1 / 3;
+/** How far behind (0 to 1) a job elsewhere must be before an idle employee leaves their area to help. */
+const HELP_LAG = 0.5;
+
+/** Whether an employee is free to answer an emergency: idle or collecting scrap, holding nothing but scrap. */
+function available(e: Employee, brains: ReadonlyMap<number, Brain>): boolean {
+  const t = brains.get(e.id)?.target;
+  return (!t || t.kind === 'piece') && e.stack.every((i) => i === 'scrap');
+}
+
+/**
+ * The best job for this employee right now, or null. In order:
+ *   1. an emergency anywhere in the yard (a stopped shredder, a truck about to leave with its products
+ *      waiting at a line), if no free colleague is nearer to it;
+ *   2. their own areas' work: truck loads, stuck lines, shredder trays, then collecting scrap;
+ *   3. with nothing to do there, help wherever the yard is at least HELP_LAG behind.
+ */
+function chooseTarget(
+  e: Employee,
+  state: GameState,
+  world: StaffWorld,
+  brains: ReadonlyMap<number, Brain>,
+  emergencyOnly = false,
+): StaffTarget | null {
   const taken = claims(brains, e.id);
   const areas = workAreas(state, e);
   const room = staffCapacity(state) - e.stack.length;
   const shredders = builtShredders(world, state);
   const hopperRoom = (s: ProcessorDef) => hopperCapacity(s, state) - state.processors[s.id]!.hopper;
   const roomiest = () => shredders.reduce<ProcessorDef | undefined>((best, s) => (hopperRoom(s) > (best ? hopperRoom(best) : 0) ? s : best), undefined);
+  const patience = secondsToTicks(ORDERS.patienceS);
 
   const nearestPiece = () => {
     let best: { id: number; d: number } | undefined;
@@ -191,30 +217,72 @@ function chooseTarget(e: Employee, state: GameState, world: StaffWorld, brains: 
       const tray = machine.tray;
       // The shredder has stopped (a finished piece is waiting for tray room) or soon will: take everything,
       // storing what fits and selling the rest, rather than only the metal that has room.
-      const stopped = machine.progress >= processorCycleTicks(s, state, machine);
       const nearlyFull = trayTotal(machine) >= trayCapacity(s, state) - 2;
-      if ((stopped || nearlyFull) && world.dealer) return { kind: 'tray', shredderId: s.id, overflow: true };
+      if ((stopped(s, state) || nearlyFull) && world.dealer) return { kind: 'tray', shredderId: s.id, overflow: true };
       const storable = ITEM_IDS.some((item) => tray[item] > 0 && binFor(world, item) && binRoom(state, binFor(world, item)!) > 0);
       if (storable) return { kind: 'tray', shredderId: s.id, overflow: false };
     }
     return null;
   };
 
-  // Factory work in order: a waiting truck's load, then a line stuck with products nobody wants.
-  const factoryJob = (): StaffTarget | null => {
-    if (!areas.has('factory')) return null;
+  /** Trucks waiting for products a line has ready, with how far behind each is (the patience used up). */
+  const truckJobs = (): { job: StaffTarget; lag: number }[] => {
+    const jobs: { job: StaffTarget; lag: number }[] = [];
     for (const b of world.bays) {
       const bay = state.bays[b.id]!;
       if (bay.phase !== 'waiting' || !bay.item || bay.have >= bay.want || taken.lineBay.has(b.id)) continue;
       const line = lines(world).find((l) => state.lines[l.id]!.outItem === bay.item && state.lines[l.id]!.out > 0);
-      if (line) return { kind: 'line', lineId: line.id, bayId: b.id };
+      if (line) jobs.push({ job: { kind: 'line', lineId: line.id, bayId: b.id }, lag: 1 - bay.timer / patience });
     }
-    if (world.outlet) {
-      const stuck = lines(world).find((l) => !taken.lineClear.has(l.id) && stuckLine(world, state, l));
-      if (stuck) return { kind: 'line', lineId: stuck.id, bayId: null };
+    return jobs;
+  };
+  const stuckJob = (): StaffTarget | null => {
+    if (!world.outlet) return null;
+    const stuck = lines(world).find((l) => !taken.lineClear.has(l.id) && stuckLine(world, state, l));
+    return stuck ? { kind: 'line', lineId: stuck.id, bayId: null } : null;
+  };
+
+  // Factory work in order: a waiting truck's load, then a line stuck with products nobody wants.
+  const factoryJob = (): StaffTarget | null => {
+    if (!areas.has('factory')) return null;
+    return truckJobs()[0]?.job ?? stuckJob();
+  };
+
+  // Emergencies, wherever they are: left to a free colleague who is nearer, so only one answers.
+  const emergency = (): StaffTarget | null => {
+    const found: StaffTarget[] = [];
+    if (world.dealer) for (const s of shredders) if (stopped(s, state) && !taken.trays.has(s.id)) found.push({ kind: 'tray', shredderId: s.id, overflow: true });
+    for (const t of truckJobs()) if (t.lag >= 1 - LEAVING_SOON) found.push(t.job);
+    for (const job of found) {
+      const at = destination(e, job, state, world);
+      if (!at) continue;
+      const d = Math.hypot(at.x - e.x, at.y - e.y);
+      const nearer = state.employees.some((o) => o !== e && available(o, brains) && Math.hypot(at.x - o.x, at.y - o.y) < d);
+      if (!nearer) return job;
     }
     return null;
   };
+
+  // Nothing to do in their own areas: help wherever the yard is furthest behind: a truck running out of
+  // patience, a stuck line, or a shredder running low on scrap. (Not the trays: carrying metal off to the
+  // bins kept factory hands away when trucks came, and a stopped shredder is already an emergency.)
+  const helpJob = (): StaffTarget | null => {
+    let best: { job: StaffTarget; lag: number } | null = null;
+    const consider = (t: { job: StaffTarget; lag: number } | null) => {
+      if (t && t.lag >= HELP_LAG && (!best || t.lag > best.lag)) best = t;
+    };
+    for (const t of truckJobs()) consider(t);
+    const stuck = stuckJob();
+    if (stuck) consider({ job: stuck, lag: 0.5 });
+    const target = roomiest();
+    if (target && hopperRoom(target) > 0) {
+      const piece = nearestPiece();
+      if (piece) consider({ job: { kind: 'piece', pieceId: piece.id }, lag: hopperRoom(target) / hopperCapacity(target, state) });
+    }
+    return (best as { job: StaffTarget } | null)?.job ?? null;
+  };
+
+  if (emergencyOnly) return emergency();
 
   if (e.stack.length > 0) {
     for (const item of new Set(e.stack)) {
@@ -232,7 +300,7 @@ function chooseTarget(e: Employee, state: GameState, world: StaffWorld, brains: 
       const target = roomiest();
       const space = target ? hopperRoom(target) : 0;
       // Collecting scrap comes last: with other work waiting, drop what's in hand at the shredder first.
-      const busy = !!factoryJob() || (areas.has('storage') && !!trayJob());
+      const busy = !!emergency() || !!factoryJob() || (areas.has('storage') && !!trayJob());
       const more = !busy && room > 0 && space > e.stack.length ? nearestPiece() : undefined;
       if (more) return { kind: 'piece', pieceId: more.id };
       if (target && space > 0) return { kind: 'hopper', shredderId: target.id };
@@ -244,8 +312,10 @@ function chooseTarget(e: Employee, state: GameState, world: StaffWorld, brains: 
     return null;
   }
 
-  // Empty-handed, within their areas: trucks first, then stuck lines, then the shredders' trays, and
-  // collecting scrap last of all.
+  // Empty-handed: emergencies first, then their own areas (trucks, stuck lines, the shredders' trays, and
+  // collecting scrap last of all), then helping out elsewhere.
+  const urgent = emergency();
+  if (urgent) return urgent;
   const factory = factoryJob();
   if (factory) return factory;
   const tray = areas.has('storage') ? trayJob() : null;
@@ -255,7 +325,13 @@ function chooseTarget(e: Employee, state: GameState, world: StaffWorld, brains: 
     const piece = nearestPiece();
     if (piece) return { kind: 'piece', pieceId: piece.id };
   }
-  return null;
+  return areas.size < 3 ? helpJob() : null;
+}
+
+/** Whether a shredder has stopped: a finished piece is waiting for room in its tray. */
+function stopped(s: ProcessorDef, state: GameState): boolean {
+  const machine = state.processors[s.id]!;
+  return machine.progress >= processorCycleTicks(s, state, machine);
 }
 
 /** Where to walk for a target. */
@@ -443,6 +519,18 @@ export function stepStaff(state: GameState, world: StaffWorld, brains: Map<numbe
     if (brain.target && !stillValid(brain.target, state)) {
       brain.target = null;
       brain.path = [];
+    }
+    // Out collecting scrap, the lowest job: a few times a second, look up and drop it for an emergency, or,
+    // when only helping out (scrap isn't their area), for any better job, so they're back for their own work.
+    if (brain.target?.kind === 'piece' && --brain.rest <= 0) {
+      brain.rest = STAFF.thinkEveryTicks;
+      const helping = !workAreas(state, e).has('scrap');
+      const next = chooseTarget(e, state, world, brains, !helping);
+      if (next && next.kind !== 'piece') {
+        brain.target = null;
+        brain.path = [];
+        brain.rest = 0;
+      }
     }
     if (!brain.target) {
       if (brain.rest > 0) brain.rest--;

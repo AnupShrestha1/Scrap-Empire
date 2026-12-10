@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BUSINESS_LEVELS, STAFF } from '../src/data/balance';
+import { BUSINESS_LEVELS, ORDERS, STAFF } from '../src/data/balance';
 import { STAFF_HOMES, STATIONS, YARD } from '../src/data/layout';
 import { PURCHASE, UPGRADE_EFFECTS, UPGRADES } from '../src/data/upgrades';
 import { PLAYER } from '../src/data/player';
-import { hopperCapacity, staffCapacity, staffSpeed, trayCapacity } from '../src/sim/effective';
+import { hopperCapacity, processorCycleTicks, staffCapacity, staffSpeed, trayCapacity } from '../src/sim/effective';
 import { memoryStorage } from '../src/platform/memoryStorage';
 import { SAVE_KEYS, SaveManager } from '../src/save/saveManager';
 import { parseGrid } from '../src/sim/grid';
@@ -397,6 +397,64 @@ describe('staff areas', () => {
       }
     }
     expect(order[0]).toBe('hopper');
+  });
+
+  /** Runs until `seen` matches an itemMoved event, or `seconds` pass; whether it did. */
+  const moves = (sim: Simulation, seconds: number, seen: (ev: Extract<SimEvent, { type: 'itemMoved' }>) => boolean) => {
+    for (let i = 0; i < seconds * 4; i++) {
+      sim.advance(250);
+      if (sim.drainEvents([]).some((ev) => ev.type === 'itemMoved' && seen(ev))) return true;
+    }
+    return false;
+  };
+
+  it('a factory hand runs to a stopped shredder when no free colleague is nearer', () => {
+    const state = createNewGame(grid, STATIONS);
+    state.truck.timer = secondsToTicks(600);
+    state.lines['line-1']!.built = true;
+    const shredder = STATIONS.find((s): s is ProcessorDef => s.id === 'shredder')!;
+    const machine = state.processors.shredder!;
+    machine.tray.iron = trayCapacity(shredder, state);
+    machine.progress = processorCycleTicks(shredder, state, machine);
+    addEmployee(state, 10.5, 12.5); // scrap and storage: busy carrying metal
+    addEmployee(state, 38.5, 16.5); // factory, nothing to do there
+    state.employees[0]!.stack = ['copper', 'copper'];
+    expect(moves(simWith(state), 30, (ev) => ev.from === 'shredder' && ev.to === 'staff-1')).toBe(true);
+  });
+
+  it('a shredder hand loads a truck that is about to leave when the factory hands are busy', () => {
+    const state = createNewGame(grid, STATIONS);
+    state.field.pieces = [];
+    state.truck.timer = secondsToTicks(600);
+    Object.assign(state.lines['line-1']!, { built: true, out: 6, outItem: 'sheet' });
+    Object.assign(state.bays['bay-a']!, { phase: 'waiting', timer: secondsToTicks(ORDERS.patienceS * 0.25), item: 'sheet', want: 3, have: 0 });
+    addEmployee(state, 36.5, 16.5); // scrap and storage, near the factory
+    addEmployee(state, 10.5, 12.5); // factory, far off and carrying metal
+    state.employees[1]!.stack = ['copper', 'copper'];
+    expect(moves(simWith(state), 30, (ev) => ev.from === 'staff-0' && ev.to === 'bay-a')).toBe(true);
+  });
+
+  it('leave a truck with plenty of patience to the factory hands', () => {
+    const state = createNewGame(grid, STATIONS);
+    state.field.pieces = [];
+    state.truck.timer = secondsToTicks(600);
+    state.processors.shredder!.tray.iron = 3;
+    Object.assign(state.lines['line-1']!, { built: true, out: 6, outItem: 'sheet' });
+    Object.assign(state.bays['bay-a']!, { phase: 'waiting', timer: secondsToTicks(ORDERS.patienceS), item: 'sheet', want: 3, have: 0 });
+    addEmployee(state, 36.5, 16.5);
+    addEmployee(state, 10.5, 12.5);
+    state.employees[1]!.stack = ['copper', 'copper'];
+    // The shredder hand sees to their own tray first rather than the truck.
+    expect(moves(simWith(state), 30, (ev) => ev.from === 'shredder' && ev.to === 'staff-0')).toBe(true);
+  });
+
+  it('with nothing to do in their own area, help out where the yard is behind', () => {
+    const state = createNewGame(grid, STATIONS);
+    state.truck.timer = secondsToTicks(600);
+    state.lines['line-1']!.built = true;
+    addEmployee(state, 10.5, 12.5);
+    addEmployee(state, 38.5, 16.5); // factory, no trucks: helps feed the shredder
+    expect(moves(simWith(state), 40, (ev) => ev.from === 'dump' && ev.to === 'staff-1')).toBe(true);
   });
 
   it('a team of three keeps the shredder going before any line is built', () => {
