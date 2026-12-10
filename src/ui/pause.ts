@@ -156,6 +156,7 @@ export class PauseMenu {
     this.bubble.hidden = true;
     for (const toggle of this.toggles) toggle.paint();
     this.root.hidden = false;
+    document.body.classList.add('pause-open');
     requestAnimationFrame(() => this.resumeBtn.focus({ preventScroll: true }));
   }
 
@@ -167,6 +168,7 @@ export class PauseMenu {
   private hide(): void {
     this.shown = false;
     this.root.hidden = true;
+    document.body.classList.remove('pause-open');
   }
 
   private close(): void {

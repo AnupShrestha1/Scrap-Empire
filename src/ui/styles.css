@@ -1261,6 +1261,12 @@ body.menu-open #ui > :not(#menu):not(.profile) {
   visibility: hidden;
 }
 
+/* The settings window: the HUD and world labels hide behind it, so its title never runs into the
+   objective bar on a short screen. */
+body.pause-open #ui > :not(#pause):not(.profile):not(#menu) {
+  visibility: hidden;
+}
+
 #menu {
   position: absolute;
   inset: 0;
