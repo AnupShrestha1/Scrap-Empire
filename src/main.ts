@@ -254,7 +254,7 @@ async function boot(): Promise<void> {
     },
   });
 
-  if (import.meta.env.DEV) Object.assign(window, { scrap: { ...ctx, saves, autosave, world, settings, profile } });
+  if (import.meta.env.DEV) Object.assign(window, { scrap: { ...ctx, saves, autosave, world, settings, profile, music } });
 }
 
 /** What the main menu's nameplate shows: level, earnings, staff income and progress to the next level. */
