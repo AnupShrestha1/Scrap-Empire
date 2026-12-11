@@ -25,6 +25,7 @@ import { createStationViews, HintArrow, lineName, StaffView, type StationViews }
 import { RecipeCard } from '../ui/recipes';
 import { StockCard } from '../ui/stock';
 import { Banner } from '../ui/banner';
+import { MoveHint } from '../ui/move-hint';
 import { OfflineCard } from '../ui/offline';
 import type { OfflineResult } from '../sim/offline';
 import { Reveal } from './reveal';
@@ -72,6 +73,8 @@ export class World {
   private readonly stockCard: StockCard;
   private readonly reveal: Reveal;
   private readonly banner: Banner;
+  private readonly moveHint: MoveHint;
+  private readonly feet = new THREE.Vector3();
   private readonly offlineCard: OfflineCard;
   /** While set, the camera looks here instead of at the player (an unlock moment). */
   private pan: { at: THREE.Vector3; left: number } | null = null;
@@ -146,6 +149,7 @@ export class World {
     this.reveal.update(sim.state, 0);
     this.banner = new Banner(uiLayer);
     this.banner.keepClear(ctx.toasts.root);
+    this.moveHint = new MoveHint(uiLayer, ctx.settings, ctx.sim.state.earned > 0);
     this.offlineCard = new OfflineCard(uiLayer);
     const hint = new HintArrow(sim.stations, () => ctx.settings.value.hints, () => !this.menu, uiLayer, () => ({ width: this.width, height: this.height }));
     this.views.push(field, this.staff, ...this.stations.views, hint);
@@ -245,6 +249,13 @@ export class World {
     this.charge.set(sim.padCharge);
     this.charge.root.position.set(px, 2.2, py);
     this.charge.face(this.camera);
+
+    this.feet.set(px, 0, py).project(this.camera);
+    this.moveHint.update(
+      state.player,
+      { x: (this.feet.x * 0.5 + 0.5) * this.width, y: (-this.feet.y * 0.5 + 0.5) * this.height },
+      !!this.menu || this.paused || !!this.menuStage,
+    );
 
     this.labels.player.copy(this.player.root.position);
     this.labels.playerShown = !this.menu;
@@ -509,7 +520,9 @@ export class World {
         break;
       }
       case 'objectiveDone':
-        toasts.show(t('toast.objectiveDone', { reward: cash(event.reward) }), 'good');
+        // The last step of the factory tutorial: from here the objectives are the yard's longer goals.
+        if (event.objective === 'makeProducts') this.banner.show(t('banner.tutorialDone'), t('banner.tutorialDoneBody'), `+${money(event.reward)}`, 4200);
+        else toasts.show(t('toast.objectiveDone', { reward: cash(event.reward) }), 'good');
         this.labels.coinBurst(this.player.root.position.clone().setY(1.5), this.camera, this.width, this.height, event.reward);
         sfx.play('objective');
         break;

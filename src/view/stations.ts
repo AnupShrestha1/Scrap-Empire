@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { METALS } from '../data/items';
+import { isMetal, isProduct, ITEM_IDS, METALS } from '../data/items';
 import { businessLevel, hireLevel, ORDERS, STAFF } from '../data/balance';
 import { TRUCK_ROUTE } from '../data/layout';
 import { requiredLevel, UPGRADES, upgradeCost, type UpgradeId } from '../data/upgrades';
@@ -555,6 +555,37 @@ export class StaffView implements View {
   }
 }
 
+/**
+ * The next step that earns money, for "Earn $X more" goals: load a waiting truck (from your hands, or the
+ * line that makes what it wants), sell what you carry, shred the scrap you carry, take metal off the
+ * shredder, or else go and collect scrap.
+ */
+export function earnHint(sim: Simulation): { station: string; zone: string } {
+  const { state, stations } = sim;
+  const stack = state.player.stack;
+  for (const s of stations) {
+    if (s.kind !== 'bay') continue;
+    const bay = state.bays[s.id];
+    if (bay?.phase !== 'waiting' || !bay.item || bay.have >= bay.want) continue;
+    if (stack.includes(bay.item)) return { station: s.id, zone: 'load' };
+    const factory = stations.find((f) => f.kind === 'factory');
+    const line = factory?.kind === 'factory' ? factory.lines.find((l) => state.lines[l.id]?.outItem === bay.item && state.lines[l.id]!.out > 0) : undefined;
+    if (factory && line) return { station: factory.id, zone: line.id };
+  }
+  if (stack.some(isProduct) && stations.some((s) => s.kind === 'outlet')) {
+    const outlet = stations.find((s) => s.kind === 'outlet')!;
+    return { station: outlet.id, zone: 'sell' };
+  }
+  if (stack.some(isMetal)) {
+    const dealer = stations.find((s) => s.kind === 'dealer');
+    if (dealer) return { station: dealer.id, zone: 'sell' };
+  }
+  if (stack.includes('scrap')) return { station: 'shredder', zone: 'input' };
+  const shredder = state.processors.shredder;
+  if (shredder && ITEM_IDS.some((i) => isMetal(i) && shredder.tray[i] > 0)) return { station: 'shredder', zone: 'output' };
+  return { station: 'dump', zone: 'field' };
+}
+
 /** How high over a pad the hint arrow's tip floats: above the name tag drawn just over the pad. */
 const ARROW_OVER_PAD = 2;
 /** Gap kept between the edge pointer and the screen edges; more at the top, under the HUD. */
@@ -645,7 +676,9 @@ export class HintArrow {
     }
     // Pointing the way to the dealer is a warning and shows even with Hints off; the objective's is a hint.
     if (!this.hints()) return null;
-    const hint = currentObjective(sim.state)?.hint;
+    const objective = currentObjective(sim.state);
+    // A level goal has no one place to go: point at the next step that earns.
+    const hint = objective && !objective.hint && objective.id.startsWith('reachLevel') ? earnHint(sim) : objective?.hint;
     const station = hint && this.stations.find((s) => s.id === hint.station);
     if (!hint || !station) return null;
     if (station.kind === 'dump') {

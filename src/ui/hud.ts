@@ -110,7 +110,13 @@ export class Hud {
     this.next.textContent = to === undefined ? '' : t('hud.next', { what: t(`next.${level + 1}` as StringKey) });
     this.objective.hidden = !objective;
     if (!objective) return;
-    this.objectiveText.textContent = t(`objective.${objective.id}` as StringKey);
+    // A level goal says how much more to earn, counting down live, rather than just "Reach level 5".
+    const reach = /^reachLevel(\d+)$/.exec(objective.id);
+    const goal = reach ? BUSINESS_LEVELS[Number(reach[1]) - 1] : undefined;
+    this.objectiveText.textContent =
+      reach && goal !== undefined && state.earned < goal
+        ? t('objective.earnMore', { amount: money(goal - state.earned), level: Number(reach[1]) })
+        : t(`objective.${objective.id}` as StringKey);
     this.objectiveCount.textContent = objective.target > 1 ? `${Math.min(state.objectives.progress, objective.target)}/${objective.target}` : '';
     this.objectiveReward.textContent = `+${money(objective.reward)}`;
   }

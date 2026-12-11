@@ -12,10 +12,12 @@ export interface Settings {
   look: Look;
   /** The player's name, on the main menu's nameplate; empty until they choose one. */
   name: string;
+  /** Has walked once, so the first-seconds movement hint (ui/move-hint.ts) is done with. */
+  moved: boolean;
 }
 
 const KEY = `${SAVE.keyPrefix}settings`;
-const DEFAULTS: Settings = { sound: true, music: true, hints: true, look: DEFAULT_LOOK, name: '' };
+const DEFAULTS: Settings = { sound: true, music: true, hints: true, look: DEFAULT_LOOK, name: '', moved: false };
 
 export class SettingsStore {
   private current: Settings;
@@ -42,7 +44,7 @@ export class SettingsStore {
       const raw = this.storage.getItem(KEY);
       const parsed: unknown = raw ? JSON.parse(raw) : {};
       if (typeof parsed !== 'object' || parsed === null) return {};
-      const { sound, music, hints, look, name } = parsed as Record<string, unknown>;
+      const { sound, music, hints, look, name, moved } = parsed as Record<string, unknown>;
       const whole = toLook(look);
       return {
         ...(whole ? { look: whole } : {}),
@@ -50,6 +52,7 @@ export class SettingsStore {
         ...(typeof sound === 'boolean' ? { sound } : {}),
         ...(typeof music === 'boolean' ? { music } : {}),
         ...(typeof hints === 'boolean' ? { hints } : {}),
+        ...(typeof moved === 'boolean' ? { moved } : {}),
       };
     } catch {
       return {};
