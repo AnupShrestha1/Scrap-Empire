@@ -30,7 +30,7 @@ export type SimEvent =
   | { type: 'carryFull' }
   | { type: 'dropped'; count: number }
   | { type: 'orderArrived'; bay: string; item: ItemId; want: number }
-  | { type: 'orderFilled'; bay: string; item: ItemId; value: number }
+  | { type: 'orderFilled'; bay: string; item: ItemId; value: number; staff?: true }
   | { type: 'orderExpired'; bay: string; have: number; want: number; value: number }
   | { type: 'hired'; count: number }
   | { type: 'locked'; level?: number; line?: string }

@@ -26,12 +26,16 @@ import { RecipeCard } from '../ui/recipes';
 import { StockCard } from '../ui/stock';
 import { Banner } from '../ui/banner';
 import { MoveHint } from '../ui/move-hint';
+import { staffAreas } from '../sim/systems/staff';
 import { OfflineCard } from '../ui/offline';
 import type { OfflineResult } from '../sim/offline';
 import { Reveal } from './reveal';
 import type { StringKey } from '../i18n';
 import { unlockedMetals } from '../sim/effective';
 import type { MetalId } from '../data/items';
+
+/** How far (tiles) from the player a station's routine sounds still play. */
+const NEAR_TILES = 9;
 
 /** How long the camera looks at something newly unlocked, and how fast it swings there. */
 const PAN_S = 2.4;
@@ -474,9 +478,12 @@ export class World {
         if (shredder) this.sparkle.burst(shredder.outputPoint, 6, 0.3);
         const seen = (this.finds.get(event.item) ?? 0) + 1;
         this.finds.set(event.item, seen);
+        // The first two of each metal get a toast (a rare one the fanfare too); after that a rare find
+        // only sparkles and pops, as late on they come every few seconds.
         const rare = event.item === 'titanium' || event.item === 'gold' || event.item === 'platinum';
-        if (rare || seen <= 2) toasts.show(t('toast.found', { item: itemName(event.item) }), rare ? 'good' : 'info');
-        if (rare) sfx.play('objective');
+        if (seen <= 2) toasts.show(t('toast.found', { item: itemName(event.item) }), rare ? 'good' : 'info');
+        if (rare && seen <= 2) sfx.play('objective');
+        else if (rare && this.near(event.station)) sfx.play('pop');
         break;
       }
       case 'recipesOpen':
@@ -488,7 +495,7 @@ export class World {
         sfx.play('pickup');
         break;
       case 'processed': {
-        sfx.play('chunk');
+        if (this.near(event.station)) sfx.play('chunk');
         const shredder = this.stations.shredders.get(event.station);
         if (shredder) this.dust.add(shredder.inputPoint, 0.5, 0.5, 0.4);
         else {
@@ -506,7 +513,7 @@ export class World {
         break;
       case 'sold':
         this.sales.set(event.station, (this.sales.get(event.station) ?? 0) + event.value);
-        sfx.play('cash');
+        if (!event.staff || this.near(event.station)) sfx.play('cash');
         break;
       case 'needCash':
         toasts.show(t('toast.needCash', { amount: cash(event.amount) }), 'warn');
@@ -566,12 +573,16 @@ export class World {
         break;
       }
       case 'orderArrived':
-        toasts.show(t('toast.orderArrived', { want: event.want, item: itemName(event.item) }), 'info');
-        sfx.play('horn');
+        // Once staff run the factory, a new order is theirs to see to: no toast, and the horn only nearby.
+        if (!this.factoryStaffed()) toasts.show(t('toast.orderArrived', { want: event.want, item: itemName(event.item) }), 'info');
+        if (!this.factoryStaffed() || this.near(event.bay)) sfx.play('horn');
         break;
       case 'orderFilled': {
-        toasts.show(t('toast.orderFilled', { value: cash(event.value) }), 'good');
-        sfx.play('upgrade');
+        // The player's own delivery gets the toast and fanfare; one the staff finish, the coins only.
+        if (!event.staff) {
+          toasts.show(t('toast.orderFilled', { value: cash(event.value) }), 'good');
+          sfx.play('upgrade');
+        } else if (this.near(event.bay)) sfx.play('cash');
         const bay = sim.stations.find((s) => s.id === event.bay);
         if (bay) {
           this.labels.floating(`+${money(event.value)}`, centre(bay.rect, 2.4));
@@ -584,8 +595,8 @@ export class World {
           toasts.show(t('toast.orderExpired'), 'warn');
           break;
         }
-        toasts.show(t('toast.orderPartial', { have: event.have, want: event.want, value: cash(event.value) }), 'info');
-        sfx.play('cash');
+        if (!this.factoryStaffed()) toasts.show(t('toast.orderPartial', { have: event.have, want: event.want, value: cash(event.value) }), 'info');
+        if (this.near(event.bay)) sfx.play('cash');
         const bay = sim.stations.find((s) => s.id === event.bay);
         if (bay) this.labels.floating(`+${money(event.value)}`, centre(bay.rect, 2.4));
         break;
@@ -611,6 +622,26 @@ export class World {
     this.sparkle.burst(at.clone().setY(0.4), 8, 0.16);
     this.dust.burst(at, 5, 0.3);
     if (cost > 0) this.labels.floating(`−${money(cost)}`, centre(rect, 1.4), 'spend');
+  }
+
+  /**
+   * Whether a station is near the player, so its routine sounds are worth hearing: within about a screen's
+   * half-width. Factory lines count as the factory.
+   */
+  private near(station: string, range = NEAR_TILES): boolean {
+    const id = station.startsWith('line-') ? 'factory' : station;
+    const def = this.ctx.sim.stations.find((s) => s.id === id);
+    if (!def) return true;
+    const { x, y } = this.ctx.sim.state.player;
+    const dx = Math.max(def.rect.x - x, 0, x - (def.rect.x + def.rect.w));
+    const dy = Math.max(def.rect.y - y, 0, y - (def.rect.y + def.rect.h));
+    return Math.hypot(dx, dy) <= range;
+  }
+
+  /** Whether an employee covers the factory, so truck orders are theirs and need no toasts. */
+  private factoryStaffed(): boolean {
+    const state = this.ctx.sim.state;
+    return state.employees.length > 1 && state.employees.some((e) => staffAreas(state, e).includes('factory'));
   }
 
   private showSale(station: string, value: number): void {

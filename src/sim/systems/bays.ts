@@ -134,7 +134,7 @@ export function loadOrder(
     const value = orderValue(bay);
     state.money += value;
     state.earned += value;
-    events.push({ type: 'orderFilled', bay: def.id, item: bay.item, value });
+    events.push({ type: 'orderFilled', bay: def.id, item: bay.item, value, ...(from === 'player' ? {} : { staff: true as const }) });
     bay.phase = 'leaving';
     bay.timer = secondsToTicks(ORDERS.driveOutS);
   }
