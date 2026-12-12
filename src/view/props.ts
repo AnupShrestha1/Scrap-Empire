@@ -300,6 +300,8 @@ export class BinProp {
 export class PileProp {
   readonly root = new THREE.Group();
   private readonly meshes = new Map<ItemId, THREE.InstancedMesh>();
+  /** What's laid out now, so an unchanged pile (most frames) costs nothing and uploads nothing. */
+  private shownKey = '';
 
   /** `width` is the pallet's size across x (towards the machine it serves); it's 0.9 deep. */
   constructor(items: readonly ItemId[], private readonly perItem = 12, width = 0.9) {
@@ -317,9 +319,13 @@ export class PileProp {
 
   /** Lays out `counts` as columns side by side on the pallet. */
   show(counts: Partial<Record<ItemId, number>>): void {
+    const used = [...this.meshes.keys()].filter((k) => (counts[k] ?? 0) > 0);
+    let key = '';
+    for (const item of used) key += `${item}:${Math.min(counts[item]!, this.perItem)},`;
+    if (key === this.shownKey) return;
+    this.shownKey = key;
     const m = new THREE.Matrix4();
     let column = 0;
-    const used = [...this.meshes.keys()].filter((k) => (counts[k] ?? 0) > 0);
     for (const item of used) {
       const im = this.meshes.get(item)!;
       const n = Math.min(counts[item] ?? 0, this.perItem);

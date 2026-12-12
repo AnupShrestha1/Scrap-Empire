@@ -84,6 +84,11 @@ export class FieldView {
 
   update(sim: Simulation, dt: number): void {
     const pieces = sim.state.field.pieces;
+    // Most frames nothing on the dump moves: skip laying out (and uploading) a hundred-odd pieces again.
+    if (this.settled(pieces)) {
+      setText(this.title, t('dump.title', { count: pieces.length }));
+      return;
+    }
     const counts = this.meshes.map(() => 0);
     const seen = new Set<number>();
     for (const piece of pieces) {
@@ -153,6 +158,19 @@ export class FieldView {
     setText(this.title, t('dump.title', { count: pieces.length }));
   }
 
+  /**
+   * Whether the pieces are exactly as last laid out and all at rest: none new, gone, moved, dropping in,
+   * being pulled or flying to a stack.
+   */
+  private settled(pieces: readonly { id: number; x: number; y: number }[]): boolean {
+    if (!this.primed || this.flying.length > 0 || this.pulled.size > 0 || pieces.length !== this.last.size) return false;
+    for (const piece of pieces) {
+      const was = this.last.get(piece.id);
+      if (!was || was.x !== piece.x || was.y !== piece.y || (this.age.get(piece.id) ?? 0) < SETTLED_AGE) return false;
+    }
+    return true;
+  }
+
   /** Adds one instance of `kind` at this.p. */
   private place(kind: number, counts: number[], yaw: number, scale: number): void {
     let mesh = this.meshes[kind]!;
@@ -184,13 +202,17 @@ export class FieldView {
 }
 
 /** Height while dropping in: a fall, then a small bounce. */
+const BOUNCE_S = 0.15;
+/** Past this age a delivered piece has landed and stopped bouncing. */
+const SETTLED_AGE = FALL_S + BOUNCE_S;
+
 function dropHeight(age: number): number {
   if (age < 0) return 3;
   if (age < FALL_S) {
     const k = age / FALL_S;
     return 3 * (1 - k * k);
   }
-  const b = (age - FALL_S) / 0.15;
+  const b = (age - FALL_S) / BOUNCE_S;
   return b < 1 ? Math.sin(b * Math.PI) * 0.15 : 0;
 }
 

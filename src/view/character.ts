@@ -54,6 +54,9 @@ export class Character {
   private readonly m = new THREE.Matrix4();
   private heading = 0;
   private lean = 0;
+  /** The stack and lean last laid out: a character standing still with the same load skips the work. */
+  private shownStack: ItemId[] = [];
+  private shownLean = NaN;
   private lastX = NaN;
   private lastZ = NaN;
   private smoothSpeed = 0;
@@ -228,6 +231,9 @@ export class Character {
    */
   private showStack(stack: readonly ItemId[]): void {
     const shown = stack.slice(0, MAX_SHOWN);
+    if (Math.abs(this.lean - this.shownLean) < 1e-3 && sameItems(shown, this.shownStack)) return;
+    this.shownStack = shown;
+    this.shownLean = this.lean;
     const counts = new Map<ItemId, number>();
     let y = 0;
     shown.forEach((item, i) => {
@@ -263,4 +269,10 @@ export class Character {
 /** Perceived brightness of a colour (0..255). */
 function luma(r: number, g: number, b: number): number {
   return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+function sameItems(a: readonly ItemId[], b: readonly ItemId[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
