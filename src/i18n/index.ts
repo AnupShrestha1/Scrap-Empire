@@ -1,7 +1,9 @@
 import type { ItemId } from '../data/items';
 import type { UpgradeId } from '../data/upgrades';
 import { en } from './en';
+import { de } from './de';
 import { es } from './es';
+import { fr } from './fr';
 import { pt } from './pt';
 
 export type StringKey = keyof typeof en;
@@ -10,7 +12,7 @@ export type StringParams = Readonly<Record<string, string | number>>;
 export type Strings = Readonly<Record<StringKey, string>>;
 
 /** The languages besides English, by their two-letter code. */
-export const LANGUAGES: Readonly<Record<string, Strings>> = { es, pt };
+export const LANGUAGES: Readonly<Record<string, Strings>> = { de, es, fr, pt };
 
 let strings: Strings = en;
 let numbers = new Intl.NumberFormat('en-US');

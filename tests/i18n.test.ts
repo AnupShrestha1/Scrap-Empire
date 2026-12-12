@@ -29,7 +29,7 @@ describe('translations', () => {
     expect(cash(12500)).toBe('12.500');
     setLocale('es-419');
     expect(t('menu.play')).toBe('JUGAR');
-    setLocale('de-DE');
+    setLocale('ja-JP');
     expect(t('menu.play')).toBe('PLAY');
     expect(cash(12500)).toBe('12,500');
     setLocale('en-US');
