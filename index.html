@@ -126,7 +126,40 @@
     <script>
       // Tips while the game loads, one every few seconds (main.ts stops them when it's ready).
       (function () {
-        var tips = [
+        // In the player's language (es, pt) when there's a translation; main.ts takes over from there.
+        var lang = (new URLSearchParams(location.search).get('lang') || navigator.language || 'en').slice(0, 2).toLowerCase();
+        var local = {
+          es: {
+            status: 'Cargando…',
+            retry: 'Reintentar',
+            tips: [
+              'Pasa sobre la chatarra para <b>recogerla</b>; el imán atrae las piezas cercanas.',
+              'Alimenta la <b>trituradora</b> y luego recoge el metal de su bandeja.',
+              'Quédate quieto un momento sobre una <b>plataforma</b> para comprar, construir o vender.',
+              'Los <b>camiones compradores</b> pagan más que el puesto por los productos que piden.',
+              'Contrata <b>empleados</b> en la caseta: mantienen el desguace en marcha, incluso cuando no estás.',
+              'Los metales raros como el <b>oro</b> y el <b>platino</b> aparecen al mejorar la Extracción.',
+            ],
+          },
+          pt: {
+            status: 'Carregando…',
+            retry: 'Tentar de novo',
+            tips: [
+              'Passe sobre a sucata para <b>pegá-la</b>; o ímã puxa as peças por perto.',
+              'Alimente o <b>triturador</b> e depois pegue o metal da bandeja.',
+              'Fique parado um instante sobre uma <b>plataforma</b> para comprar, construir ou vender.',
+              'Os <b>caminhões compradores</b> pagam mais que a barraca pelos produtos que pedem.',
+              'Contrate <b>funcionários</b> na cabine: eles mantêm o ferro-velho funcionando, mesmo quando você não está.',
+              'Metais raros como <b>ouro</b> e <b>platina</b> aparecem quando você melhora a Extração.',
+            ],
+          },
+        }[lang];
+        if (local) {
+          document.documentElement.lang = lang;
+          document.querySelector('#loader .status').textContent = local.status;
+          document.querySelector('#loader .retry').textContent = local.retry;
+        }
+        var tips = local ? local.tips : [
           'Walk over scrap to <b>pick it up</b>; the magnet pulls nearby pieces in.',
           'Feed the <b>shredder</b>, then collect the metal from its tray.',
           'Stand still on a <b>pad</b> for a moment to buy, build or sell.',

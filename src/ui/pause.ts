@@ -104,7 +104,7 @@ export class PauseMenu {
       b.type = 'button';
       const paint = (on = read()) => {
         b.innerHTML = SOUND_ICON[icon][on ? 'on' : 'off'];
-        b.append(`${label} ${on ? t('pause.on') : t('pause.off')}`);
+        b.append(t(on ? 'pause.on' : 'pause.off', { label }));
         b.classList.toggle('off', !on);
         b.setAttribute('aria-pressed', String(on));
       };

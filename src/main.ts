@@ -6,7 +6,7 @@ import { Vector2 } from 'three';
 import type { GameContext } from './context';
 import { STATIONS, TRUCK_ROUTE, YARD } from './data/layout';
 import { DebugOverlay } from './debug/overlay';
-import { money, t } from './i18n';
+import { money, setLocale, t } from './i18n';
 import { InputManager } from './input';
 import { createPlatform } from './platform';
 import { AutoSaver } from './save/autosave';
@@ -54,9 +54,13 @@ function loaderDone(): void {
 async function boot(): Promise<void> {
   const gameEl = requireElement('game');
   const uiEl = requireElement('ui');
+  // The language: ?lang=es for testing, else the portal's locale once its SDK is up (the browser's until then).
+  const langParam = new URLSearchParams(location.search).get('lang');
+  setLocale(langParam ?? navigator.language ?? 'en');
   loading(8, t('loading.start'));
 
   const platform = await createPlatform();
+  setLocale(langParam ?? platform.locale);
   setTouchDevice(platform.device ? platform.device !== 'desktop' : isTouchDevice());
   // CrazyGames handles orientation itself (the orientations chosen at submission); elsewhere phones held
   // upright are asked to turn.

@@ -1,4 +1,4 @@
-/** English UI text. Every player-facing string lives here; other locales will copy these keys. */
+/** English UI text, and the fallback for any other language. Every player-facing string lives here; es.ts and pt.ts translate the same keys. */
 export const en = {
   'boot.error': 'Scrap Empire could not start. Please reload the page.',
   'item.scrap': 'Scrap',
@@ -112,8 +112,8 @@ export const en = {
   'pause.continueKey': 'Esc',
   'pause.menu': 'MAIN MENU',
   'pause.howto': 'How to play',
-  'pause.on': 'on',
-  'pause.off': 'off',
+  'pause.on': '{label} on',
+  'pause.off': '{label} off',
   'howto.goal': 'Grow a scrapyard into an empire: collect scrap, shred it into metal, store or sell it, build factory lines and fill truck orders. Hire staff to run it while you expand.',
   'howto.walk': 'Walk',
   'howto.walkKeys': 'WASD or arrow keys',
