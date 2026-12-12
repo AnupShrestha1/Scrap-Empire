@@ -37,6 +37,11 @@ import type { MetalId } from '../data/items';
 /** How far (tiles) from the player a station's routine sounds still play. */
 const NEAR_TILES = 9;
 
+/** Where the sun sits, relative to the point the camera looks at. */
+const SUN_OFFSET = { x: -10, y: 22, z: 8 };
+/** The shadow box covers the visible ground and things on it up to `height`, plus `margin` tiles all round. */
+const SHADOW_FIT = { height: 3, margin: 1.5 };
+
 /** How long the camera looks at something newly unlocked, and how fast it swings there. */
 const PAN_S = 2.4;
 const PAN_RATE = 3;
@@ -108,6 +113,8 @@ export class World {
   menuRoom: () => { x: number; y: number; w: number; h: number } = () => ({ x: 0, y: 0, w: this.width, h: this.height });
   private menuTime = 0;
   private zoom = 1;
+  /** What the shadow box was last sized for (fitShadow). */
+  private shadowFor = { aspect: 0, distance: 0 };
   private combo = 0;
   /** Pick-ups in the current run (the combo counter shown over the player). */
   private chain = 0;
@@ -191,6 +198,7 @@ export class World {
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.setScalar(this.quality[0]!.shadowMap);
     const sc = this.sun.shadow.camera;
+    // Sized to the view each time the screen changes shape (fitShadow); this is only the first guess.
     sc.left = -22;
     sc.right = 22;
     sc.top = 22;
@@ -310,8 +318,50 @@ export class World {
     // The menu shows more of the yard; leaving it eases back in.
     this.zoom += ((this.menu ? MENU_ZOOM : 1) - this.zoom) * (1 - Math.exp(-2.5 * dt));
     // The sun's shadow box follows the camera, so shadows stay sharp wherever the player goes.
-    this.sun.position.set(this.focus.x - 10, 22, this.focus.z + 8);
+    this.sun.position.set(this.focus.x + SUN_OFFSET.x, SUN_OFFSET.y, this.focus.z + SUN_OFFSET.z);
     this.sun.target.position.copy(this.focus);
+    this.fitShadow(d);
+  }
+
+  /**
+   * Sizes the sun's shadow box to the ground the camera sees (and anything up to wall height on it), seen
+   * from the sun. Whatever throws a shadow onto visible ground lines up with it from the sun, so nothing on
+   * screen loses its shadow, while the shadow pass skips the much larger area around it and the shadow
+   * map's pixels all go where they show. Recomputed only when the screen shape or zoom changes.
+   */
+  private fitShadow(distance: number): void {
+    const aspect = this.camera.aspect;
+    if (Math.abs(aspect - this.shadowFor.aspect) < 1e-3 && Math.abs(distance - this.shadowFor.distance) < 0.05) return;
+    this.shadowFor = { aspect, distance };
+    // The view, relative to the point the camera looks at.
+    const pitch = THREE.MathUtils.degToRad(VIEW.pitchDeg);
+    const view = this.camera.clone();
+    view.position.set(0, Math.sin(pitch) * distance, Math.cos(pitch) * distance);
+    view.lookAt(0, 0, 0);
+    view.updateMatrixWorld(true);
+    // The sun's camera, likewise.
+    const sun = new THREE.OrthographicCamera();
+    sun.position.set(SUN_OFFSET.x, SUN_OFFSET.y, SUN_OFFSET.z);
+    sun.lookAt(0, 0, 0);
+    sun.updateMatrixWorld(true);
+    const toSun = sun.matrixWorldInverse;
+    const box = new THREE.Box3();
+    const ray = new THREE.Ray();
+    const hit = new THREE.Vector3();
+    for (const [nx, ny] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+      ray.origin.copy(view.position);
+      ray.direction.set(nx, ny, 0.5).unproject(view).sub(view.position).normalize();
+      for (const height of [0, SHADOW_FIT.height]) {
+        if (ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -height), hit)) box.expandByPoint(hit.applyMatrix4(toSun));
+      }
+    }
+    if (box.isEmpty()) return;
+    const sc = this.sun.shadow.camera;
+    sc.left = box.min.x - SHADOW_FIT.margin;
+    sc.right = box.max.x + SHADOW_FIT.margin;
+    sc.bottom = box.min.y - SHADOW_FIT.margin;
+    sc.top = box.max.y + SHADOW_FIT.margin;
+    sc.updateProjectionMatrix();
   }
 
   /**
