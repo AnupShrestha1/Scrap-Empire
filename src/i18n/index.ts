@@ -4,7 +4,9 @@ import { en } from './en';
 import { de } from './de';
 import { es } from './es';
 import { fr } from './fr';
+import { it } from './it';
 import { pt } from './pt';
+import { tr } from './tr';
 
 export type StringKey = keyof typeof en;
 export type StringParams = Readonly<Record<string, string | number>>;
@@ -12,9 +14,10 @@ export type StringParams = Readonly<Record<string, string | number>>;
 export type Strings = Readonly<Record<StringKey, string>>;
 
 /** The languages besides English, by their two-letter code. */
-export const LANGUAGES: Readonly<Record<string, Strings>> = { de, es, fr, pt };
+export const LANGUAGES: Readonly<Record<string, Strings>> = { de, es, fr, it, pt, tr };
 
 let strings: Strings = en;
+let language = 'en';
 let numbers = new Intl.NumberFormat('en-US');
 
 /**
@@ -25,12 +28,13 @@ export function setLocale(locale: string): void {
   const code = locale.toLowerCase().split(/[-_]/)[0] ?? 'en';
   const found = LANGUAGES[code];
   strings = found ?? en;
+  language = found ? code : 'en';
   try {
     numbers = new Intl.NumberFormat(found ? locale : 'en-US');
   } catch {
     numbers = new Intl.NumberFormat('en-US');
   }
-  if (typeof document !== 'undefined') document.documentElement.lang = found ? code : 'en';
+  if (typeof document !== 'undefined') document.documentElement.lang = language;
 }
 
 /** Looks up a UI string and fills its `{name}` placeholders. */
@@ -65,4 +69,15 @@ export function format(template: string, params?: StringParams): string {
     const value = params[name];
     return value === undefined ? match : String(value);
   });
+}
+
+/**
+ * Fills `key` with an item's name written as a word inside a sentence ("Find titanium"): lowercase, by the
+ * language's own rules, unless the template starts with it or the language capitalizes nouns (German).
+ */
+export function withItemInText(key: StringKey, param: string, item: ItemId, params?: StringParams): string {
+  const name = itemName(item);
+  const first = (strings[key] ?? en[key]).startsWith(`{${param}}`);
+  const word = first || language === 'de' ? name : name.toLocaleLowerCase(language);
+  return t(key, { ...params, [param]: word });
 }

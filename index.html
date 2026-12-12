@@ -111,7 +111,7 @@
   <body>
     <div id="loader" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5">
       <div class="cloud c1"></div><div class="cloud c2"></div>
-      <h1><span>Scrap</span><span>Empire</span></h1>
+      <h1 lang="en"><span>Scrap</span><span>Empire</span></h1>
       <div class="scene" aria-hidden="true">
         <div class="rail"></div>
         <div class="crane"><div class="trolley"></div><div class="cable"></div><div class="magnet"></div><div class="piece"></div></div>
@@ -126,7 +126,7 @@
     <script>
       // Tips while the game loads, one every few seconds (main.ts stops them when it's ready).
       (function () {
-        // In the player's language (de, es, fr, pt) when there's a translation; main.ts takes over from there.
+        // In the player's language (de, es, fr, it, pt, tr) when there's a translation; main.ts takes over from there.
         var lang = (new URLSearchParams(location.search).get('lang') || navigator.language || 'en').slice(0, 2).toLowerCase();
         var local = {
           de: {
@@ -151,6 +151,30 @@
               'Les <b>camions acheteurs</b> paient plus que l’étal pour les produits qu’ils commandent.',
               'Embauche une <b>équipe</b> à la cabane : elle fait tourner la casse, même quand tu es absent.',
               'Les métaux rares comme l’<b>or</b> et le <b>platine</b> apparaissent en améliorant l’Extraction.',
+            ],
+          },
+          it: {
+            status: 'Caricamento…',
+            retry: 'Riprova',
+            tips: [
+              'Cammina sui rottami per <b>raccoglierli</b>; la calamita attira i pezzi vicini.',
+              'Riempi il <b>trituratore</b>, poi ritira il metallo dal suo cassone.',
+              'Resta fermo un attimo su una <b>piattaforma</b> per comprare, costruire o vendere.',
+              'I <b>camion acquirenti</b> pagano più della bancarella per i prodotti che ordinano.',
+              'Assumi una <b>squadra</b> alla baracca: manda avanti tutto anche quando non ci sei.',
+              'Metalli rari come <b>oro</b> e <b>platino</b> compaiono potenziando l’Estrazione.',
+            ],
+          },
+          tr: {
+            status: 'Yükleniyor…',
+            retry: 'Tekrar dene',
+            tips: [
+              'Hurdayı <b>toplamak</b> için üzerinden yürü; mıknatıs yakındaki parçaları çeker.',
+              '<b>Öğütücüyü</b> doldur, sonra metali haznesinden al.',
+              'Satın almak, kurmak ya da satmak için bir <b>platformda</b> kısa süre dur.',
+              '<b>Alıcı kamyonlar</b> sipariş ettikleri ürünler için tezgâhtan fazla öder.',
+              'Kulübeden <b>ekip</b> al: sen yokken de hurdalığı çalıştırırlar.',
+              '<b>Altın</b> ve <b>platin</b> gibi nadir metaller Çıkarma geliştirildikçe çıkar.',
             ],
           },
           es: {

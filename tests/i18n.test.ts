@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { en } from '../src/i18n/en';
-import { cash, format, LANGUAGES, setLocale, t } from '../src/i18n';
+import { cash, format, LANGUAGES, setLocale, t, withItemInText } from '../src/i18n';
 
 describe('i18n', () => {
   it('looks up English strings', () => {
@@ -33,5 +33,19 @@ describe('translations', () => {
     expect(t('menu.play')).toBe('PLAY');
     expect(cash(12500)).toBe('12,500');
     setLocale('en-US');
+  });
+});
+
+describe('item names inside sentences', () => {
+  afterEach(() => setLocale('en'));
+  it('lowercases mid-sentence, keeps German nouns and a leading name capitalized', () => {
+    setLocale('en');
+    expect(withItemInText('upgrade.extractionFind', 'metal', 'titanium', { level: 3 })).toBe('Find titanium · Lv 3');
+    setLocale('de');
+    expect(withItemInText('upgrade.extractionFind', 'metal', 'titanium', { level: 3 })).toBe('Titan finden · St. 3');
+    setLocale('tr');
+    expect(withItemInText('upgrade.extractionFind', 'metal', 'gold', { level: 3 })).toBe('Altın bul · Sv 3');
+    setLocale('it');
+    expect(withItemInText('upgrade.extractionFind', 'metal', 'gold', { level: 3 })).toBe('Trova oro · Lv 3');
   });
 });

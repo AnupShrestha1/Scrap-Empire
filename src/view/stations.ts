@@ -3,7 +3,7 @@ import { isMetal, isProduct, ITEM_IDS, METALS } from '../data/items';
 import { businessLevel, hireLevel, ORDERS, STAFF } from '../data/balance';
 import { TRUCK_ROUTE } from '../data/layout';
 import { requiredLevel, UPGRADES, upgradeCost, type UpgradeId } from '../data/upgrades';
-import { itemName, money, t, type StringKey } from '../i18n';
+import { itemName, money, t, withItemInText, type StringKey } from '../i18n';
 import { binCapacity, metalUnlocked, unstorableMetal, nextExtractionMetal, nextSupplyIsSooner, processorCycleTicks } from '../sim/effective';
 import type { Simulation } from '../sim/simulation';
 import { secondsToTicks } from '../sim/state';
@@ -424,7 +424,7 @@ function upgradeTitle(id: UpgradeId, sim: Simulation, level: number): string {
   if (id === 'supply' && nextSupplyIsSooner(sim.state)) return t('upgrade.supplySooner', { level });
   if (id === 'extraction') {
     const metal = nextExtractionMetal(sim.state);
-    if (metal) return t('upgrade.extractionFind', { level, metal: itemName(metal).toLowerCase() });
+    if (metal) return withItemInText('upgrade.extractionFind', 'metal', metal, { level });
   }
   return t(`upgrade.${id}` as StringKey, { level });
 }

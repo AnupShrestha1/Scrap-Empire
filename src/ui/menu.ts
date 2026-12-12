@@ -67,6 +67,7 @@ export class Menu {
     // The logo: SCRAP on top, EMPIRE huge under it; each layer is drawn by CSS from data-text.
     const logo = el('h1', 'mlogo');
     logo.setAttribute('aria-label', 'Scrap Empire');
+    logo.lang = 'en'; // A name, uppercased by CSS: Turkish rules would turn its i into a dotted İ.
     const top = el('span', 'mlogo-top', 'Scrap');
     top.dataset.text = 'Scrap';
     const main = el('span', 'mlogo-main', 'Empire');
