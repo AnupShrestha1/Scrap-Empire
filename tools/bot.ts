@@ -273,7 +273,19 @@ export function runBot(minutes: number, windowS = 300, profile: Profile = PROFIL
   const builtShredders = () => shredders.filter((m) => s.processors[m.id]!.built);
   const hopperRoom = (m: ProcessorDef) => hopperCapacity(m, s) - s.processors[m.id]!.hopper;
 
+  // A step that lets no time pass (walk nowhere, a goal already met) would spin forever: after many in a
+  // row, fail loudly with what the bot was holding instead of hanging the run.
+  let lastTick = -1;
+  let idleLoops = 0;
   while (s.tick < endTick) {
+    if (s.tick === lastTick) {
+      if (++idleLoops > 1000) {
+        throw new Error(`bot stalled at ${formatTime(now())}: carrying [${s.player.stack.join(', ')}], $${s.money}, at ${s.player.x.toFixed(1)},${s.player.y.toFixed(1)}`);
+      }
+    } else {
+      lastTick = s.tick;
+      idleLoops = 0;
+    }
     if (profile.pauseS > 0) stand(() => false, profile.pauseS);
     planLines();
     const product = s.player.stack.find((i) => isProduct(i));
@@ -286,6 +298,14 @@ export function runBot(minutes: number, windowS = 300, profile: Profile = PROFIL
         goTo(outlet.zones.sell);
         stand(() => !s.player.stack.some((i) => isProduct(i)), 4);
       }
+      continue;
+    }
+    // Empty-handed with cash to spend: buy first, as a player does on seeing the money (late on there's
+    // always a chore waiting, and buying only when idle left cash piling up for minutes).
+    const purchase = s.player.stack.length === 0 ? nextPurchase() : undefined;
+    if (purchase) {
+      goTo(purchase.zone);
+      stand(purchase.done, 10);
       continue;
     }
     // Collect products when a truck wants them, or when a line's output is full and it would stall.
@@ -319,16 +339,11 @@ export function runBot(minutes: number, windowS = 300, profile: Profile = PROFIL
       }
       continue;
     }
-    // Empty-handed with cash to spend: buy before the next chore (employees keep the tray busy).
-    const purchase = s.player.stack.length === 0 ? nextPurchase() : undefined;
-    if (purchase) {
-      goTo(purchase.zone);
-      stand(purchase.done, 10);
-      continue;
-    }
     if (carrying('scrap')) {
       const target = builtShredders().reduce((a, b) => (hopperRoom(b) > hopperRoom(a) ? b : a));
       goTo(target.zones.input);
+      // Every hopper full (staff keep them topped up): wait by it for room rather than spin on the spot.
+      if (hopperRoom(target) <= 0) stand(() => hopperRoom(target) > 0, 4);
       stand(() => !carrying('scrap') || hopperRoom(target) <= 0, 4);
       continue;
     }

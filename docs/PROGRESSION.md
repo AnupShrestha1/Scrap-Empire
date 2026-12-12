@@ -335,7 +335,7 @@ Levels now land at 1:50 / 3:37 / 7:27 / 15:33 / 22:07 / 30:15 / 39:31 (all in ta
 
 After raising the rarer metals' find chances, an efficient player had bought everything by about minute 40. Added:
 
-- **Business levels 9 and 10** at $250,000 and $520,000 (chests $10,000 and $16,000).
+- **Business levels 9 and 10** at $200,000 and $360,000 (chests $10,000 and $16,000).
 - **Late upgrade levels** on the main machines: four more for Shredder speed, Bins, Supply, Yield, Line speed and Shredder capacity (needing business level 8, 9, 9, 10), three more for Staff speed and Staff carry (8, 9, 10). Each late level costs 1.5× more again on top of the usual growth. Supply's shortest wait between trucks drops from 6 s to 4 s so its late levels still do something.
 - **Two more hires**: employees 7 and 8 at $9,000 and $16,000.
 
