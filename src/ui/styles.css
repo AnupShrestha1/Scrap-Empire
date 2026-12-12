@@ -484,8 +484,10 @@ body {
 .banner {
   position: absolute;
   left: 50%;
-  top: 28%;
-  transform: translate(-50%, -50%);
+  /* Placed by its top edge, about where its middle used to sit on a tall screen, but never over the HUD's
+     objective bar (whose bottom toasts.ts tracks as --toast-top), which it covered on short screens. */
+  top: max(calc(28% - 56px), var(--toast-top, 96px));
+  transform: translateX(-50%);
   padding: 14px 26px;
   border-radius: 16px;
   background: rgba(19, 36, 58, 0.94);
@@ -503,7 +505,7 @@ body {
 
 @keyframes banner-in {
   from {
-    transform: translate(-50%, -50%) scale(0.6);
+    transform: translateX(-50%) scale(0.6);
     opacity: 0;
   }
 }

@@ -1,3 +1,5 @@
+import { placeUnderHud } from './toasts';
+
 interface Message {
   title: string;
   body: string;
@@ -57,12 +59,13 @@ export class Banner {
     this.chest.textContent = message.chest;
     this.chest.hidden = message.chest === '';
     this.el.hidden = false;
+    placeUnderHud(this.el.parentElement);
     // Restart the entrance animation.
     this.el.classList.remove('in');
     void this.el.offsetWidth;
     this.el.classList.add('in');
-    // The banner is centred on its top edge (translate -50%), so its bottom is half its height below that.
-    if (this.avoid) this.avoid.style.top = `${Math.round(this.el.offsetTop + this.el.offsetHeight / 2 + 10)}px`;
+    // Toasts go just under the banner while it shows.
+    if (this.avoid) this.avoid.style.top = `${Math.round(this.el.offsetTop + this.el.offsetHeight + 10)}px`;
     // Later messages in a burst get a little less time each, so a pile of them doesn't drag on.
     setTimeout(() => this.next(), this.queue.length > 0 ? Math.min(message.ms, 2200) : message.ms);
   }

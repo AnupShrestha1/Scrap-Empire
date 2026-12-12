@@ -31,22 +31,13 @@ export class Toasts {
       return;
     }
     if (this.shown.length >= MAX_SHOWN) this.remove(this.shown[0]!);
-    this.placeUnderHud();
+    placeUnderHud(this.root.parentElement);
     const el = document.createElement('div');
     el.className = `toast toast-${kind}`;
     el.textContent = text;
     this.root.append(el);
     const toast: Toast = { el, text, timer: setTimeout(() => this.remove(toast), SHOW_MS) };
     this.shown.push(toast);
-  }
-
-  /** Keeps the toasts clear of the objective bar, which wraps to two lines on narrow screens. */
-  private placeUnderHud(): void {
-    const layer = this.root.parentElement;
-    const hud = layer?.querySelector<HTMLElement>('.hud');
-    if (!layer || !hud || hud.offsetParent === null) return;
-    const bottom = hud.getBoundingClientRect().bottom - layer.getBoundingClientRect().top;
-    this.root.style.setProperty('--toast-top', `${Math.round(bottom + 6)}px`);
   }
 
   private remove(toast: Toast): void {
@@ -56,4 +47,15 @@ export class Toasts {
     clearTimeout(toast.timer);
     toast.el.remove();
   }
+}
+
+/**
+ * Sets --toast-top on the UI layer to just under the HUD's objective bar, which wraps to two or more lines
+ * on narrow screens, so the toasts and the milestone banner (which both read it) stay clear of it.
+ */
+export function placeUnderHud(layer: HTMLElement | null): void {
+  const hud = layer?.querySelector<HTMLElement>('.hud');
+  if (!layer || !hud || hud.offsetParent === null) return;
+  const bottom = hud.getBoundingClientRect().bottom - layer.getBoundingClientRect().top;
+  layer.style.setProperty('--toast-top', `${Math.round(bottom + 6)}px`);
 }
