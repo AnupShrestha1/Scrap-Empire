@@ -54,6 +54,8 @@ const EDGE_CHECK_PX = 160;
 /** Height of a pad title box, near enough, for overlap checks. */
 const PAD_TITLE_H = 40;
 const MAX_COINS = 8;
+/** Furthest (px) a truck's order bubble slides down to clear the HUD before it hides instead. */
+const ORDER_SLIDE_PX = 90;
 
 /**
  * World-pinned DOM text (prices, orders, "+$12"). HTML text stays sharp and readable at any canvas
@@ -152,10 +154,14 @@ export class Labels implements LabelMaker {
     }
   }
 
+  /** Order bubbles slid below the HUD this frame (slideBelow), so they don't pile up on each other. */
+  private readonly slid: Box[] = [];
+
   update(camera: THREE.Camera, width: number, height: number, dt: number): void {
     this.measureBlockers(width, height, dt);
     const player = this.playerBox(camera, width, height);
     const pads: Placed[] = [];
+    this.slid.length = 0;
     for (const label of this.labels) {
       const at = label.visible && label.el.textContent !== '' && shown(label.owner) ? this.project(label.at, camera, width, height) : null;
       if (at && label.el.classList.contains('pad-title')) {
@@ -173,6 +179,9 @@ export class Labels implements LabelMaker {
         const w = this.widthOf(label.el);
         at.x = Math.min(Math.max(at.x, w / 2 + EDGE_PX), width - w / 2 - EDGE_PX);
       }
+      // A truck's order is worth keeping in view: one tucked under the objective bar slides down below it,
+      // over its truck, when that's only a little way.
+      if (at && label.el.classList.contains('order')) this.slideBelow(label.el, at);
       // Never printed through a HUD control: hidden while under one.
       const show = at !== null && !this.overlaps(label.el, at.x, at.y, this.blockers);
       if (show) {
@@ -281,6 +290,22 @@ export class Labels implements LabelMaker {
     const right = x + w / 2;
     const top = y - h;
     return near.some((b) => left < b.right && right > b.left && top < b.bottom && y > b.top);
+  }
+
+  /** Moves a label at `at` down out from under the HUD controls it overlaps, if that's at most ORDER_SLIDE_PX. */
+  private slideBelow(el: HTMLElement, at: { x: number; y: number }): void {
+    if (!this.overlaps(el, at.x, at.y, this.blockers)) return;
+    const { w, h } = this.sizeOf(el);
+    const left = at.x - w / 2;
+    const right = at.x + w / 2;
+    const under = this.blockers.filter((b) => left < b.right && right > b.left && at.y - h < b.bottom && at.y > b.top);
+    const y = Math.max(...under.map((b) => b.bottom)) + h + 4;
+    if (y - at.y > ORDER_SLIDE_PX) return;
+    // They'd all line up under the bar: the first keeps the spot, any it would cover hide as before.
+    const box = { left, top: y - h, right, bottom: y };
+    if (this.slid.some((b) => box.left < b.right && box.right > b.left && box.top < b.bottom && box.bottom > b.top)) return;
+    this.slid.push(box);
+    at.y = y;
   }
 
   /** Fades a label that covers the player, so the character stays in sight behind it. */
