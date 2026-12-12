@@ -30,6 +30,9 @@ export function padTitle(label: Label, name: string, price: string, locked: bool
  */
 export function commitInstances(mesh: THREE.InstancedMesh, count: number): void {
   mesh.count = count;
+  // Hidden while empty: three.js still issues a draw call (and a shadow one) for zero instances, and a
+  // late yard has dozens of empty ones (every character's stack has a mesh per item type).
+  mesh.visible = count > 0;
   if (count === 0) return;
   const matrices = mesh.instanceMatrix;
   matrices.clearUpdateRanges();

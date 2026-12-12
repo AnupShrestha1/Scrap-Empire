@@ -264,7 +264,7 @@ export class BinProp {
     this.rimColor = ITEM_COLORS[item];
     this.root.add(mesh(mergeGeometries(walls)!, COLORS.binWall), this.rim);
     this.bars = new THREE.InstancedMesh(ITEM_GEOMETRY[item], itemMaterial(item), slots);
-    this.bars.castShadow = true;
+    // Inside the bin's walls, so no shadow of their own (the shadow pass redraws every caster each frame).
     this.bars.receiveShadow = true;
     this.root.add(this.bars);
     this.fill(0);
@@ -306,8 +306,10 @@ export class PileProp {
     this.root.add(mesh(new THREE.BoxGeometry(width, 0.12, 0.9).translate(0, 0.06, 0), 0xb08050));
     items.forEach((item) => {
       const im = new THREE.InstancedMesh(ITEM_GEOMETRY[item], itemMaterial(item), perItem);
-      im.castShadow = true;
+      // Small and on a pallet: no shadow of their own, which keeps the shadow pass short in a busy factory.
+      im.receiveShadow = true;
       im.count = 0;
+      im.visible = false;
       this.meshes.set(item, im);
       this.root.add(im);
     });
@@ -329,7 +331,7 @@ export class PileProp {
       commitInstances(im, n);
       column++;
     }
-    for (const [item, im] of this.meshes) if (!used.includes(item)) im.count = 0;
+    for (const [item, im] of this.meshes) if (!used.includes(item)) commitInstances(im, 0);
   }
 }
 

@@ -249,9 +249,10 @@ export class Character {
     let mesh = this.stackMeshes.get(item);
     if (!mesh) {
       mesh = new THREE.InstancedMesh(itemGeometry(item), itemMaterial(item), MAX_SHOWN);
-      mesh.castShadow = true;
+      // On the character's back, inside its own shadow: none of its own.
       mesh.frustumCulled = false;
       mesh.count = 0;
+      mesh.visible = false;
       this.stackMeshes.set(item, mesh);
       this.stack.add(mesh);
     }

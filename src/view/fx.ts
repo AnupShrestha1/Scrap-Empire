@@ -27,6 +27,7 @@ export class Puffs {
     const material = new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true });
     this.root = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 0), material, max);
     this.root.count = 0;
+    this.root.visible = false;
     this.root.frustumCulled = false;
   }
 
@@ -135,7 +136,8 @@ export class Flyers {
     for (const item of items) {
       const mesh = new THREE.InstancedMesh(itemGeometry(item), itemMaterial(item), max);
       mesh.count = 0;
-      mesh.castShadow = true;
+      mesh.visible = false;
+      // In the air for a moment only: not worth a draw in the shadow pass.
       mesh.frustumCulled = false;
       this.meshes.set(item, mesh);
       this.root.add(mesh);

@@ -73,6 +73,7 @@ export class FieldView {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.count = 0;
+      mesh.visible = false;
       mesh.frustumCulled = false;
       this.meshes[i] = mesh;
       scene.add(mesh);
