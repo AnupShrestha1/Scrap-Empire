@@ -87,12 +87,23 @@ export class FactoryView implements View {
           parts.mixer = mixer;
           parts.action = mixer.clipAction(clip);
         }
+        // The clip moves the piston's arm and top; the machine and the piston's base stand still: one mesh.
+        const moving = new Set(clip?.tracks.map((track) => track.name.split('.')[0]) ?? []);
+        mergeInto(machine, meshesUnder(machine).filter((m) => !moving.has(m.name)));
       } else {
         // The can line: a robot arm beside the machine.
         const arm = fitToFootprint(models.get('robotArm'), 0.8);
         arm.position.set(0, 0, 0.95);
         machine.add(arm);
         parts.arm = arm.getObjectByName('element-b') ?? arm;
+        // Nine parts, only one joint moving: draw the swinging part (with the claws it carries) as one mesh
+        // and the machine with the arm's base as another.
+        if (parts.arm !== arm) {
+          const swinging = meshesUnder(parts.arm);
+          const fixed = meshesUnder(machine).filter((m) => !swinging.includes(m));
+          mergeInto(parts.arm, swinging);
+          mergeInto(machine, fixed);
+        }
       }
       const ghost = new PadProp(1.6, 1.6, String(i + 1), 0x6b6f8a).root;
       ghost.position.set(spot.x, 0.14, spot.z);
@@ -192,6 +203,45 @@ export class FactoryView implements View {
   /** The pallet a line's products stack on. */
   outputPoint(lineId: string): THREE.Vector3 | undefined {
     return this.lines.find((p) => p.def.id === lineId)?.pile.root.position.clone().setY(0.4);
+  }
+}
+
+/** Every mesh under `root` (itself included), skipping ones already merged away. */
+function meshesUnder(root: THREE.Object3D): THREE.Mesh[] {
+  const list: THREE.Mesh[] = [];
+  root.traverse((o) => {
+    if (o instanceof THREE.Mesh && !Array.isArray(o.material) && o.layers.isEnabled(0)) list.push(o);
+  });
+  return list;
+}
+
+/** A render layer no camera looks at: parts moved here stay in the tree (joints, animation) but aren't drawn. */
+const MERGED_AWAY = 31;
+
+/**
+ * Draws `sources` as one mesh per material, a child of `target` (so it moves with it), and stops drawing
+ * the originals by moving them to a layer no camera renders. The node tree is left as it is, so joints
+ * keep turning whatever hangs off them. Cuts a model's draw calls (and its shadow ones) to one or two.
+ */
+function mergeInto(target: THREE.Object3D, sources: readonly THREE.Mesh[]): void {
+  if (sources.length < 2) return;
+  target.updateWorldMatrix(true, true);
+  const toTarget = target.matrixWorld.clone().invert();
+  const byMaterial = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  for (const m of sources) {
+    let g = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(toTarget, m.matrixWorld));
+    if (g.index) g = g.toNonIndexed();
+    for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position!.count * 2), 2));
+    const material = m.material as THREE.Material;
+    byMaterial.set(material, [...(byMaterial.get(material) ?? []), g]);
+    m.layers.set(MERGED_AWAY);
+  }
+  for (const [material, list] of byMaterial) {
+    const merged = new THREE.Mesh(mergeGeometries(list)!, material);
+    merged.castShadow = true;
+    merged.receiveShadow = true;
+    target.add(merged);
   }
 }
 
