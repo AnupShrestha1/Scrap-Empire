@@ -603,6 +603,9 @@ export class HintArrow {
   private readonly edge: HTMLDivElement;
   private readonly target = new THREE.Vector3();
   private readonly v = new THREE.Vector3();
+  /** The HUD's bottom edge (CSS px), measured now and then: an arrow tip behind the HUD counts as off screen. */
+  private hudBottom = 0;
+  private measureIn = 0;
 
   constructor(
     private readonly stations: readonly StationDef[],
@@ -610,7 +613,7 @@ export class HintArrow {
     private readonly hints: () => boolean,
     /** Whether the arrow may show at all (not while the menu is up). */
     private readonly active: () => boolean,
-    uiLayer: HTMLElement,
+    private readonly uiLayer: HTMLElement,
     /** The canvas size in CSS pixels. */
     private readonly size: () => { width: number; height: number },
   ) {
@@ -663,6 +666,8 @@ export class HintArrow {
     this.root.position.copy(point).setY(point.y + 0.35 + Math.abs(Math.sin(timeMs / 230)) * 0.4);
     this.root.quaternion.copy(camera.quaternion);
     this.placeEdge(point, camera);
+    // One arrow at a time: the edge one stands in while the world one is off screen or behind the HUD.
+    this.root.visible = this.edge.hidden === true;
   }
 
   /**
@@ -715,7 +720,14 @@ export class HintArrow {
     const top = EDGE_MARGIN.top;
     const bottom = height - EDGE_MARGIN.bottom;
     const inset = ON_SCREEN_INSET;
-    if (!behind && x >= inset && x <= width - inset && y >= inset && y <= height - inset) {
+    // The objective bar and cash chip cover the top of the screen (most of it on short screens): an arrow
+    // behind them can't be seen, so point at it from the edge instead.
+    if (--this.measureIn <= 0) {
+      this.measureIn = 30;
+      const hud = this.uiLayer.querySelector<HTMLElement>('.hud');
+      this.hudBottom = hud && hud.offsetParent !== null ? hud.getBoundingClientRect().bottom - this.uiLayer.getBoundingClientRect().top : 0;
+    }
+    if (!behind && x >= inset && x <= width - inset && y >= Math.max(inset, this.hudBottom) && y <= height - inset) {
       this.edge.hidden = true;
       return;
     }
