@@ -1,9 +1,7 @@
-import '@fontsource/lilita-one/latin-400.css';
-import '@fontsource/nunito/latin-800.css';
-import '@fontsource/nunito/latin-900.css';
-import '@fontsource/lilita-one/latin-ext-400.css';
-import '@fontsource/nunito/latin-ext-800.css';
-import '@fontsource/nunito/latin-ext-900.css';
+// Every subset, each with its unicode-range: a browser downloads only the ones on screen (latin-ext for ğ, ł…).
+import '@fontsource/lilita-one/400.css';
+import '@fontsource/nunito/800.css';
+import '@fontsource/nunito/900.css';
 import './ui/styles.css';
 import { Vector2 } from 'three';
 import type { GameContext } from './context';

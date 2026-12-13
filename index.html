@@ -126,7 +126,7 @@
     <script>
       // Tips while the game loads, one every few seconds (main.ts stops them when it's ready).
       (function () {
-        // In the player's language (de, es, fr, it, pt, tr) when there's a translation; main.ts takes over from there.
+        // In the player's language (de, es, fr, it, pl, pt, tr) when there's a translation; main.ts takes over from there.
         var lang = (new URLSearchParams(location.search).get('lang') || navigator.language || 'en').slice(0, 2).toLowerCase();
         var local = {
           de: {
@@ -163,6 +163,18 @@
               'I <b>camion acquirenti</b> pagano più della bancarella per i prodotti che ordinano.',
               'Assumi una <b>squadra</b> alla baracca: manda avanti tutto anche quando non ci sei.',
               'Metalli rari come <b>oro</b> e <b>platino</b> compaiono potenziando l’Estrazione.',
+            ],
+          },
+          pl: {
+            status: 'Ładowanie…',
+            retry: 'Spróbuj ponownie',
+            tips: [
+              'Przejdź po złomie, by go <b>zebrać</b>; magnes przyciąga pobliskie części.',
+              'Napełnij <b>niszczarkę</b>, potem odbierz metal z jej pojemnika.',
+              'Postój chwilę na <b>polu</b>, by kupić, zbudować lub sprzedać.',
+              '<b>Ciężarówki kupców</b> płacą więcej niż stragan za produkty, które zamawiają.',
+              'Zatrudnij <b>ekipę</b> w chatce: prowadzi złomowisko, nawet gdy cię nie ma.',
+              'Rzadkie metale jak <b>złoto</b> i <b>platyna</b> pojawiają się po ulepszeniu Wydobycia.',
             ],
           },
           tr: {
