@@ -12,3 +12,6 @@ assets-src/
 
 # Preview videos are large; kept locally, uploaded to CrazyGames by hand.
 store-assets/**/*.mp4
+
+# The zip built for the CrazyGames upload.
+dist-crazygames-upload.zip

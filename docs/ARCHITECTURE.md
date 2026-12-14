@@ -95,7 +95,7 @@ interface Platform {
 - Keyboard keys are read by `KeyboardEvent.code`. Arrow keys and Space call `preventDefault` so the CrazyGames page doesn't scroll.
 - Touch mode switches on at the first touch event (not by guessing from the browser's user agent) and shows the floating joystick.
 
-**D13. Text.** Every UI string lives in `src/i18n/en.ts` and is used through `t('storage.full', { item })`. v1 ships English only; the locale comes from the SDK later.
+**D13. Text.** Every UI string lives in `src/i18n/en.ts` and is used through `t('storage.full', { item })`. Translations (`de`, `es`, `fr`, `it`, `pl`, `pt`, `ru`, `tr`) have the same keys and placeholders, which `tests/i18n.test.ts` checks. `setLocale` picks one from the platform locale (or `?lang=`), falling back to English, and sets the number format and the page's `lang`. Polish, Russian and Turkish set titles in Nunito Black, because Lilita One lacks their letters.
 
 ## 3. How the systems connect
 

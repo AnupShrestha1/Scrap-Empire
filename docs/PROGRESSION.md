@@ -148,7 +148,7 @@ Scale everything about ×4 (prices, costs, rewards) so totals climb into the tho
 
 The objective chain is rewritten around the beats in section 3. Each objective points at the newest unlock, pays more (scaled ×4), and some pay special rewards (the free employee, a free Magnet level). After the first ten minutes they become **goals**: rotating tasks such as "Fill 3 truck orders", "Shred 200 scrap" or "Hire 3 employees", each with a chest.
 
-### 4.9 Return hooks (later)
+### 4.9 Return hooks (built)
 
 - **Offline earnings**, already approved: employees keep working, capped at 2 hours. Shown on return as "While you were away: +$1,240".
 - An optional rewarded ad to double offline earnings (M5).
@@ -160,7 +160,7 @@ Small enough to take in two steps, each checked with the balance runner against 
 - **P1 — Hook and economy (built 2026-11-01):** Scrap Dealer, the six metals and Extraction (section 7), line slots with recipe pads and the twelve products, six bins, business levels 1–8, warm shredder, bigger numbers, rewritten early objectives, free first employee, scripted first truck.
 - **P2 — Reveal and milestones (built 2026-11-01):** hidden, teased and active states, unlock moments (camera pan, fence drop), level chests and banners, "Next unlock" HUD, rotating goals. (Coin juice is already in from R2.)
 
-Offline earnings come after, as already planned.
+Offline earnings and the rewarded double came after, and are built.
 
 ## 6. Decisions for you
 

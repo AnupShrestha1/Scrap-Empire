@@ -7,6 +7,7 @@ import { fr } from './fr';
 import { it } from './it';
 import { pl } from './pl';
 import { pt } from './pt';
+import { ru } from './ru';
 import { tr } from './tr';
 
 export type StringKey = keyof typeof en;
@@ -15,7 +16,7 @@ export type StringParams = Readonly<Record<string, string | number>>;
 export type Strings = Readonly<Record<StringKey, string>>;
 
 /** The languages besides English, by their two-letter code. */
-export const LANGUAGES: Readonly<Record<string, Strings>> = { de, es, fr, it, pl, pt, tr };
+export const LANGUAGES: Readonly<Record<string, Strings>> = { de, es, fr, it, pl, pt, ru, tr };
 
 let strings: Strings = en;
 let language = 'en';

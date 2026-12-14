@@ -126,7 +126,7 @@
     <script>
       // Tips while the game loads, one every few seconds (main.ts stops them when it's ready).
       (function () {
-        // In the player's language (de, es, fr, it, pl, pt, tr) when there's a translation; main.ts takes over from there.
+        // In the player's language (de, es, fr, it, pl, pt, ru, tr) when there's a translation; main.ts takes over from there.
         var lang = (new URLSearchParams(location.search).get('lang') || navigator.language || 'en').slice(0, 2).toLowerCase();
         var local = {
           de: {
@@ -175,6 +175,18 @@
               '<b>Ciężarówki kupców</b> płacą więcej niż stragan za produkty, które zamawiają.',
               'Zatrudnij <b>ekipę</b> w chatce: prowadzi złomowisko, nawet gdy cię nie ma.',
               'Rzadkie metale jak <b>złoto</b> i <b>platyna</b> pojawiają się po ulepszeniu Wydobycia.',
+            ],
+          },
+          ru: {
+            status: 'Загрузка…',
+            retry: 'Повторить',
+            tips: [
+              'Пройди по лому, чтобы <b>собрать</b> его; магнит притягивает детали рядом.',
+              'Загрузи <b>шредер</b>, потом забери металл из его лотка.',
+              'Постой немного на <b>площадке</b>, чтобы купить, построить или продать.',
+              '<b>Грузовики покупателей</b> платят за заказанную продукцию больше прилавка.',
+              'Найми <b>команду</b> у домика: она ведёт дела, даже когда тебя нет.',
+              'Редкие металлы, как <b>золото</b> и <b>платина</b>, появляются с улучшением Добычи.',
             ],
           },
           tr: {

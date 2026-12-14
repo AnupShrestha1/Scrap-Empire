@@ -91,6 +91,10 @@ export class Hud {
     this.dropButton.addEventListener('pointerdown', (e) => e.stopPropagation());
     layer.append(wallet, bar, buttons, this.dropButton);
     this.refreshButtons();
+    // Longer words (Russian "Бросить", German) would touch the circle's edge: shrink the label to fit inside it.
+    const fitDrop = (): void => fitLabel(this.dropButton);
+    void document.fonts?.ready.then(fitDrop);
+    window.addEventListener('resize', fitDrop);
   }
 
   update(state: GameState): void {
@@ -153,4 +157,17 @@ function iconButton(onClick: () => void): HTMLButtonElement {
   // Don't let a tap on the button also start the joystick underneath.
   b.addEventListener('pointerdown', (e) => e.stopPropagation());
   return b;
+}
+
+/** Shrinks a round button's text label until it sits well inside the circle (at most 78% of its width). */
+function fitLabel(button: HTMLElement): void {
+  const label = button.querySelector('span');
+  if (!label) return;
+  label.style.fontSize = '';
+  const room = button.clientWidth * 0.78;
+  const width = label.getBoundingClientRect().width;
+  if (room > 0 && width > room) {
+    const size = parseFloat(getComputedStyle(label).fontSize);
+    label.style.fontSize = `${Math.max(10, Math.floor((size * room) / width))}px`;
+  }
 }

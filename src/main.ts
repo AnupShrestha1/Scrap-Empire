@@ -117,13 +117,18 @@ async function boot(): Promise<void> {
   const welcome = (away: number) => {
     const result = sim.applyOffline(away);
     if (result) {
-      // A rewarded video interrupts play: gameplay stops for it and starts again after.
+      // A rewarded video interrupts play: the yard stands still and gameplay stops for it, then both resume.
       const double = platform.rewardedAds
         ? async () => {
+            const wasPaused = world.paused;
+            world.paused = true;
             platform.gameplayStop();
-            const ok = await platform.rewardedBreak();
-            platform.gameplayStart();
-            return ok;
+            try {
+              return await platform.rewardedBreak();
+            } finally {
+              world.paused = wasPaused;
+              if (!wasPaused) platform.gameplayStart();
+            }
           }
         : undefined;
       world.showOffline(result, double);

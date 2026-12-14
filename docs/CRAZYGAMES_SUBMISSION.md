@@ -5,7 +5,7 @@ How Scrap Empire meets the CrazyGames requirements (docs.crazygames.com/requirem
 ## Build
 
 - `npm run build:cg` builds into `dist-crazygames/`. Zip the folder's contents, with `index.html` at the top level.
-- Size: about 2.9 MB and 42 files, with relative paths only. The limits are 50 MB initial download (20 MB for the mobile homepage) and 1,500 files.
+- Size: about 3.2 MB and 58 files (fonts for every language are included; a browser downloads only the ones it needs), with relative paths only. The limits are 50 MB initial download (20 MB for the mobile homepage) and 1,500 files.
 
 ## Submission form
 
@@ -16,6 +16,7 @@ How Scrap Empire meets the CrazyGames requirements (docs.crazygames.com/requirem
   - Q (or the Drop button) to drop what you carry.
   - Esc or P for settings.
   - On touch screens, drag on the left of the screen to walk, and use the Drop button to drop what you carry. Stand still on a pad to buy, build or sell.
+- **Languages:** English, Spanish, Portuguese (Brazil), French, German, Italian, Polish, Russian, Turkish.
 - **Multiplayer:** none. **Account login:** none; everyone plays as a guest. **In-game purchases:** none.
 - **Assets:**
   - Three covers with only the title as text: 1920×1080, 800×1200 and 800×800.
@@ -39,6 +40,9 @@ How Scrap Empire meets the CrazyGames requirements (docs.crazygames.com/requirem
   - Phone or desktop comes from the SDK's `systemInfo.device.type`, not from touch support.
   - The canvas pixel ratio is capped for low-end devices.
   - The game rules run at a fixed tick, so 144 Hz screens play the same as 60 Hz ones.
+- **Language:** picked from the SDK's `systemInfo.locale` (English if there is no translation), with numbers in the local format. `?lang=xx` overrides it for testing.
+- **Rewarded video:** the yard pauses and gameplayStop is sent for the whole video; audio mutes only from adStarted. No reward on adError. The Double button exists only while ads are on, so Basic Launch (ads disabled) never shows a dead button.
+- **happytime:** only at the biggest milestones (business levels 3, 5, 7 and 10), as the SDK asks it to be used sparingly.
 - **Layout:** text is legible at 821×462, the smallest desktop window. No fullscreen button (the portal provides one), no external links, and no other portals' branding.
 - **Ads:**
   - None during the Basic Launch (`ADS_LIVE = false` in `src/platform/crazygames.ts`).

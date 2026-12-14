@@ -56,6 +56,9 @@ const COMBO_CHIME = 5;
 /** Least time between two "Full!" bubbles. */
 const FULL_GAP_MS = 1500;
 
+/** Level-ups big enough for CrazyGames' happytime, which asks to be used sparingly: factory, titanium, platinum, top level. */
+const HAPPY_LEVELS: ReadonlySet<number> = new Set([3, 5, 7, 10]);
+
 /** Draws the yard in 3D from simulation state, and feeds input into the simulation each frame. */
 export class World {
   readonly renderer: THREE.WebGLRenderer;
@@ -608,7 +611,7 @@ export class World {
           t(`unlock.${event.level}` as StringKey),
           event.chest > 0 ? t('banner.chest', { amount: cash(event.chest) }) : '',
         );
-        this.ctx.platform.happytime();
+        if (HAPPY_LEVELS.has(event.level)) this.ctx.platform.happytime();
         this.ctx.platform.progress(gameProgress(event.level));
         if (event.chest > 0) {
           this.labels.coinBurst(this.player.root.position.clone().setY(1.5), this.camera, this.width, this.height, event.chest);
