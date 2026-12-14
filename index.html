@@ -27,7 +27,27 @@
           var status = loader.querySelector('.status');
           if (status) status.textContent = 'The game could not start.';
           var tip = loader.querySelector('.tip');
-          if (tip) tip.textContent = errors.length ? errors.slice(0, 3).join(' · ') : 'It took too long to load. Please try again.';
+          if (!tip) return;
+          tip.textContent = errors.length ? errors.slice(0, 3).join(' · ') : 'It took too long to load. Please try again.';
+          // For the developer: how the host answers for a few of the game's files, so one screenshot shows
+          // whether it serves files beside index.html, in folders, or neither.
+          var script = document.querySelector('script[defer][src]');
+          var probes = ['favicon.svg', 'models/CREDITS.md', script ? script.getAttribute('src').replace(/^\.\//, '') : ''];
+          var lines = [];
+          var next = function (i) {
+            if (i >= probes.length || !probes[i] || typeof fetch !== 'function') {
+              var info = document.createElement('div');
+              info.style.cssText = 'margin-top:8px;font:12px/1.4 monospace;opacity:.75;word-break:break-all';
+              info.textContent = location.href.split('?')[0] + (document.baseURI !== location.href ? ' (base ' + document.baseURI + ')' : '') + ' — ' + lines.join(' · ');
+              tip.appendChild(info);
+              return;
+            }
+            fetch(probes[i], { cache: 'no-store' }).then(
+              function (r) { lines.push(probes[i] + ' ' + r.status); next(i + 1); },
+              function (e) { lines.push(probes[i] + ' ' + (e && e.message ? e.message : 'failed')); next(i + 1); },
+            );
+          };
+          next(0);
         }, 20000);
       })();
     </script>

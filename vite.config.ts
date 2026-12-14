@@ -45,6 +45,9 @@ export default defineConfig(({ mode }) => ({
     target: 'es2022',
     outDir: PORTAL_SDK[mode] ? `dist-${mode}` : 'dist',
     chunkSizeWarningLimit: 2000,
+    // Script, stylesheet and fonts sit next to index.html: the CrazyGames preview served index.html but
+    // not files from an assets/ folder ("could not load index-….js"), whatever the zip tool.
+    assetsDir: '',
     // One self-contained file (see classicScript): no module preloads, no chunks.
     modulePreload: false,
     cssCodeSplit: false,
