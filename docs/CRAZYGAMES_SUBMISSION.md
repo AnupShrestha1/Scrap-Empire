@@ -56,5 +56,4 @@ How Scrap Empire meets the CrazyGames requirements (docs.crazygames.com/requirem
 ## Store assets (`store-assets/crazygames/`)
 
 - `cover-landscape-1920x1080.png`, `cover-portrait-800x1200.png` and `cover-square-800x800.png` are rendered from the game, with the title as the only text.
-- `video-landscape-1920x1080.mp4` is 18.5 s, silent, 30 fps H.264. Its first frame is the landscape cover. It isn't committed, because of its size (32 MB).
-- Still needed: the 1080p portrait video (2:3).
+- `video-landscape-1920x1080.mp4` (35 MB) and `video-portrait-1080x1620.mp4` (31 MB, 2:3) are 18.0 s, silent, 30 fps H.264, recorded from the game at real speed with no HUD. Each opens on its cover (0.5 s), then cuts between shots: collecting scrap at the dump, a close-up of the shredders, unloading metal into the bins, the factory's robot arms, trucks loading and driving off, a close-up of the character changing outfits, and a pull-back over the busy yard. No text, cursor, black frames or speed-up. They aren't committed, because of their size.
