@@ -32,7 +32,7 @@
           // For the developer: how the host answers for a few of the game's files, so one screenshot shows
           // whether it serves files beside index.html, in folders, or neither.
           var script = document.querySelector('script[defer][src]');
-          var probes = ['favicon.svg', 'models/CREDITS.md', script ? script.getAttribute('src').replace(/^\.\//, '') : ''];
+          var probes = ['favicon.svg', 'models-CREDITS.md', script ? script.getAttribute('src').replace(/^\.\//, '') : ''];
           var lines = [];
           var next = function (i) {
             if (i >= probes.length || !probes[i] || typeof fetch !== 'function') {

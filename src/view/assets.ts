@@ -46,12 +46,14 @@ export interface Models {
 /** Loads every model in parallel; `onProgress` gets 0..1. */
 export async function loadModels(onProgress?: (done: number) => void): Promise<Models> {
   const loader = new GLTFLoader();
-  const base = `${import.meta.env.BASE_URL}models/`;
+  // Builds keep every file at the top level (see flatModels in vite.config.ts): car-kit/x.glb is car-kit-x.glb.
+  const url = (file: string) =>
+    import.meta.env.DEV ? `${import.meta.env.BASE_URL}models/${file}` : `${import.meta.env.BASE_URL}${file.replace('/', '-')}`;
   const keys = Object.keys(MODEL_FILES) as ModelKey[];
   let loaded = 0;
   const entries = await Promise.all(
     keys.map(async (key) => {
-      const gltf = await loader.loadAsync(base + MODEL_FILES[key]);
+      const gltf = await loader.loadAsync(url(MODEL_FILES[key]));
       prepare(gltf, MODEL_FILES[key].split('/')[0]!);
       onProgress?.(++loaded / keys.length);
       return [key, gltf] as const;

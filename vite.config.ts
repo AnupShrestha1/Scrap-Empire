@@ -1,4 +1,5 @@
 import { defineConfig, type Plugin } from 'vitest/config';
+import { flatModels } from './build/flat-models.mjs';
 
 /** The portal's SDK script, added to <head> only for its build (`--mode crazygames`). */
 const PORTAL_SDK: Readonly<Record<string, string>> = {
@@ -39,7 +40,7 @@ function classicScript(): Plugin {
 export default defineConfig(({ mode }) => ({
   // Portals require relative paths.
   base: './',
-  plugins: [portalSdk(mode), classicScript()],
+  plugins: [portalSdk(mode), classicScript(), flatModels()],
   server: { port: 5173, strictPort: true },
   build: {
     target: 'es2022',
