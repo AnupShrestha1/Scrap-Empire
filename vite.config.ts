@@ -16,15 +16,39 @@ function portalSdk(mode: string): Plugin {
   };
 }
 
+/**
+ * Ships the game as one plain deferred script instead of an ES module. Browsers fetch module scripts under
+ * strict rules (a JavaScript MIME type, CORS headers, no sandboxed "null" origin) and drop them silently
+ * when a host breaks one, which left the game stuck on its loading screen in the CrazyGames preview. A
+ * plain script runs the same code without those rules; so does a stylesheet without `crossorigin`.
+ */
+function classicScript(): Plugin {
+  return {
+    name: 'classic-script',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) =>
+        html
+          .replace(/<script type="module" crossorigin src=/g, '<script defer src=')
+          .replace(/<link rel="stylesheet" crossorigin href=/g, '<link rel="stylesheet" href='),
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   // Portals require relative paths.
   base: './',
-  plugins: [portalSdk(mode)],
+  plugins: [portalSdk(mode), classicScript()],
   server: { port: 5173, strictPort: true },
   build: {
     target: 'es2022',
     outDir: PORTAL_SDK[mode] ? `dist-${mode}` : 'dist',
     chunkSizeWarningLimit: 2000,
+    // One self-contained file (see classicScript): no module preloads, no chunks.
+    modulePreload: false,
+    cssCodeSplit: false,
+    rollupOptions: { output: { format: 'iife', inlineDynamicImports: true } },
   },
   test: {
     include: ['tests/**/*.test.ts'],

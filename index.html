@@ -4,6 +4,33 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>Scrap Empire Tycoon</title>
+    <script>
+      // If the game's code never starts (a file the host refused, or a crash before startup), the loading
+      // screen says so after 20 s, with the browser's reason, instead of turning forever. main.ts sets
+      // __scrapStarted as soon as it runs; failures after that are reported by its own boot().catch.
+      (function () {
+        var errors = [];
+        addEventListener('error', function (e) {
+          var t = e.target;
+          var file = t && t !== window && (t.src || t.href);
+          errors.push(file ? 'could not load ' + String(file).split('/').pop() : String(e.message || 'script error'));
+        }, true);
+        addEventListener('unhandledrejection', function (e) {
+          errors.push(String((e.reason && e.reason.message) || e.reason));
+        });
+        setTimeout(function () {
+          if (window.__scrapStarted) return;
+          var loader = document.getElementById('loader');
+          if (!loader) return;
+          clearInterval(window.__loaderTips);
+          loader.classList.add('failed');
+          var status = loader.querySelector('.status');
+          if (status) status.textContent = 'The game could not start.';
+          var tip = loader.querySelector('.tip');
+          if (tip) tip.textContent = errors.length ? errors.slice(0, 3).join(' · ') : 'It took too long to load. Please try again.';
+        }, 20000);
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <style>
       /* The loading screen: inline so it shows the moment the page opens, before the game's code arrives. */

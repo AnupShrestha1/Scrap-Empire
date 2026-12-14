@@ -32,6 +32,9 @@ import { ProfileEditor } from './ui/profile';
 import { isTouchDevice, setTouchDevice } from './device';
 import { MenuScene } from './view/menuScene';
 
+// Tells index.html's watchdog the code arrived and ran: from here on, boot() reports its own failures.
+(window as unknown as { __scrapStarted?: boolean }).__scrapStarted = true;
+
 // The loading screen lives in index.html, so it shows before this code arrives; this drives its bar.
 const loader = document.getElementById('loader');
 const loaderFill = loader?.querySelector<HTMLElement>('.fill');
