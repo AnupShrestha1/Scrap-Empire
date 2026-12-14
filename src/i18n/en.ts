@@ -1,6 +1,6 @@
 /** English UI text, and the fallback for any other language. Every player-facing string lives here; es.ts and pt.ts translate the same keys. */
 export const en = {
-  'boot.error': 'Scrap Empire could not start. Please reload the page.',
+  'boot.error': 'Scrap Empire Tycoon could not start. Please reload the page.',
   'item.scrap': 'Scrap',
   'item.iron': 'Iron',
   'item.aluminium': 'Aluminium',
@@ -130,7 +130,7 @@ export const en = {
   'howto.dropTouch': 'The Drop button',
   'howto.settings': 'Settings',
   'howto.settingsKeys': 'Esc or P',
-  'about.title': 'Scrap Empire',
+  'about.title': 'Scrap Empire Tycoon',
   'about.label': 'About this game',
   'about.save': 'Your progress saves automatically.',
   'about.credits': 'Made with three.js (MIT). 3D models by Kenney (CC0). Fonts: Lilita One and Nunito (SIL Open Font License).',
@@ -201,7 +201,7 @@ export const en = {
   'next.10': 'Top upgrades',
   'hud.next': 'Next: {what}',
   'rotate.title': 'Turn your phone sideways',
-  'rotate.body': 'Scrap Empire plays in landscape.',
+  'rotate.body': 'Scrap Empire Tycoon plays in landscape.',
   'hud.level': 'Lv {level}',
   'hud.income': '+${rate}/s',
   'upgradeName.carry': 'Carry capacity',

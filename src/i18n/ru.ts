@@ -5,7 +5,7 @@ import type { Strings } from './index';
  * agree with a number (Russian plurals change with it).
  */
 export const ru: Strings = {
-  'boot.error': 'Не удалось запустить Scrap Empire. Обнови страницу.',
+  'boot.error': 'Не удалось запустить Scrap Empire Tycoon. Обнови страницу.',
   'item.scrap': 'Металлолом',
   'item.iron': 'Железо',
   'item.aluminium': 'Алюминий',
@@ -135,7 +135,7 @@ export const ru: Strings = {
   'howto.dropTouch': 'Кнопка «Сброс»',
   'howto.settings': 'Настройки',
   'howto.settingsKeys': 'Esc или P',
-  'about.title': 'Scrap Empire',
+  'about.title': 'Scrap Empire Tycoon',
   'about.label': 'Об игре',
   'about.save': 'Прогресс сохраняется автоматически.',
   'about.credits': 'Сделано на three.js (MIT). 3D-модели: Kenney (CC0). Шрифты: Lilita One и Nunito (SIL Open Font License).',
@@ -206,7 +206,7 @@ export const ru: Strings = {
   'next.10': 'Лучшие улучшения',
   'hud.next': 'Дальше: {what}',
   'rotate.title': 'Поверни телефон',
-  'rotate.body': 'В Scrap Empire играют горизонтально.',
+  'rotate.body': 'В Scrap Empire Tycoon играют горизонтально.',
   'hud.level': 'Ур. {level}',
   'hud.income': '+${rate}/с',
   'upgradeName.carry': 'Переноска',

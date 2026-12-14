@@ -2,7 +2,7 @@ import type { Strings } from './index';
 
 /** Polish UI text. Same keys and placeholders as en.ts. */
 export const pl: Strings = {
-  'boot.error': 'Nie udało się uruchomić Scrap Empire. Odśwież stronę.',
+  'boot.error': 'Nie udało się uruchomić Scrap Empire Tycoon. Odśwież stronę.',
   'item.scrap': 'Złom',
   'item.iron': 'Żelazo',
   'item.aluminium': 'Aluminium',
@@ -132,7 +132,7 @@ export const pl: Strings = {
   'howto.dropTouch': 'Przycisk Upuść',
   'howto.settings': 'Ustawienia',
   'howto.settingsKeys': 'Esc lub P',
-  'about.title': 'Scrap Empire',
+  'about.title': 'Scrap Empire Tycoon',
   'about.label': 'O grze',
   'about.save': 'Postęp zapisuje się automatycznie.',
   'about.credits': 'Zrobione w three.js (MIT). Modele 3D: Kenney (CC0). Czcionki: Lilita One i Nunito (SIL Open Font License).',
@@ -203,7 +203,7 @@ export const pl: Strings = {
   'next.10': 'Najlepsze ulepszenia',
   'hud.next': 'Dalej: {what}',
   'rotate.title': 'Obróć telefon',
-  'rotate.body': 'W Scrap Empire gra się poziomo.',
+  'rotate.body': 'W Scrap Empire Tycoon gra się poziomo.',
   'hud.level': 'Poz. {level}',
   'hud.income': '+${rate}/s',
   'upgradeName.carry': 'Udźwig',

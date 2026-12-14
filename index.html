@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <title>Scrap Empire</title>
+    <title>Scrap Empire Tycoon</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <style>
       /* The loading screen: inline so it shows the moment the page opens, before the game's code arrives. */
@@ -32,6 +32,12 @@
       }
       #loader h1 span { display: block; color: #ffc21a; font-size: 0.8em; }
       #loader h1 span + span { color: #ff8a3d; font-size: 1em; }
+      /* The TYCOON tag: a dark pill under EMPIRE's right end, as on the menu logo and the covers. */
+      #loader h1 .tag {
+        display: table; margin: 0.12em 0 0 auto; padding: 0.14em 0.5em 0.1em; border-radius: 0.35em;
+        background: #1d2238; color: #8fdcff; font-size: 0.4em; letter-spacing: 0.1em;
+        -webkit-text-stroke: 0; text-shadow: none;
+      }
       @keyframes ld-bob { 50% { transform: rotate(-3deg) translateY(-6px); } }
       /* A little magnet crane swinging scrap from a pile into a bin, over and over. */
       #loader .scene { position: relative; width: 250px; height: 120px; }
@@ -111,7 +117,7 @@
   <body>
     <div id="loader" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5">
       <div class="cloud c1"></div><div class="cloud c2"></div>
-      <h1 lang="en"><span>Scrap</span><span>Empire</span></h1>
+      <h1 lang="en"><span>Scrap</span><span>Empire</span><span class="tag">Tycoon</span></h1>
       <div class="scene" aria-hidden="true">
         <div class="rail"></div>
         <div class="crane"><div class="trolley"></div><div class="cable"></div><div class="magnet"></div><div class="piece"></div></div>

@@ -1,4 +1,4 @@
-# Scrap Empire
+# Scrap Empire Tycoon
 
 A 2D recycling and manufacturing tycoon for [CrazyGames](https://www.crazygames.com/), built in 3D with Three.js, TypeScript and Vite. Models are Kenney's CC0 packs.
 

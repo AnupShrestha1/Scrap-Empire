@@ -2,7 +2,7 @@ import type { Strings } from './index';
 
 /** Turkish UI text. Same keys and placeholders as en.ts. */
 export const tr: Strings = {
-  'boot.error': 'Scrap Empire başlatılamadı. Lütfen sayfayı yenile.',
+  'boot.error': 'Scrap Empire Tycoon başlatılamadı. Lütfen sayfayı yenile.',
   'item.scrap': 'Hurda',
   'item.iron': 'Demir',
   'item.aluminium': 'Alüminyum',
@@ -132,7 +132,7 @@ export const tr: Strings = {
   'howto.dropTouch': 'Bırak düğmesi',
   'howto.settings': 'Ayarlar',
   'howto.settingsKeys': 'Esc veya P',
-  'about.title': 'Scrap Empire',
+  'about.title': 'Scrap Empire Tycoon',
   'about.label': 'Oyun hakkında',
   'about.save': 'İlerlemen otomatik olarak kaydedilir.',
   'about.credits': 'three.js (MIT) ile yapıldı. 3D modeller: Kenney (CC0). Yazı tipleri: Lilita One ve Nunito (SIL Open Font License).',
@@ -203,7 +203,7 @@ export const tr: Strings = {
   'next.10': 'En iyi geliştirmeler',
   'hud.next': 'Sıradaki: {what}',
   'rotate.title': 'Telefonunu yan çevir',
-  'rotate.body': 'Scrap Empire yatay ekranda oynanır.',
+  'rotate.body': 'Scrap Empire Tycoon yatay ekranda oynanır.',
   'hud.level': 'Sv {level}',
   'hud.income': '+${rate}/sn',
   'upgradeName.carry': 'Taşıma kapasitesi',

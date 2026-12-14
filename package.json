@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "description": "Scrap Empire: a 3D scrapyard tycoon for CrazyGames.",
+  "description": "Scrap Empire Tycoon: a 3D scrapyard tycoon for CrazyGames.",
   "scripts": {
     "dev": "vite",
     "dev:cg": "vite --mode crazygames",

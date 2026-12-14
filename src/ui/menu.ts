@@ -62,17 +62,19 @@ export class Menu {
   constructor(layer: HTMLElement, info: MenuInfo, private readonly actions: MenuActions) {
     this.root.id = 'menu';
     this.root.setAttribute('role', 'dialog');
-    this.root.setAttribute('aria-label', 'Scrap Empire');
+    this.root.setAttribute('aria-label', 'Scrap Empire Tycoon');
 
-    // The logo: SCRAP on top, EMPIRE huge under it; each layer is drawn by CSS from data-text.
+    // The logo: SCRAP on top, EMPIRE huge under it (each layer drawn by CSS from data-text), then a TYCOON tag.
     const logo = el('h1', 'mlogo');
-    logo.setAttribute('aria-label', 'Scrap Empire');
+    logo.setAttribute('aria-label', 'Scrap Empire Tycoon');
     logo.lang = 'en'; // A name, uppercased by CSS: Turkish rules would turn its i into a dotted İ.
     const top = el('span', 'mlogo-top', 'Scrap');
     top.dataset.text = 'Scrap';
     const main = el('span', 'mlogo-main', 'Empire');
     main.dataset.text = 'Empire';
-    logo.append(top, main);
+    // TYCOON: a dark pill under EMPIRE's right end, as on the loading screen and the covers.
+    const tag = el('span', 'mlogo-tag', 'Tycoon');
+    logo.append(top, main, tag);
 
     // The nameplate: the business level badge, two stats and the bar to the next level.
     const plate = el('div', 'mplate');

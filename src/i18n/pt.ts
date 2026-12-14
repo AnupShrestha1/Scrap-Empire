@@ -2,7 +2,7 @@ import type { Strings } from './index';
 
 /** Brazilian Portuguese UI text. Same keys and placeholders as en.ts. */
 export const pt: Strings = {
-  'boot.error': 'Scrap Empire não conseguiu iniciar. Recarregue a página.',
+  'boot.error': 'Scrap Empire Tycoon não conseguiu iniciar. Recarregue a página.',
   'item.scrap': 'Sucata',
   'item.iron': 'Ferro',
   'item.aluminium': 'Alumínio',
@@ -132,7 +132,7 @@ export const pt: Strings = {
   'howto.dropTouch': 'O botão Largar',
   'howto.settings': 'Configurações',
   'howto.settingsKeys': 'Esc ou P',
-  'about.title': 'Scrap Empire',
+  'about.title': 'Scrap Empire Tycoon',
   'about.label': 'Sobre este jogo',
   'about.save': 'Seu progresso é salvo automaticamente.',
   'about.credits': 'Feito com three.js (MIT). Modelos 3D de Kenney (CC0). Fontes: Lilita One e Nunito (SIL Open Font License).',
@@ -203,7 +203,7 @@ export const pt: Strings = {
   'next.10': 'Melhorias máximas',
   'hud.next': 'Próximo: {what}',
   'rotate.title': 'Vire o celular',
-  'rotate.body': 'Scrap Empire é jogado na horizontal.',
+  'rotate.body': 'Scrap Empire Tycoon é jogado na horizontal.',
   'hud.level': 'Nv {level}',
   'hud.income': '+${rate}/s',
   'upgradeName.carry': 'Capacidade de carga',

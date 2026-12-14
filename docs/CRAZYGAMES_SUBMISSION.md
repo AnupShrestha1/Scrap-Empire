@@ -1,6 +1,6 @@
 # CrazyGames submission
 
-How Scrap Empire meets the CrazyGames requirements (docs.crazygames.com/requirements, read 2026-12-08), and what to pick in the Developer Portal.
+How Scrap Empire Tycoon meets the CrazyGames requirements (docs.crazygames.com/requirements, read 2026-12-08), and what to pick in the Developer Portal.
 
 ## Build
 
@@ -9,6 +9,8 @@ How Scrap Empire meets the CrazyGames requirements (docs.crazygames.com/requirem
 
 ## Submission form
 
+- **Game name:** Scrap Empire Tycoon. "Scrap Empire" was already taken on CrazyGames (2026-12-14), so the game's title, logos, covers and videos all carry TYCOON. The save keys still start with `scrap-empire.`, so nothing is lost.
+- **Launch:** Basic. **Engine:** HTML5 (Three.js).
 - **Progress Save:** "Yes, using the Data Module from the CrazyGames SDK". Without it, the Data module throws `dataModuleDisabled` and the game falls back to the browser's storage, so cloud saves are lost.
 - **Orientations (mobile):** landscape only. On CrazyGames the portal asks players to turn their phone, so the game doesn't show its own "turn your phone" screen there (it does elsewhere, with no way to play upright).
 - **Controls:**
@@ -55,5 +57,5 @@ How Scrap Empire meets the CrazyGames requirements (docs.crazygames.com/requirem
 
 ## Store assets (`store-assets/crazygames/`)
 
-- `cover-landscape-1920x1080.png`, `cover-portrait-800x1200.png` and `cover-square-800x800.png` are rendered from the game, with the title as the only text.
-- `video-landscape-1920x1080.mp4` (35 MB) and `video-portrait-1080x1620.mp4` (31 MB, 2:3) are 18.0 s, silent, 30 fps H.264, recorded from the game at real speed with no HUD. Each opens on its cover (0.5 s), then cuts between shots: collecting scrap at the dump, a close-up of the shredders, unloading metal into the bins, the factory's robot arms, trucks loading and driving off, a close-up of the character changing outfits, and a pull-back over the busy yard. No text, cursor, black frames or speed-up. They aren't committed, because of their size.
+- `cover-landscape-1920x1080.png`, `cover-portrait-800x1200.png` and `cover-square-800x800.png` are rendered from the game, with the title as the only text. The TYCOON badge was added afterwards with Pillow, in the same style as the in-game logo.
+- `video-landscape-1920x1080.mp4` (35 MB) and `video-portrait-1080x1620.mp4` (31 MB, 2:3) are 18.0 s, silent, 30 fps H.264, recorded from the game at real speed with no HUD. Each opens on its cover (0.5 s; swapped for the TYCOON covers without re-encoding the rest), then cuts between shots: collecting scrap at the dump, a close-up of the shredders, unloading metal into the bins, the factory's robot arms, trucks loading and driving off, a close-up of the character changing outfits, and a pull-back over the busy yard. No text, cursor, black frames or speed-up. They aren't committed, because of their size.

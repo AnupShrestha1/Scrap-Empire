@@ -1409,6 +1409,24 @@ body.pause-open #ui > :not(#pause):not(.profile):not(#menu) {
   font-size: clamp(58px, 8.4vw, 132px);
 }
 
+/* TYCOON: a dark pill under EMPIRE's right end, flat rather than layered like the words above it. */
+.mlogo .mlogo-tag {
+  align-self: flex-end;
+  margin: 0.3em 0.2em 0 0;
+  padding: 0.16em 0.5em 0.1em;
+  border-radius: 0.35em;
+  background: var(--ink);
+  color: #8fdcff;
+  font-size: clamp(20px, 2.9vw, 46px);
+  letter-spacing: 0.1em;
+  box-shadow: 0 0.12em 0 rgba(29, 34, 56, 0.35);
+}
+
+.mlogo .mlogo-tag::before,
+.mlogo .mlogo-tag::after {
+  content: none;
+}
+
 @keyframes mlogo-in {
   from {
     opacity: 0;
@@ -1800,6 +1818,10 @@ html.touch .mplay-key {
 
   .mlogo-main {
     font-size: 19vw;
+  }
+
+  .mlogo .mlogo-tag {
+    font-size: 6.5vw;
   }
 
   .mdock {
@@ -2377,6 +2399,10 @@ html.touch .pause-big .key {
 
   .mlogo-main {
     font-size: 40px;
+  }
+
+  .mlogo .mlogo-tag {
+    font-size: 15px;
   }
 
   .mdock {
