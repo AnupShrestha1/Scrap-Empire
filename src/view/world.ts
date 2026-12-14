@@ -281,7 +281,7 @@ export class World {
     } else this.renderer.render(this.scene, this.camera);
   }
 
-  /** One step down in resolution and shadow detail, after a few seconds of slow frames. */
+  /** One step down in resolution and shadow detail (last, no shadows), after a few seconds of slow frames. */
   private lowerQuality(): void {
     const level = this.quality[this.budget.level]!;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, level.maxDpr));
@@ -291,6 +291,8 @@ export class World {
       this.sun.shadow.map?.dispose();
       this.sun.shadow.map = null;
     }
+    // Switching the light (not the renderer) off makes three.js rebuild the shaders without the shadow pass.
+    if (this.sun.castShadow !== level.shadows) this.sun.castShadow = level.shadows;
     if (import.meta.env.DEV) console.info('Quality lowered to level', this.budget.level, level);
   }
 

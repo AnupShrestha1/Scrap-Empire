@@ -290,7 +290,7 @@ body {
 
 .hud-next {
   flex-basis: 100%;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   color: #9fb3c8;
   line-height: 1;
@@ -778,7 +778,7 @@ body {
 .label3d.pad-title small {
   font-family: var(--font);
   font-weight: 900;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
 }
 
@@ -2564,7 +2564,7 @@ html.touch .pause-big .key {
   }
 
   .line-tab small {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .tile-grid {
@@ -3045,6 +3045,22 @@ html.touch .pause-big .key {
     min-height: 38px;
     font-size: 18px;
   }
+}
+
+/* Fingers need bigger targets than a mouse: on phones and tablets the chips and swatches stay at least 34px. */
+html.touch .profile-chip {
+  min-height: 34px;
+  padding-inline: 12px;
+}
+
+html.touch .profile-swatch {
+  width: 34px;
+  height: 34px;
+}
+
+html.touch .profile-chips,
+html.touch .profile-swatches {
+  gap: 8px;
 }
 
 /* Narrow screens held upright: the preview above the rows. */

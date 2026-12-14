@@ -1,26 +1,30 @@
-// Steps the picture down (resolution, then shadow detail) when frames come too slowly for a few seconds,
+// Steps the picture down (resolution, then shadow detail, and last shadows altogether) when frames come too slowly for a few seconds,
 // so a weak GPU or a big full-screen canvas still plays smoothly. It only steps down, never back up, so it
 // can't flicker between levels; a reload starts over at the top.
 
-/** A level's limits: the highest devicePixelRatio drawn, and the sun's shadow map size. */
+/** A level's limits: the highest devicePixelRatio drawn, the sun's shadow map size, and whether it casts at all. */
 export interface QualityLevel {
   maxDpr: number;
   shadowMap: number;
+  /** False on the last step, for the weakest phones and Chromebooks: no shadow pass at all. */
+  shadows: boolean;
 }
 
 export function qualityLevels(mobile: boolean): QualityLevel[] {
   return mobile
     ? [
-        { maxDpr: 1.5, shadowMap: 1024 },
-        { maxDpr: 1.25, shadowMap: 1024 },
-        { maxDpr: 1, shadowMap: 1024 },
-        { maxDpr: 0.8, shadowMap: 512 },
+        { maxDpr: 1.5, shadowMap: 1024, shadows: true },
+        { maxDpr: 1.25, shadowMap: 1024, shadows: true },
+        { maxDpr: 1, shadowMap: 1024, shadows: true },
+        { maxDpr: 0.8, shadowMap: 512, shadows: true },
+        { maxDpr: 0.8, shadowMap: 512, shadows: false },
       ]
     : [
-        { maxDpr: 1.5, shadowMap: 2048 },
-        { maxDpr: 1.25, shadowMap: 1024 },
+        { maxDpr: 1.5, shadowMap: 2048, shadows: true },
+        { maxDpr: 1.25, shadowMap: 1024, shadows: true },
         // Never below 1 on a computer: a browser saving battery runs at 30 fps however light the game is.
-        { maxDpr: 1, shadowMap: 1024 },
+        { maxDpr: 1, shadowMap: 1024, shadows: true },
+        { maxDpr: 1, shadowMap: 1024, shadows: false },
       ];
 }
 

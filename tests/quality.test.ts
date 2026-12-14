@@ -34,4 +34,12 @@ describe('adaptive quality', () => {
   it('never draws a computer below 1x resolution', () => {
     expect(Math.min(...qualityLevels(false).map((l) => l.maxDpr))).toBe(1);
   });
+
+  it('turns shadows off only on the last step', () => {
+    for (const mobile of [true, false]) {
+      const levels = qualityLevels(mobile);
+      expect(levels.at(-1)!.shadows).toBe(false);
+      expect(levels.slice(0, -1).every((l) => l.shadows)).toBe(true);
+    }
+  });
 });
