@@ -4,7 +4,7 @@ How Scrap Empire meets the CrazyGames requirements (docs.crazygames.com/requirem
 
 ## Build
 
-- `npm run build:cg` builds into `dist-crazygames/`. Zip the folder's contents, with `index.html` at the top level.
+- `npm run build:cg` builds into `dist-crazygames/`. Zip the folder's contents, with `index.html` at the top level. Don't zip with Windows PowerShell 5.1's Compress-Archive: it writes `assets\file` paths that break on Linux servers. Use 7-Zip, Explorer's "Compressed folder", or Python's zipfile.
 - Size: about 3.2 MB and 58 files (fonts for every language are included; a browser downloads only the ones it needs), with relative paths only. The limits are 50 MB initial download (20 MB for the mobile homepage) and 1,500 files.
 
 ## Submission form
