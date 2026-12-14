@@ -20,6 +20,10 @@ How Scrap Empire Tycoon meets the CrazyGames requirements (docs.crazygames.com/r
   - Q (or the Drop button) to drop what you carry.
   - Esc or P for settings.
   - On touch screens, drag on the left of the screen to walk, and use the Drop button to drop what you carry. Stand still on a pad to buy, build or sell.
+- **Description:**
+
+  > Turn a dusty junkyard into a booming recycling empire! In Scrap Empire Tycoon you collect scrap at the dump, feed it into the shredder and sell the metal for cash. Upgrade how much you carry and grab a magnet to pull scrap toward you. Hire workers to keep the yard running, build factory lines that turn metal into products, and serve the supplier and buyer trucks that roll in. Rare metals like gold and platinum turn up as your yard grows. Dress up your character, level up, and keep earning while you're away. How big can your scrap empire get?
+
 - **Languages:** English, Spanish, Portuguese (Brazil), French, German, Italian, Polish, Russian, Turkish.
 - **Multiplayer:** none. **Account login:** none; everyone plays as a guest. **In-game purchases:** none.
 - **Assets:**
