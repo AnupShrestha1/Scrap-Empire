@@ -1,5 +1,8 @@
 import { CARRY, PRICES, SELL_PER_S, STAFF } from '../../data/balance';
 import { isMetal, isProduct, ITEM_IDS } from '../../data/items';
+
+/** Shredder tray items, rarest first. */
+const PICKUP_ORDER = [...ITEM_IDS].reverse();
 import { PURCHASE, requiredLevel, UPGRADES, upgradeCost } from '../../data/upgrades';
 import { businessLevel, hireLevel } from '../../data/balance';
 import { SIM } from '../../config';
@@ -66,8 +69,12 @@ export function stepInteraction(
     inter.dwell = 0;
     inter.warned = false;
   } else if (hit) {
-    const rate = hit.zone === 'sell' ? SELL_PER_S : CARRY.transferPerS;
-    inter.budget = Math.min(1, inter.budget + rate / SIM.tickRate);
+    // Items in and out of the bag move fast enough that a full bag fills or empties in CARRY.fillS, however
+    // big the bag is (never slower than CARRY.transferPerS), several items in a tick if need be.
+    const rate = hit.zone === 'sell' ? SELL_PER_S : Math.max(CARRY.transferPerS, carryCapacity(state) / CARRY.fillS);
+    const perTick = rate / SIM.tickRate;
+    // Never more than a tick's worth banked up while there's nothing to move (plus the item in progress).
+    inter.budget = Math.min(Math.floor(perTick) + 1, inter.budget + perTick);
     // The stand-still timer only runs while the player is actually standing still.
     inter.dwell = moved ? 0 : inter.dwell + 1;
   }
@@ -87,10 +94,12 @@ export function stepInteraction(
     }
     return false;
   }
-  if (inter.budget < 1) return false;
-  if (!transferOne(state, stations, hit, inter, events)) return false;
-  inter.budget -= 1;
-  return true;
+  let changed = false;
+  while (inter.budget >= 1 && transferOne(state, stations, hit, inter, events)) {
+    inter.budget -= 1;
+    changed = true;
+  }
+  return changed;
 }
 
 /**
@@ -230,7 +239,8 @@ function transferOne(
       const machine = state.processors[id]!;
       if (!machine.built) return false;
       if (!room) return false;
-      const item = ITEM_IDS.find((i) => machine.tray[i] > 0);
+      // The rarest metal first: a full bag should hold the platinum, not the iron.
+      const item = PICKUP_ORDER.find((i) => machine.tray[i] > 0);
       if (!item) return false;
       machine.tray[item]--;
       stack.push(item);

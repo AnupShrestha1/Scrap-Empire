@@ -205,12 +205,14 @@ Each product is a recipe of 2–4 metals. Products sell for about 1.6× what the
 | II | Copper wire | 2 copper | $72 | $115 | 4 s |
 | II | Motor | 2 iron + 1 copper | $52 | $90 | 5 s |
 | II | Radiator | 2 aluminium + 1 copper | $76 | $125 | 5 s |
-| III | Drill bit | 2 iron + 1 titanium | $86 | $140 | 6 s |
-| III | Bike frame | 2 aluminium + 1 titanium | $110 | $180 | 6 s |
-| IV | Circuit board | 2 copper + 1 gold | $212 | $340 | 7 s |
-| IV | Watch | 1 titanium + 1 gold | $210 | $350 | 7 s |
-| V | Catalytic converter | 1 gold + 1 platinum | $440 | $700 | 8 s |
-| V | Jet engine | 3 titanium + 1 platinum | $510 | $820 | 9 s |
+| III | Drill bit | 5 iron + 1 titanium | $110 | $150 | 6 s |
+| III | Bike frame | 2 iron + 4 aluminium + 1 titanium | $166 | $215 | 6 s |
+| IV | Circuit board | 2 aluminium + 3 copper + 1 gold | $288 | $370 | 7 s |
+| IV | Watch | 4 iron + 1 titanium + 1 gold | $242 | $355 | 7 s |
+| V | Catalytic converter | 6 iron + 3 aluminium + 1 gold + 1 platinum | $548 | $660 | 9 s |
+| V | Jet engine | 8 iron + 4 aluminium + 3 titanium + 1 platinum | $654 | $780 | 10 s |
+
+**Tier III and up use plenty of iron and aluminium (2026-12-15).** The shredder turns out about 30 iron and 25 aluminium per platinum, and the old late recipes took one or two common metals at most, so iron and aluminium piled up in storage late on. Those products now take 2–8 of each; their mark-up over raw metal is smaller (about 1.2–1.4×) so the late game doesn't speed up, and business levels 9 and 10 moved to $220,000 and $378,000.
 
 More recipes are just data, so the list can grow later.
 

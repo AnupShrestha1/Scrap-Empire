@@ -36,8 +36,10 @@ export const FIELD = {
 
 export const CARRY = {
   capacity: 5,
-  /** Items moved per second while standing in a zone. */
+  /** Items moved per second while standing in a zone, at least. */
   transferPerS: 8,
+  /** Seconds to fill (or empty) the whole bag at a pick-up or drop-off zone, whatever its size. */
+  fillS: 0.6,
 };
 
 export interface ProcessorRecipe {
@@ -180,7 +182,7 @@ export const SELL_PER_S = 10;
  * Lifetime earnings needed for each business level (index 0 is level 1). Levels unlock purchases, so new
  * options arrive at a steady pace instead of all at once.
  */
-export const BUSINESS_LEVELS: readonly number[] = [0, 300, 900, 4000, 10000, 24000, 52000, 125000, 200000, 360000];
+export const BUSINESS_LEVELS: readonly number[] = [0, 300, 900, 4000, 10000, 24000, 52000, 125000, 220000, 378000];
 
 /** Business level (1-based) for lifetime earnings. */
 export function businessLevel(earned: number): number {

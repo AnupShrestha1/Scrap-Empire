@@ -82,8 +82,8 @@ describe('a production line', () => {
     state.bins['bin-iron']!.count = 5;
     state.bins['bin-copper']!.count = 5;
     runLine(state, batchTicks(factory, state.lines[line1.id]!, state));
-    expect(state.bins['bin-iron']!.count).toBe(3);
-    expect(state.bins['bin-copper']!.count).toBe(4);
+    expect(state.bins['bin-iron']!.count).toBe(5 - RECIPES.motor.inputs.iron!);
+    expect(state.bins['bin-copper']!.count).toBe(5 - RECIPES.motor.inputs.copper!);
     expect(state.lines[line1.id]!.outItem).toBe('motor');
   });
 

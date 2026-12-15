@@ -180,6 +180,28 @@ describe('carrying', () => {
     expect(state.player.stack).toEqual(['aluminium']);
   });
 
+  it('takes the rarest metals from the tray first when the bag fills up', () => {
+    const state = emptyGame();
+    const tray = state.processors.shredder!.tray;
+    tray.iron = 10;
+    tray.copper = 2;
+    tray.platinum = 1;
+    tray.gold = 1;
+    standIn(state, 5, 40);
+    expect(state.player.stack.slice(0, 4)).toEqual(['platinum', 'gold', 'copper', 'copper']);
+    expect(state.player.stack).toHaveLength(carryCapacity(state));
+  });
+
+  it('fills a bag of any size in the same short time', () => {
+    for (const level of [0, 8]) {
+      const state = emptyGame();
+      state.upgrades.carry = level;
+      state.processors.shredder!.tray.iron = 200;
+      standIn(state, 5, secondsToTicks(CARRY.fillS) + 1);
+      expect(state.player.stack).toHaveLength(carryCapacity(state));
+    }
+  });
+
   it('warns once when a bin is full and keeps the items on the player', () => {
     const state = emptyGame();
     state.bins.bin!.count = 3;
