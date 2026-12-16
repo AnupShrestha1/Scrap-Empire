@@ -1,3 +1,4 @@
+import { BUSINESS_LEVELS, businessLevel } from '../data/balance';
 import type { GameContext } from '../context';
 
 const REFRESH_MS = 250;
@@ -56,6 +57,14 @@ export class DebugOverlay {
       this.speedButton,
       button('+$100', () => {
         ctx.sim.state.money += 100;
+        ctx.sim.dirty = true;
+      }),
+      // Earnings up to the next level's threshold: the game's own level-up follows (banner, chest, unlocks).
+      button('Level up', () => {
+        const state = ctx.sim.state;
+        const next = BUSINESS_LEVELS[businessLevel(state.earned)];
+        if (next === undefined) return;
+        state.earned = Math.max(state.earned, next);
         ctx.sim.dirty = true;
       }),
       this.resetButton,
