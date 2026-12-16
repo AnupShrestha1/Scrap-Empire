@@ -264,6 +264,17 @@ describe('Auto lines', () => {
     expect(state.lines['line-1']!.product).toBe('toolbox');
   });
 
+  it('keep the last of three lines for the statue while the trucks take the others', () => {
+    const state = withTruck('can');
+    state.employees.push({ id: 0, x: 10.5, y: 12.5, facing: 'down', stack: [] });
+    for (const id of ['line-2', 'line-3']) state.lines[id]!.built = true;
+    for (const b of Object.keys(state.bins)) state.bins[b]!.count = 50;
+    autoAssignLines(factory, binDefs, state);
+    // Stage 1 of the statue wants sheets and toolboxes: the third line makes one of them, a truck's can still gets a line.
+    expect(['sheet', 'toolbox']).toContain(state.lines['line-3']!.product);
+    expect(['line-1', 'line-2'].some((id) => state.lines[id]!.product === 'can')).toBe(true);
+  });
+
   it('move off an order they have no metal for to another order they can make now', () => {
     const state = withTruck('toolbox');
     Object.assign(state.bays['bay-b']!, { phase: 'waiting', timer: 2000, item: 'can', want: 3, have: 0 });

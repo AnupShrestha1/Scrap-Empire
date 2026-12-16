@@ -404,3 +404,12 @@ list of ideas (A, B and D) and left the details to me. Numbers live in `src/data
 The fast bot, run for 95 minutes, reaches every level inside its window: Lv9 at 48:25, Lv10 at 62:03. It fills
 11 contracts and lets 4 expire. Statue stages land at 38, 55, 65 and 80 minutes, and the last one comes after
 the 75-minute target, a long goal. The casual bot reaches Lv10 at 74:26.
+
+### 9.1 A line for the big jobs (2026-12-16)
+
+The user saw the staff serve only the delivery trucks, so the contract and the statue got almost nothing. Now:
+
+- **Reserved line:** once three factory lines are built, the last one (on Auto) makes what the contract wants, then what the statue's open stage wants (`endgameLine` and `endgameNeeds` in manufacturing.ts). It only goes back to truck work when neither wants anything it can make.
+- **Other Auto lines:** they make statue products when no truck or contract order needs them.
+- **Staff:** they carry the reserved line's products to the dock or the statue first. A truck gets them only when it is about to leave. Staff also fetch statue products from any line that no truck is waiting on.
+- **Balance (95-minute bot):** statue stages now come at 30 / 40 / 63 / 81 minutes (before: 38 / 55 / 65 / 80). Contracts: 16 filled, 2 expired (before: 11 filled, 4 expired). The Lv10 threshold dropped from 436k to 430k to keep the casual bot within 75 minutes (it reaches Lv10 at 74:45).

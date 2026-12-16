@@ -1,5 +1,6 @@
 import { LINE_OUTPUT } from '../../data/balance';
 import { contractNeeds } from './contracts';
+import { monumentNeeds } from './monument';
 import { isProduct, type MetalId, type ProductId } from '../../data/items';
 import { RECIPES, recipeMetals } from '../../data/recipes';
 import { lineBatchTicks, productUnlocked } from '../effective';
@@ -89,44 +90,100 @@ export function lineStatus(
   return missingInput(st.product, binDefs, bins) ? 'starved' : 'idle';
 }
 
+/** Lines a factory needs built before one of them is kept for the big jobs (see endgameLine). */
+const ENDGAME_LINE_FROM = 3;
+
+/**
+ * What the big jobs (data/endgame.ts) still want: the contract's products first, as it runs out of time,
+ * then the statue's open stage. Each with its priority (0 contract, 1 statue).
+ */
+export function endgameNeeds(state: GameState): Map<ProductId, { n: number; rank: number }> {
+  const out = new Map<ProductId, { n: number; rank: number }>();
+  for (const product of Object.keys(state.contract.wants) as ProductId[]) {
+    const n = contractNeeds(state, product);
+    if (n > 0) out.set(product, { n, rank: 0 });
+  }
+  for (const product of Object.keys(RECIPES) as ProductId[]) {
+    const n = monumentNeeds(state, product);
+    if (n > 0 && !out.has(product)) out.set(product, { n, rank: 1 });
+  }
+  return out;
+}
+
+/**
+ * The line kept for the big jobs: with the trucks always waiting, every line used to follow them and the
+ * contract and the statue got nothing. Once a factory has ENDGAME_LINE_FROM lines built, its last built line
+ * makes what the contract or the statue wants (whenever either wants something), and the staff take its
+ * products there before any truck that isn't about to leave.
+ */
+export function endgameLine(factory: FactoryDef, state: GameState): LineDef | undefined {
+  const built = factory.lines.filter((l) => state.lines[l.id]!.built);
+  return built.length >= ENDGAME_LINE_FROM ? built.at(-1) : undefined;
+}
+
 /**
  * Auto lines follow the trucks (once there are employees to run them): an idle Auto line whose product no
  * waiting truck still needs switches to one that a truck does need and no other line is making, preferring
- * one whose metals are in the bins. Returns true if any line changed.
+ * one whose metals are in the bins. With nothing for the trucks, they make what the contract and the statue
+ * want; and one line (endgameLine) works for those first. Returns true if any line changed.
  */
 export function autoAssignLines(factory: FactoryDef, binDefs: ReadonlyMap<string, BinDef>, state: GameState): boolean {
   if (state.employees.length === 0) return false;
-  // What waiting and arriving trucks still need, less what's already sitting on output spots.
-  const need = new Map<ProductId, number>();
+  // What waiting and arriving trucks still need, less what's already sitting on output spots; rank 0 for
+  // trucks and the contract, 1 for the statue, which can wait.
+  const need = new Map<ProductId, { n: number; rank: number }>();
+  const add = (p: ProductId, n: number, rank: number) => {
+    const had = need.get(p);
+    need.set(p, { n: (had?.n ?? 0) + n, rank: Math.min(rank, had?.rank ?? rank) });
+  };
   for (const bay of Object.values(state.bays)) {
-    if ((bay.phase === 'waiting' || bay.phase === 'arriving') && bay.item && isProduct(bay.item)) {
-      need.set(bay.item, (need.get(bay.item) ?? 0) + bay.want - bay.have);
-    }
+    if ((bay.phase === 'waiting' || bay.phase === 'arriving') && bay.item && isProduct(bay.item)) add(bay.item, bay.want - bay.have, 0);
   }
-  // And what the big contract still wants (data/endgame.ts).
-  for (const product of Object.keys(state.contract.wants) as ProductId[]) {
-    const left = contractNeeds(state, product);
-    if (left > 0) need.set(product, (need.get(product) ?? 0) + left);
-  }
+  const big = endgameNeeds(state);
+  for (const [p, { n, rank }] of big) add(p, n, rank);
   for (const line of factory.lines) {
     const st = state.lines[line.id]!;
-    if (st.outItem && need.has(st.outItem)) need.set(st.outItem, need.get(st.outItem)! - st.out);
+    if (!st.outItem) continue;
+    for (const map of [need, big]) {
+      const had = map.get(st.outItem);
+      if (had) had.n -= st.out;
+    }
   }
   const makeable = (p: ProductId) => !missingInput(p, binDefs, state.bins);
+  const pickFrom = (wants: Map<ProductId, { n: number; rank: number }>, line: LineDef) => {
+    const taken = new Set(factory.lines.filter((l) => l !== line && state.lines[l.id]!.built).map((l) => state.lines[l.id]!.product));
+    return [...wants.entries()]
+      .filter(([p, w]) => w.n > 0 && !taken.has(p) && productUnlocked(p, state))
+      .sort((a, b) => Number(!makeable(a[0])) - Number(!makeable(b[0])) || a[1].rank - b[1].rank || b[1].n - a[1].n)[0]?.[0];
+  };
+  const reserved = endgameLine(factory, state);
   let changed = false;
   for (const line of factory.lines) {
     const st = state.lines[line.id]!;
     if (!st.built || !st.auto || st.progress > 0) continue;
-    const needed = (need.get(st.product) ?? 0) > 0;
+    if (line === reserved && big.size > 0) {
+      // The big jobs' line: keeps making one they want while it can, else moves to another one they want.
+      if ((big.get(st.product)?.n ?? 0) > 0 && makeable(st.product)) continue;
+      const pick = pickFrom(big, line);
+      if (pick && (makeable(pick) || !big.has(st.product))) {
+        if (pick !== st.product) {
+          st.product = pick;
+          changed = true;
+        }
+        continue;
+      }
+    }
+    const cur = need.get(st.product);
+    const needed = (cur?.n ?? 0) > 0;
     const starved = !makeable(st.product);
-    if (needed && !starved) continue;
-    const taken = new Set(factory.lines.filter((l) => l !== line && state.lines[l.id]!.built).map((l) => state.lines[l.id]!.product));
-    const wanted = [...need.entries()]
-      .filter(([p, n]) => n > 0 && !taken.has(p) && productUnlocked(p, state))
-      .sort((a, b) => Number(!makeable(a[0])) - Number(!makeable(b[0])) || b[1] - a[1]);
-    let pick = wanted[0]?.[0];
-    // A line waiting on metal for an order keeps waiting, unless another order can be made right away.
-    if (needed && pick && !makeable(pick)) pick = undefined;
+    let pick = pickFrom(need, line);
+    if (needed) {
+      // A truck's or the contract's order comes before the statue's.
+      const better = !!pick && need.get(pick)!.rank < cur!.rank;
+      if (!starved && !(better && makeable(pick!))) continue;
+      // A line waiting on metal for an order keeps waiting, unless another order can be made right away.
+      if (pick && !makeable(pick) && !better) pick = undefined;
+    }
     if (pick && pick !== st.product) {
       st.product = pick;
       changed = true;

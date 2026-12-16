@@ -241,6 +241,7 @@ describe('employees', () => {
     state.truck.timer = secondsToTicks(600);
     state.earned = 1e9;
     Object.assign(state.lines['line-1']!, { built: true, product: 'can', out: 3, outItem: 'sheet' });
+    state.monument.stage = 5; // the statue is done, so it wants no sheets
     addEmployee(state, 38.5, 17.5);
     run(simWith(state), 40);
     expect(state.lines['line-1']!.out).toBe(0);

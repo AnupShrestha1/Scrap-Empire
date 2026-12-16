@@ -26,14 +26,15 @@ import type { BayDef, BinDef, DealerDef, DockDef, DumpDef, FactoryDef, LineDef, 
 import type { Vec2 } from '../vec';
 import { loadOrder } from './bays';
 import { contractNeeds, loadContract } from './contracts';
-import { deliverMonument, monumentNeeds } from './monument';
+import { endgameLine } from './manufacturing';
+import { deliverMonument, monumentNeeds, stageOpen } from './monument';
 import { trayTotal } from './processing';
 
 export type StaffTarget =
   | { kind: 'piece'; pieceId: number }
   | { kind: 'tray'; shredderId: string; overflow: boolean }
   /** Products off a line: for a truck (bayId), for the contract, or to clear a stuck line (neither). */
-  | { kind: 'line'; lineId: string; bayId: string | null; contract?: true }
+  | { kind: 'line'; lineId: string; bayId: string | null; contract?: true; statue?: true }
   | { kind: 'bay'; bayId: string }
   | { kind: 'bin'; binId: string }
   | { kind: 'hopper'; shredderId: string }
@@ -49,6 +50,8 @@ export interface Brain {
   budget: number;
   /** Ticks to wait before looking for work again after finding none. */
   rest: number;
+  /** Products in hand fetched for the contract or the statue: they go there before any truck. */
+  bound?: 'contract' | 'statue';
 }
 
 export interface StaffWorld {
@@ -72,6 +75,14 @@ export function staffPlace(e: Employee): string {
 
 function lines(world: StaffWorld): LineDef[] {
   return world.factories.flatMap((f) => [...f.lines]);
+}
+
+/** Whether a line's products are kept for the big jobs: it's the endgame line and they want what's on it. */
+function bigJobsOutput(world: StaffWorld, state: GameState, line: LineDef): boolean {
+  const item = state.lines[line.id]!.outItem;
+  if (!item) return false;
+  const reserved = world.factories.some((f) => endgameLine(f, state) === line);
+  return reserved && (contractNeeds(state, item) > 0 || monumentNeeds(state, item) > 0);
 }
 
 function builtShredders(world: StaffWorld, state: GameState): ProcessorDef[] {
@@ -240,8 +251,15 @@ function chooseTarget(
     for (const b of world.bays) {
       const bay = state.bays[b.id]!;
       if (bay.phase !== 'waiting' || !bay.item || bay.have >= bay.want || taken.lineBay.has(b.id)) continue;
-      const line = lines(world).find((l) => state.lines[l.id]!.outItem === bay.item && state.lines[l.id]!.out > 0);
-      if (line) jobs.push({ job: { kind: 'line', lineId: line.id, bayId: b.id }, lag: 1 - bay.timer / patience });
+      const lag = 1 - bay.timer / patience;
+      // The big jobs' line serves a truck only when it's about to leave.
+      const line = lines(world).find(
+        (l) =>
+          state.lines[l.id]!.outItem === bay.item &&
+          state.lines[l.id]!.out > 0 &&
+          (lag >= 1 - LEAVING_SOON || !bigJobsOutput(world, state, l)),
+      );
+      if (line) jobs.push({ job: { kind: 'line', lineId: line.id, bayId: b.id }, lag });
     }
     return jobs;
   };
@@ -261,11 +279,22 @@ function chooseTarget(
     return line ? { kind: 'line', lineId: line.id, bayId: null, contract: true } : null;
   };
 
-  // Factory work in order: a waiting truck's load, the contract's products, then a line stuck with products
-  // nobody wants (they go to the statue if it needs them, otherwise to the stall).
+  /** A line with products the statue's open stage still wants: the big jobs' line, or one no truck is waiting on. */
+  const statueJob = (): StaffTarget | null => {
+    if (!world.monument || !stageOpen(state)) return null;
+    const line = lines(world).find((l) => {
+      const st = state.lines[l.id]!;
+      if (taken.lineClear.has(l.id) || st.out === 0 || !st.outItem || monumentNeeds(state, st.outItem) === 0) return false;
+      return bigJobsOutput(world, state, l) || !truckWanting(world, state, st.outItem);
+    });
+    return line ? { kind: 'line', lineId: line.id, bayId: null, statue: true } : null;
+  };
+
+  // Factory work in order: a waiting truck's load, the contract's products, the statue's, then a line stuck
+  // with products nobody wants (to the stall).
   const factoryJob = (): StaffTarget | null => {
     if (!areas.has('factory')) return null;
-    return truckJobs()[0]?.job ?? contractJob() ?? stuckJob();
+    return truckJobs()[0]?.job ?? contractJob() ?? statueJob() ?? stuckJob();
   };
 
   // Emergencies, wherever they are: left to a free colleague who is nearer, so only one answers.
@@ -307,6 +336,9 @@ function chooseTarget(
   if (e.stack.length > 0) {
     for (const item of new Set(e.stack)) {
       if (isProduct(item)) {
+        const bound = brains.get(e.id)?.bound;
+        if (bound === 'contract' && world.dock && contractNeeds(state, item) > 0) return { kind: 'dock' };
+        if (bound === 'statue' && world.monument && monumentNeeds(state, item) > 0) return { kind: 'monument' };
         const bay = truckWanting(world, state, item);
         if (bay) return { kind: 'bay', bayId: bay.id };
         if (world.dock && contractNeeds(state, item) > 0) return { kind: 'dock' };
@@ -398,6 +430,7 @@ function stillValid(target: StaffTarget, state: GameState): boolean {
       return state.contract.phase === 'active';
     case 'line': {
       if (target.contract) return state.contract.phase === 'active';
+      if (target.statue) return stageOpen(state);
       if (!target.bayId) return true;
       const bay = state.bays[target.bayId]!;
       return bay.phase === 'waiting' && bay.have < bay.want;
@@ -469,6 +502,7 @@ function act(e: Employee, target: StaffTarget, state: GameState, world: StaffWor
         if (item !== bay.item || carried >= bay.want - bay.have) return 'done';
       }
       if (target.contract && e.stack.filter((s) => s === item).length >= contractNeeds(state, item)) return 'done';
+      if (target.statue && e.stack.filter((s) => s === item).length >= monumentNeeds(state, item)) return 'done';
       st.out--;
       if (st.out === 0) st.outItem = null;
       e.stack.push(item);
@@ -564,6 +598,7 @@ export function stepStaff(state: GameState, world: StaffWorld, brains: Map<numbe
       brain = { target: null, path: [], budget: 0, rest: 0 };
       brains.set(e.id, brain);
     }
+    if (!e.stack.some(isProduct)) brain.bound = undefined;
     if (brain.target && !stillValid(brain.target, state)) {
       brain.target = null;
       brain.path = [];
@@ -619,6 +654,8 @@ export function stepStaff(state: GameState, world: StaffWorld, brains: Map<numbe
     if (brain.budget < 1) continue;
     brain.budget -= 1;
     if (act(e, brain.target, state, world, events) === 'done') {
+      const t = brain.target;
+      if (t.kind === 'line' && (t.contract || t.statue) && e.stack.some(isProduct)) brain.bound = t.contract ? 'contract' : 'statue';
       brain.target = null;
       brain.path = [];
     }
