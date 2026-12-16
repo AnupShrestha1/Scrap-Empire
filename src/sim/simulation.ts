@@ -269,11 +269,14 @@ export class Simulation {
    */
   private refreshGrid(): void {
     const open = this.stations.filter((s) => stationOpen(s, this.state));
-    const key = open.map((s) => s.id).join(',');
+    // A machine bought on its plot (the second shredder) isn't there until it's built: its footprint stays
+    // walkable meanwhile, rather than an invisible wall. Its build pad still works (openStations).
+    const standing = open.filter((s) => !(s.kind === 'processor' && s.build && !this.state.processors[s.id]?.built));
+    const key = `${open.map((s) => s.id).join(',')}|${standing.length}`;
     if (key === this.openKey) return;
     this.openKey = key;
     this.openStations = open;
-    this.grid = withStations(this.fullGrid, open);
+    this.grid = withStations(this.fullGrid, standing);
     this.staffWorld.grid = this.grid;
     const p = this.state.player;
     const free = nearestFree(this.grid, p, PLAYER.halfSize);

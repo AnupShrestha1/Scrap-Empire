@@ -5,7 +5,7 @@ import { STATIONS, YARD } from '../src/data/layout';
 import { RECIPES } from '../src/data/recipes';
 import { PURCHASE } from '../src/data/upgrades';
 import type { SimEvent } from '../src/sim/events';
-import { parseGrid } from '../src/sim/grid';
+import { boxHitsSolid, parseGrid } from '../src/sim/grid';
 import { Simulation } from '../src/sim/simulation';
 import { createNewGame, secondsToTicks, type GameState } from '../src/sim/state';
 import { inRect, type BinDef, type FactoryDef, type Rect } from '../src/sim/stations';
@@ -230,6 +230,19 @@ describe('the second shredder', () => {
     standAt(state, pad.x, pad.y, 200, [], () => state.processors['shredder-2']!.built);
     expect(state.processors['shredder-2']!.built).toBe(true);
     expect(state.money).toBe(10_000 - 2500);
+  });
+
+  it('is no wall until it is built: its spot is walkable, then solid', () => {
+    const state = createNewGame(grid, STATIONS);
+    state.earned = 1e6;
+    const sim = new Simulation(state, grid, STATIONS, 'dump');
+    const r = STATIONS.find((s) => s.id === 'shredder-2')!.rect;
+    const solid = () => boxHitsSolid(sim.grid, r.x + 0.3, r.y + 0.3, r.x + r.w - 0.3, r.y + r.h - 0.3);
+    sim.advance(100);
+    expect(solid()).toBe(false);
+    state.processors['shredder-2']!.built = true;
+    sim.advance(100);
+    expect(solid()).toBe(true);
   });
 });
 
