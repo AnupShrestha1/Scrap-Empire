@@ -1,7 +1,7 @@
 import { ITEM_IDS } from '../data/items';
 
 /** Current save format. Bump it, and add a migration, whenever GameState changes shape. */
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 export type Migration = (state: unknown) => unknown;
 
@@ -192,6 +192,25 @@ export const MIGRATIONS: Migrations = {
     const progress = Number(old.progress) || 0;
     if (i === 13) return { ...s, objectives: { index: 13, progress: 0 } };
     return { ...s, objectives: { index: i >= 15 ? i + 3 : i, progress } };
+  },
+  /**
+   * v16 → v17: the late game. The golden wreck joins the items (a zero count in every tray), shredders count
+   * wrecks in their hoppers, and the contract dock and statue start empty.
+   */
+  16: (state) => {
+    const s = state as Json;
+    const processors: Json = {};
+    for (const [id, p] of Object.entries((s.processors as Json) ?? {})) {
+      const m = p as Json;
+      processors[id] = { ...m, wrecks: 0, tray: { ...(m.tray as Json), wreck: 0 }, carry: { ...(m.carry as Json), wreck: 0 } };
+    }
+    return {
+      ...s,
+      processors,
+      contract: { phase: 'closed', timer: 0, wants: {}, have: {} },
+      contractsDone: 0,
+      monument: { stage: 0, have: {}, paid: 0 },
+    };
   },
 };
 

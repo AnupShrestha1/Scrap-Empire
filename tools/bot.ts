@@ -3,7 +3,8 @@
 // up for big unlocks (factory lines, the second shredder, Extraction) when they're near, and keeps its
 // small upgrades in step with the stage of the game rather than buying every cheap level.
 import { businessLevel, BUSINESS_LEVELS, hireLevel, LINE_OUTPUT, STAFF } from '../src/data/balance';
-import { isMetal, isProduct, type ItemId, type ProductId } from '../src/data/items';
+import { isMetal, isProduct, isShredderInput, type ItemId, type ProductId } from '../src/data/items';
+import { MONUMENT } from '../src/data/endgame';
 import { STATIONS, TRUCK_ROUTE, YARD } from '../src/data/layout';
 import { PLAYER } from '../src/data/player';
 import { recipeMetals } from '../src/data/recipes';
@@ -15,7 +16,9 @@ import type { SimEvent } from '../src/sim/events';
 import { parseGrid } from '../src/sim/grid';
 import { Simulation } from '../src/sim/simulation';
 import { createNewGame } from '../src/sim/state';
-import type { BayDef, BinDef, CashPadDef, DealerDef, DumpDef, FactoryDef, OutletDef, ProcessorDef, Rect, StaffHutDef } from '../src/sim/stations';
+import type { BayDef, BinDef, CashPadDef, DealerDef, DockDef, DumpDef, FactoryDef, MonumentDef, OutletDef, ProcessorDef, Rect, StaffHutDef } from '../src/sim/stations';
+import { contractNeeds } from '../src/sim/systems/contracts';
+import { monumentNeeds, nextStage, stageReady } from '../src/sim/systems/monument';
 import { nextUnbuiltLine } from '../src/sim/systems/manufacturing';
 import { trayTotal } from '../src/sim/systems/processing';
 
@@ -34,12 +37,14 @@ export interface BotStats {
   flow: Record<FlowKind, number>[];
   spent: Record<string, number>;
   levelAt: Record<number, number>;
+  /** When each statue stage was built. */
+  statueAt: Record<number, number>;
 }
 
-export type IncomeSource = 'metal' | 'product' | 'order' | 'staffSales' | 'objective' | 'chest';
+export type IncomeSource = 'metal' | 'product' | 'order' | 'contract' | 'staffSales' | 'objective' | 'chest';
 export type FlowKind = 'delivered' | 'shredded' | 'made' | 'filled' | 'expired';
 const FLOWS: readonly FlowKind[] = ['delivered', 'shredded', 'made', 'filled', 'expired'];
-const SOURCES: readonly IncomeSource[] = ['metal', 'product', 'order', 'staffSales', 'objective', 'chest'];
+const SOURCES: readonly IncomeSource[] = ['metal', 'product', 'order', 'contract', 'staffSales', 'objective', 'chest'];
 
 const grid = parseGrid(YARD, STATIONS);
 const dump = STATIONS.find((s): s is DumpDef => s.kind === 'dump')!;
@@ -51,6 +56,8 @@ const bayDefs = STATIONS.filter((s): s is BayDef => s.kind === 'bay');
 const outlet = STATIONS.find((s): s is OutletDef => s.kind === 'outlet')!;
 const hut = STATIONS.find((s): s is StaffHutDef => s.kind === 'staffHut')!;
 const dealer = STATIONS.find((s): s is DealerDef => s.kind === 'dealer')!;
+const dock = STATIONS.find((s): s is DockDef => s.kind === 'dock')!;
+const monument = STATIONS.find((s): s is MonumentDef => s.kind === 'monument')!;
 
 /** What the bot sets each line to make before it has employees to run them on Auto. */
 const LINE_PLANS: readonly (readonly ProductId[])[] = [
@@ -105,7 +112,7 @@ export function runBot(
   const now = () => s.tick / SIM.tickRate;
   const found = new Set<ItemId>();
   let firstSale = false;
-  const stats: BotStats = { windowS, income: [], flow: [], spent: {}, levelAt: { 1: 0 } };
+  const stats: BotStats = { windowS, income: [], flow: [], spent: {}, levelAt: { 1: 0 }, statueAt: {} };
   const count = (kind: FlowKind) => {
     const w = Math.floor(now() / windowS);
     while (stats.flow.length <= w) stats.flow.push(Object.fromEntries(FLOWS.map((k) => [k, 0])) as Record<FlowKind, number>);
@@ -149,6 +156,20 @@ export function runBot(
         timeline.push({ seconds: now(), what: `hired employee ${e.count}`, purchase: true });
         spend('hires', STAFF.costs[e.count - 1] ?? 0);
       }
+      if (e.type === 'contractDone') {
+        timeline.push({ seconds: now(), what: `contract ${e.count} filled (+$${e.value})`, purchase: false });
+        earn('contract', e.value);
+      }
+      if (e.type === 'contractExpired') {
+        timeline.push({ seconds: now(), what: `contract expired (+$${e.value})`, purchase: false });
+        earn('contract', e.value);
+      }
+      if (e.type === 'monumentBuilt') {
+        timeline.push({ seconds: now(), what: `statue stage ${e.stage}`, purchase: true });
+        spend('statue', MONUMENT.stages[e.stage - 1]!.cost);
+        stats.statueAt[e.stage] = now();
+      }
+      if (e.type === 'jackpot') timeline.push({ seconds: now(), what: 'golden wreck shredded', purchase: false });
       if (e.type === 'orderFilled') {
         timeline.push({ seconds: now(), what: `order filled: ${e.item} (+$${e.value})`, purchase: false });
         earn('order', e.value);
@@ -298,9 +319,17 @@ export function runBot(
     const product = s.player.stack.find((i) => isProduct(i));
     if (product) {
       const bay = truckWanting(product);
+      const forContract = s.player.stack.find((i) => contractNeeds(s, i) > 0);
+      const forStatue = s.player.stack.find((i) => monumentNeeds(s, i) > 0);
       if (bay) {
         goTo(bay.zones.load);
         stand(() => !carrying(product) || s.bays[bay.id]!.phase !== 'waiting', 4);
+      } else if (forContract) {
+        goTo(dock.zones.load);
+        stand(() => !s.player.stack.some((i) => contractNeeds(s, i) > 0), 4);
+      } else if (forStatue) {
+        goTo(monument.zones.deliver);
+        stand(() => !s.player.stack.some((i) => monumentNeeds(s, i) > 0), 4);
       } else {
         goTo(outlet.zones.sell);
         stand(() => !s.player.stack.some((i) => isProduct(i)), 4);
@@ -309,6 +338,13 @@ export function runBot(
     }
     // Empty-handed with cash to spend: buy first, as a player does on seeing the money (late on there's
     // always a chore waiting, and buying only when idle left cash piling up for minutes).
+    // The statue's next stage, once its products are in and the cash is there.
+    if (s.player.stack.length === 0 && stageReady(s) && s.money >= nextStage(s)!.cost - s.monument.paid) {
+      const stage = s.monument.stage;
+      goTo(monument.zones.deliver);
+      stand(() => s.monument.stage > stage, 10);
+      continue;
+    }
     const purchase = s.player.stack.length === 0 ? nextPurchase() : undefined;
     if (purchase) {
       goTo(purchase.zone);
@@ -318,7 +354,7 @@ export function runBot(
     // Collect products when a truck wants them, or when a line's output is full and it would stall.
     const ready = factory.lines.find((l) => {
       const { out, outItem } = s.lines[l.id]!;
-      return out > 0 && outItem && (truckWanting(outItem) || out >= LINE_OUTPUT || outItem !== s.lines[l.id]!.product);
+      return out > 0 && outItem && (truckWanting(outItem) || contractNeeds(s, outItem) > 0 || out >= LINE_OUTPUT || outItem !== s.lines[l.id]!.product);
     });
     if (ready && s.player.stack.length === 0) {
       goTo(ready.output);
@@ -346,12 +382,12 @@ export function runBot(
       }
       continue;
     }
-    if (carrying('scrap')) {
+    if (s.player.stack.some(isShredderInput)) {
       const target = builtShredders().reduce((a, b) => (hopperRoom(b) > hopperRoom(a) ? b : a));
       goTo(target.zones.input);
       // Every hopper full (staff keep them topped up): wait by it for room rather than spin on the spot.
       if (hopperRoom(target) <= 0) stand(() => hopperRoom(target) > 0, 4);
-      stand(() => !carrying('scrap') || hopperRoom(target) <= 0, 4);
+      stand(() => !s.player.stack.some(isShredderInput) || hopperRoom(target) <= 0, 4);
       continue;
     }
     const tray = builtShredders().filter((m) => trayTotal(s.processors[m.id]!) > 0).sort((a, b) => trayTotal(s.processors[b.id]!) - trayTotal(s.processors[a.id]!))[0];

@@ -99,6 +99,20 @@ export function makeHat(hat: HatId, color: number): Accessory {
       put(new THREE.TorusGeometry(0.21, 0.04, 8, 20).rotateX(Math.PI / 2), white, 0, 0.12, 0);
       put(new THREE.SphereGeometry(0.08, 12, 8), white, 0, 0.62, 0);
       break;
+    case 'laurel': {
+      // A victor's wreath: gold leaves round the head in two arcs that don't quite meet at the front.
+      const leaf = std(0xffc84a, 0.3, 0.8);
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 7; i++) {
+          const a = Math.PI / 2 + side * (0.35 + i * 0.36);
+          const l = put(new THREE.SphereGeometry(0.075, 8, 6), leaf, Math.cos(a) * 0.33, 0.02 + i * 0.012, Math.sin(a) * 0.33);
+          l.scale.set(1.5, 0.45, 0.7);
+          l.rotation.y = -a + side * 0.5;
+        }
+      }
+      put(new THREE.TorusGeometry(0.33, 0.018, 6, 32).rotateX(Math.PI / 2), leaf, 0, 0.0, 0);
+      break;
+    }
     case 'none':
       break;
   }
@@ -149,6 +163,16 @@ export function makeGlasses(kind: GlassesId): Accessory {
       put(rounded(0.1, 0.06, 0.05, 0.02), frame, 0, 0, 0.02);
       const strap = put(new THREE.TorusGeometry(1, 0.1, 6, 40).rotateX(Math.PI / 2), std(0x24263a, 0.8), 0, 0, -0.22);
       strap.scale.set(0.315, 0.3, 0.245);
+      break;
+    }
+    case 'monocle': {
+      // One gold-rimmed lens over the right eye, on a fine chain.
+      const gold = std(0xffc84a, 0.3, 0.8);
+      const glass = new THREE.MeshStandardMaterial({ color: 0xcfefff, roughness: 0.05, transparent: true, opacity: 0.35 });
+      put(new THREE.TorusGeometry(0.11, 0.022, 8, 24), gold, -0.14, 0, 0.03);
+      put(new THREE.CircleGeometry(0.11, 24), glass, -0.14, 0, 0.025);
+      const chain = put(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 4), gold, -0.24, -0.2, 0.02);
+      chain.rotation.z = 0.35;
       break;
     }
     case 'none':

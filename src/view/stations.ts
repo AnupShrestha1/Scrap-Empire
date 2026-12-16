@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { isMetal, isProduct, ITEM_IDS, METALS } from '../data/items';
+import { isMetal, isProduct, isShredderInput, ITEM_IDS, METALS } from '../data/items';
+import { contractNeeds } from '../sim/systems/contracts';
+import { monumentNeeds } from '../sim/systems/monument';
 import { businessLevel, hireLevel, ORDERS, STAFF } from '../data/balance';
 import { TRUCK_ROUTE } from '../data/layout';
 import { requiredLevel, UPGRADES, upgradeCost, type UpgradeId } from '../data/upgrades';
@@ -15,6 +17,7 @@ import { bayTruckX, bayTruckY, SUPPLIER_TRUCK_Y, supplierTruckX } from '../sim/v
 import { bakedModel, fitToFootprint, type Models } from './assets';
 import { Character } from './character';
 import { centre, padTitle, type View } from './common';
+import { DockView, MonumentView } from './endgame';
 import { FactoryView } from './factory';
 import { showItem } from './itemIcons';
 import type { Puffs } from './fx';
@@ -31,6 +34,8 @@ export interface StationViews {
   shredders: Map<string, ShredderView>;
   bays: Map<string, BayView>;
   factory?: FactoryView;
+  dock?: DockView;
+  monument?: MonumentView;
 }
 
 /** One view per station, plus the supplier truck. */
@@ -100,6 +105,14 @@ export function createStationViews(
       }
       case 'staffHut':
         views.push(new StaffHutView(scene, models, labels, s));
+        break;
+      case 'dock':
+        out.dock = new DockView(scene, models, labels, s);
+        views.push(out.dock);
+        break;
+      case 'monument':
+        out.monument = new MonumentView(scene, models, labels, s);
+        views.push(out.monument);
         break;
       case 'dealer': {
         // A booth with a green awning; the gold pad in front buys every raw metal you carry.
@@ -572,6 +585,11 @@ export function earnHint(sim: Simulation): { station: string; zone: string } {
     const line = factory?.kind === 'factory' ? factory.lines.find((l) => state.lines[l.id]?.outItem === bay.item && state.lines[l.id]!.out > 0) : undefined;
     if (factory && line) return { station: factory.id, zone: line.id };
   }
+  // Products the big contract or the statue still wants go there before the stall.
+  const dock = stations.find((s) => s.kind === 'dock');
+  if (dock && stack.some((i) => contractNeeds(state, i) > 0)) return { station: dock.id, zone: 'load' };
+  const plot = stations.find((s) => s.kind === 'monument');
+  if (plot && stack.some((i) => monumentNeeds(state, i) > 0)) return { station: plot.id, zone: 'deliver' };
   if (stack.some(isProduct) && stations.some((s) => s.kind === 'outlet')) {
     const outlet = stations.find((s) => s.kind === 'outlet')!;
     return { station: outlet.id, zone: 'sell' };
@@ -580,7 +598,7 @@ export function earnHint(sim: Simulation): { station: string; zone: string } {
     const dealer = stations.find((s) => s.kind === 'dealer');
     if (dealer) return { station: dealer.id, zone: 'sell' };
   }
-  if (stack.includes('scrap')) return { station: 'shredder', zone: 'input' };
+  if (stack.some(isShredderInput)) return { station: 'shredder', zone: 'input' };
   const shredder = state.processors.shredder;
   if (shredder && ITEM_IDS.some((i) => isMetal(i) && shredder.tray[i] > 0)) return { station: 'shredder', zone: 'output' };
   return { station: 'dump', zone: 'field' };

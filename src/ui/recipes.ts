@@ -1,8 +1,7 @@
-import { PRICES } from '../data/balance';
 import { PRODUCTS, type MetalId, type ProductId } from '../data/items';
 import { RECIPES, recipeMetals } from '../data/recipes';
 import { itemName, money, t } from '../i18n';
-import { metalUnlocked, productUnlocked } from '../sim/effective';
+import { metalUnlocked, priceOf, productUnlocked } from '../sim/effective';
 import type { Simulation } from '../sim/simulation';
 import type { FactoryDef } from '../sim/stations';
 import { showItem } from '../view/itemIcons';
@@ -188,7 +187,7 @@ export class RecipeCard {
         chips.append(chip);
       }
       const price = div('tile-price');
-      price.textContent = money(PRICES[product]);
+      price.textContent = money(priceOf(product, state));
       tile.append(chips, price);
       tile.addEventListener('click', () => {
         if (this.sim.setLineProduct(lineId, product)) this.onPick();

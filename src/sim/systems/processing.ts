@@ -34,6 +34,8 @@ export function stepProcessor(
   roll: () => number,
   /** Output tray space (the recipe's, raised by upgrades). */
   trayCapacity = def.recipe.tray,
+  /** What a golden wreck gives (endgame jackpot), for the unlocked metals. */
+  burst: Partial<Record<MetalId, number>> = {},
 ): boolean {
   if (state.progress === 0) {
     if (state.hopper === 0) return false;
@@ -57,6 +59,15 @@ export function stepProcessor(
     if (roll() >= finds.chances[metal]!) continue;
     state.tray[metal]++;
     events.push({ type: 'found', station: def.id, item: metal });
+  }
+  // A golden wreck in the hopper pays out with the next finished piece: a burst of rare metal, tray room or not.
+  if (state.wrecks > 0) {
+    state.wrecks--;
+    for (const metal of METALS) {
+      const n = burst[metal] ?? 0;
+      if (n > 0) state.tray[metal] += n;
+    }
+    events.push({ type: 'jackpot', station: def.id, metals: { ...burst } });
   }
   state.progress = 0;
   state.shredded++;

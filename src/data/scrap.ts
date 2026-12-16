@@ -1,7 +1,7 @@
 // The kinds of scrap lying around the dump site. Small pieces are 1 scrap; big ones are worth 3 and fill
 // 3 slots of the player's stack, so there's a choice about what to grab.
 
-import { ITEM_IDS, type ItemId } from './items';
+import { ITEM_IDS, WRECK, type ItemId } from './items';
 
 export interface PieceKind {
   id: string;
@@ -27,10 +27,15 @@ export const PIECE_KINDS: readonly PieceKind[] = [
   { id: 'dropped-sheet', units: 1, item: 'sheet' },
   { id: 'dropped-can', units: 1, item: 'can' },
   // Added with the six metals and twelve products; appended so older saves' piece kinds keep their index.
-  ...ITEM_IDS.filter((item) => item !== 'scrap' && !['iron', 'aluminium', 'copper', 'sheet', 'can'].includes(item)).map(
+  ...ITEM_IDS.filter((item) => item !== 'scrap' && item !== WRECK && !['iron', 'aluminium', 'copper', 'sheet', 'can'].includes(item)).map(
     (item): PieceKind => ({ id: `dropped-${item}`, units: 1, item }),
   ),
+  // The golden wreck (jackpot scrap): the supplier truck brings one now and then; dropping one makes it again.
+  { id: 'wreck', units: 1, item: WRECK },
 ];
+
+/** The golden wreck's piece kind. */
+export const WRECK_KIND = PIECE_KINDS.findIndex((k) => k.id === 'wreck');
 
 /** What a piece gives when picked up. */
 export function pieceItem(kind: number): ItemId {

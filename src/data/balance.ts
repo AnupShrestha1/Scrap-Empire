@@ -170,6 +170,7 @@ const METAL_PRICES: Readonly<Record<MetalId, number>> = {
 /** Cash per item: metals at the Scrap Dealer, products at the stall. Scrap isn't sold. */
 export const PRICES: Readonly<Record<ItemId, number>> = {
   scrap: 0,
+  wreck: 0,
   ...METAL_PRICES,
   ...(Object.fromEntries(PRODUCTS.map((p) => [p, RECIPES[p].price])) as Record<(typeof PRODUCTS)[number], number>),
 };

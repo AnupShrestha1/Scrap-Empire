@@ -20,6 +20,8 @@ import { Flyers, Puffs, Shockwaves, type Target } from './fx';
 import { OFFLINE, STAFF } from '../data/balance';
 import { upgradeCost } from '../data/upgrades';
 import type { Rect } from '../sim/stations';
+import { LOOK_REWARDS, type Look, type LookReward } from '../data/looks';
+import { MONUMENT } from '../data/endgame';
 import { RingGauge } from './props';
 import { createStationViews, HintArrow, lineName, StaffView, type StationViews } from './stations';
 import { RecipeCard } from '../ui/recipes';
@@ -144,6 +146,8 @@ export class World {
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
+    // The statue is shown only as far up as it's built (endgame.ts MonumentView).
+    this.renderer.localClippingEnabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     parent.append(this.renderer.domElement);
     this.labels = new Labels(uiLayer);
@@ -449,7 +453,9 @@ export class World {
   private placePoint(place: string, incoming: boolean): Target | undefined {
     const who = this.worker(place);
     if (who) return who;
-    const { shredders, bins, bays, factory } = this.stations;
+    const { shredders, bins, bays, factory, dock, monument } = this.stations;
+    if (dock && place === 'contract-dock') return dock.loadPoint;
+    if (monument && place === 'monument') return monument.deliverPoint;
     const shredder = shredders.get(place);
     if (shredder) return incoming ? shredder.inputPoint : shredder.outputPoint;
     const bin = bins.get(place);
@@ -484,6 +490,11 @@ export class World {
       }
     }
     return best;
+  }
+
+  /** Dresses the statue (endgame.ts) in the player's look. */
+  setStatueLook(look: Look): void {
+    this.stations.monument?.setLook(look);
   }
 
   /** Turns simulation events into feedback: sounds, toasts and floating cash. */
@@ -659,6 +670,53 @@ export class World {
       case 'truckArriving':
         sfx.play('horn');
         break;
+      case 'contractArrived':
+        toasts.show(t('toast.contractArrived'), 'info');
+        sfx.play('horn');
+        break;
+      case 'contractDone': {
+        toasts.show(t('toast.contractDone', { value: cash(event.value) }), 'good');
+        sfx.play('objective');
+        const dock = sim.stations.find((s) => s.kind === 'dock');
+        if (dock) {
+          this.labels.floating(`+${money(event.value)}`, centre(dock.rect, 2.4));
+          this.labels.coinBurst(centre(dock.rect, 1.5), this.camera, this.width, this.height, event.value);
+        }
+        if (event.reward !== undefined) {
+          const reward = LOOK_REWARDS[event.reward];
+          if (reward) {
+            this.banner.show(t('toast.lookUnlocked', { name: lookRewardName(reward) }), '', '');
+            this.ctx.platform.happytime();
+          }
+        }
+        break;
+      }
+      case 'contractExpired':
+        if (event.value > 0) toasts.show(t('toast.contractExpired', { value: cash(event.value) }), 'info');
+        break;
+      case 'wreckArrived':
+        toasts.show(t('toast.wreck'), 'good');
+        this.sparkle.burst(new THREE.Vector3(event.x, 0.4, event.y), 14, 0.6);
+        break;
+      case 'jackpot': {
+        toasts.show(t('toast.jackpot'), 'good');
+        sfx.play('objective');
+        const shredder = sim.stations.find((s) => s.id === event.station);
+        if (shredder) this.sparkle.burst(centre(shredder.rect, 1.2), 24, 1);
+        break;
+      }
+      case 'monumentBuilt': {
+        const bonus = Math.round(MONUMENT.priceBonusPerStage * event.stage * 100);
+        this.banner.show(t('toast.statue', { stage: event.stage, bonus }), '', '');
+        this.ctx.platform.happytime();
+        sfx.play('objective');
+        const plot = sim.stations.find((s) => s.kind === 'monument');
+        if (plot) {
+          this.sparkle.burst(centre(plot.rect, 2), 30, 1.5);
+          this.dust.burst(centre(plot.rect, 0.2), 12, 1);
+        }
+        break;
+      }
       case 'truckWaiting':
         toasts.show(t('toast.yardFull'), 'warn');
         break;
@@ -718,4 +776,18 @@ function canBuzz(): boolean {
     isTouchDevice() &&
     (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive === true
   );
+}
+
+/** A contract reward's name, for the banner. */
+function lookRewardName(reward: LookReward): string {
+  switch (reward.part) {
+    case 'hatColor':
+      return t('look.goldHat');
+    case 'shirt':
+      return t('look.goldShirt');
+    case 'glasses':
+      return t(`glasses.${reward.value}` as StringKey);
+    case 'hat':
+      return t(`hat.${reward.value}` as StringKey);
+  }
 }

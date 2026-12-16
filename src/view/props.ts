@@ -48,6 +48,7 @@ export const ITEM_COLORS: Readonly<Record<ItemId, number>> = {
   watch: 0xe6b422,
   catalyst: 0xaeb6c2,
   jetEngine: 0x4b5468,
+  wreck: 0xf2c230,
 };
 
 const materials = new Map<number, THREE.MeshStandardMaterial>();
@@ -111,6 +112,8 @@ const ITEM_GEOMETRY: Readonly<Record<ItemId, THREE.BufferGeometry>> = {
   watch: new THREE.CylinderGeometry(0.12, 0.12, 0.06, 12),
   catalyst: new THREE.BoxGeometry(0.4, 0.18, 0.24),
   jetEngine: lying(new THREE.CylinderGeometry(0.15, 0.12, 0.42, 10)),
+  // The golden wreck (the late game's jackpot): a big gleaming bale, a size up from scrap.
+  wreck: new THREE.BoxGeometry(0.44, 0.3, 0.38),
 };
 
 /** How tall one item is when stacked. */
@@ -134,6 +137,7 @@ const METAL_FINISH: Partial<Record<ItemId, { metalness: number; roughness: numbe
   titanium: { metalness: 0.6, roughness: 0.3 },
   gold: { metalness: 0.75, roughness: 0.22, glow: 0.12 },
   platinum: { metalness: 0.75, roughness: 0.18, glow: 0.1 },
+  wreck: { metalness: 0.8, roughness: 0.2, glow: 0.35 },
 };
 
 const itemMaterials = new Map<ItemId, THREE.Material>();

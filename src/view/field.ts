@@ -222,7 +222,7 @@ function template(models: Models, id: string, item: Parameters<typeof itemMesh>[
   if (item) {
     // Something the player dropped.
     const m = itemMesh(item);
-    m.scale.setScalar(1.4);
+    m.scale.setScalar(item === 'wreck' ? 2.4 : 1.4);
     m.position.y = 0.1;
     return root.add(m);
   }

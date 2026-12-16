@@ -57,6 +57,8 @@ export interface ProcessorState {
   carry: Record<ItemId, number>;
   /** Inputs processed so far; the first few go faster (a warm start). */
   shredded: number;
+  /** Golden wrecks in the hopper (each also counts as one input there): the next cycles give their burst. */
+  wrecks: number;
 }
 
 export interface BinState {
@@ -101,6 +103,31 @@ export interface TruckState {
   load: number;
 }
 
+export type ContractPhase = 'closed' | 'gap' | 'active';
+const CONTRACT_PHASES: readonly string[] = ['closed', 'gap', 'active'] satisfies ContractPhase[];
+
+/** The big contract at the contract dock (systems/contracts.ts). */
+export interface ContractState {
+  /** closed until the dock opens; gap while waiting for the next; active while one waits to be filled. */
+  phase: ContractPhase;
+  /** Ticks left in the phase. */
+  timer: number;
+  /** Products asked for... */
+  wants: Partial<Record<ProductId, number>>;
+  /** ...and loaded so far. */
+  have: Partial<Record<ProductId, number>>;
+}
+
+/** The statue (systems/monument.ts). */
+export interface MonumentState {
+  /** Stages built (0..MONUMENT.stages.length). */
+  stage: number;
+  /** Products delivered towards the next stage. */
+  have: Partial<Record<ProductId, number>>;
+  /** Cash paid towards the next stage. */
+  paid: number;
+}
+
 /** A hired helper (see systems/staff.ts). Only position and load are saved; plans are rebuilt. */
 export interface Employee {
   id: number;
@@ -143,6 +170,10 @@ export interface GameState {
   autoRate: number;
   /** Running share (0..1) of item moves the employees make rather than the player. */
   staffShare: number;
+  contract: ContractState;
+  /** Big contracts filled, ever (trophies at the dock; exclusive looks). */
+  contractsDone: number;
+  monument: MonumentState;
 }
 
 export function secondsToTicks(seconds: number): number {
@@ -150,7 +181,7 @@ export function secondsToTicks(seconds: number): number {
 }
 
 export function newProcessorState(built = true): ProcessorState {
-  return { built, hopper: 0, progress: 0, tray: emptyItemCounts(), carry: emptyItemCounts(), shredded: 0 };
+  return { built, hopper: 0, progress: 0, tray: emptyItemCounts(), carry: emptyItemCounts(), shredded: 0, wrecks: 0 };
 }
 
 export function createNewGame(grid: Grid, stations: readonly StationDef[]): GameState {
@@ -174,6 +205,9 @@ export function createNewGame(grid: Grid, stations: readonly StationDef[]): Game
     firstOrder: false,
     autoRate: 0,
     staffShare: 0,
+    contract: { phase: 'closed', timer: 0, wants: {}, have: {} },
+    contractsDone: 0,
+    monument: { stage: 0, have: {}, paid: 0 },
   };
   return sanitizeState(state, grid, stations);
 }
@@ -203,6 +237,16 @@ export function isGameState(value: unknown): value is GameState {
     typeof value.firstOrder === 'boolean' &&
     isRate(value.autoRate) &&
     isRate(value.staffShare) &&
+    isRecord(value.contract) &&
+    CONTRACT_PHASES.includes(value.contract.phase as string) &&
+    isCount(value.contract.timer) &&
+    isProductCounts(value.contract.wants) &&
+    isProductCounts(value.contract.have) &&
+    isCount(value.contractsDone) &&
+    isRecord(value.monument) &&
+    isCount(value.monument.stage) &&
+    isProductCounts(value.monument.have) &&
+    isCount(value.monument.paid) &&
     Array.isArray(value.employees) &&
     value.employees.every(
       (e: unknown) =>
@@ -243,6 +287,7 @@ export function isGameState(value: unknown): value is GameState {
         isCount(m.hopper) &&
         isCount(m.progress) &&
         isCount(m.shredded) &&
+        isCount(m.wrecks) &&
         isItemCounts(m.tray) &&
         isItemCounts(m.carry, true),
     )
@@ -324,6 +369,10 @@ function isField(value: unknown): boolean {
       (p.kind as number) < PIECE_KINDS.length &&
       (p.locked === undefined || typeof p.locked === 'boolean'),
   );
+}
+
+function isProductCounts(value: unknown): boolean {
+  return isRecord(value) && Object.entries(value).every(([k, n]) => isProductId(k) && isCount(n));
 }
 
 function isRate(value: unknown): boolean {

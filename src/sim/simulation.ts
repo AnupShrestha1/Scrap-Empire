@@ -3,14 +3,15 @@ import type { ProcessorStatus, SimEvent } from './events';
 import { nearestFree, withStations, type Grid } from './grid';
 import type { GameState } from './state';
 import type { ProductId } from '../data/items';
-import type { BayDef, BinDef, DealerDef, DumpDef, FactoryDef, LineDef, OutletDef, ProcessorDef, Rect, StationDef } from './stations';
+import type { BayDef, BinDef, DealerDef, DockDef, DumpDef, FactoryDef, LineDef, MonumentDef, OutletDef, ProcessorDef, Rect, StationDef } from './stations';
 import { stepBay } from './systems/bays';
+import { stepContract } from './systems/contracts';
 import { stepStaff, type Brain, type StaffWorld } from './systems/staff';
 import { dropStack, nextRandom, stepField } from './systems/field';
 import { autoAssignLines, setLineProduct, stepLine } from './systems/manufacturing';
 import { newInteractionState, padCharge, stepInteraction, type InteractionState } from './systems/interaction';
 import { stepPlayer } from './systems/player';
-import { processorCycleTicks, shredderFinds, stationOpen, trayCapacity } from './effective';
+import { jackpotBurst, processorCycleTicks, shredderFinds, stationOpen, trayCapacity } from './effective';
 import { PLAYER } from '../data/player';
 import { businessLevel, OFFLINE, PRICES } from '../data/balance';
 import { offlineEarnings, type OfflineResult } from './offline';
@@ -92,6 +93,8 @@ export class Simulation {
       bays: this.bayDefs,
       dealer: stations.find((s): s is DealerDef => s.kind === 'dealer'),
       outlet: stations.find((s): s is OutletDef => s.kind === 'outlet'),
+      dock: stations.find((s): s is DockDef => s.kind === 'dock'),
+      monument: stations.find((s): s is MonumentDef => s.kind === 'monument'),
     };
     for (const def of this.processorDefs) {
       this.statuses.set(def.id, processorStatus(def, state.processors[def.id]!, processorCycleTicks(def, state)));
@@ -309,7 +312,8 @@ export class Simulation {
       const machine = state.processors[def.id]!;
       if (!machine.built) continue;
       const cycle = processorCycleTicks(def, state, machine);
-      changed = stepProcessor(def, machine, cycle, events, shredderFinds(state), this.roll, trayCapacity(def, state)) || changed;
+      changed =
+        stepProcessor(def, machine, cycle, events, shredderFinds(state), this.roll, trayCapacity(def, state), jackpotBurst(state)) || changed;
       const status = processorStatus(def, machine, cycle);
       if (status !== this.statuses.get(def.id)) {
         this.statuses.set(def.id, status);
@@ -326,6 +330,7 @@ export class Simulation {
     for (const bay of this.bayDefs) {
       changed = stepBay(bay, state.bays[bay.id]!, state, this.factories, events) || changed;
     }
+    changed = stepContract(state, events) || changed;
     const levelAfter = businessLevel(state.earned);
     this.levelUp(levelBefore, levelAfter);
     // Objectives look at this tick's events only (earlier ones may not have been drained yet).

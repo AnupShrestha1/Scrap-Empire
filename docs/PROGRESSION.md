@@ -364,3 +364,43 @@ The balance run is now 75 minutes; levels 9 and 10 land at about 48 and 65 minut
 - The casual curve runs about 25% behind the efficient one, and reaches level 8 just after 50 minutes. That is about right for a game meant to last more than one session, but worth confirming.
 - Offline earnings (not built yet) will add to all of this once they're in.
 
+
+## 9. The late game: contracts, the statue and the golden wreck (2026-12-16)
+
+The user found the late game unrewarding and ruled out another prestige system. They chose three things from a
+list of ideas (A, B and D) and left the details to me. Numbers live in `src/data/endgame.ts`.
+
+### 9.1 Big contracts (dock on the north fence, opens at Lv6)
+
+- One contract at a time, parked on a flatbed at the contract dock: 2–4 different products (`CONTRACTS.products`
+  by level), each in an amount worth an equal share of `CONTRACTS.value[level]`. It waits 6 minutes; the next one
+  comes 1 minute after it's filled or leaves.
+- Filled: **double cash** (`payFactor` 2). Only the products' normal worth counts towards XP, so contracts reward
+  without rushing the level curve. Ran out: what was loaded is paid at the stall's price (half counting for XP,
+  the trucks' rule).
+- Every contract adds a trophy on the dock's shelf. At 1, 5, 10 and 25 contracts a look unlocks in Customize:
+  gold hat colour, gold shirt, the monocle, the laurel wreath. Locked looks show the count they need.
+- Staff load the contract after waiting trucks. Auto lines count contract wants as demand.
+
+### 9.2 The statue (south-east corner, opens at Lv6)
+
+- A giant statue of the player's own character (their hat and glasses), built in 5 stages. Each stage needs
+  products, delivered on the plot's pad, then cash paid on the same pad with the stand-still. Stages open at
+  Lv6, 7, 8, 9 and 10.
+- Each stage built raises every product's price by 5% for good (`priceOf` in `sim/effective.ts`). Trucks,
+  the stall, staff sales and contracts all use it.
+- It rises from the plinth as it's built, in stone inside scaffolding, and turns gold when finished.
+- Staff carry products the stage still needs to the plot, after trucks and the contract.
+
+### 9.3 The golden wreck (from gold on)
+
+- When a supplier truck unloads, there's a 1 in 20 chance it brings a golden wreck (never two on the dump).
+- It goes in the shredder like one piece of scrap. The piece shredded after it pays a burst of rare metal
+  (3 titanium, 4 gold, 2 platinum; a locked metal's share comes as gold), straight onto the tray.
+- Staff fetch a wreck before any scrap.
+
+### 9.4 Pacing check
+
+The fast bot, run for 95 minutes, reaches every level inside its window: Lv9 at 48:25, Lv10 at 62:03. It fills
+11 contracts and lets 4 expire. Statue stages land at 38, 55, 65 and 80 minutes, and the last one comes after
+the 75-minute target, a long goal. The casual bot reaches Lv10 at 74:26.

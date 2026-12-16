@@ -1,6 +1,7 @@
 // Values after upgrades. Systems and views read these instead of the raw balance numbers.
-import { businessLevel, CARRY, FIELD, METAL_FINDS, SHREDDER, STAFF, SUPPLIER } from '../data/balance';
-import { isMetal, METALS, type MetalId, type ProductId } from '../data/items';
+import { businessLevel, CARRY, FIELD, METAL_FINDS, PRICES, SHREDDER, STAFF, SUPPLIER } from '../data/balance';
+import { JACKPOT, MONUMENT } from '../data/endgame';
+import { isMetal, isProduct, METALS, type ItemId, type MetalId, type ProductId } from '../data/items';
 import { RECIPES, recipeMetals } from '../data/recipes';
 import { UPGRADE_EFFECTS as FX } from '../data/upgrades';
 import { secondsToTicks, type GameState, type ProcessorState } from './state';
@@ -137,4 +138,23 @@ export function productUnlocked(product: ProductId, state: GameState): boolean {
 export function lineBatchTicks(factory: FactoryDef, product: ProductId, state: GameState): number {
   const level = factory.speedUpgrade ? state.upgrades[factory.speedUpgrade] : 0;
   return secondsToTicks(RECIPES[product].batchS * FX.lineCycleFactor ** level);
+}
+
+/**
+ * What an item sells for now: metals at the Scrap Dealer's price; products at the stall's, raised by each
+ * stage of the statue built (data/endgame.ts MONUMENT).
+ */
+export function priceOf(item: ItemId, state: GameState): number {
+  if (!isProduct(item)) return PRICES[item];
+  return Math.round(PRICES[item] * (1 + MONUMENT.priceBonusPerStage * state.monument.stage));
+}
+
+/** What a golden wreck gives now: JACKPOT.metals for the unlocked metals, with locked metals' share as gold. */
+export function jackpotBurst(state: GameState): Partial<Record<MetalId, number>> {
+  const burst: Partial<Record<MetalId, number>> = {};
+  for (const [metal, n] of Object.entries(JACKPOT.metals) as [MetalId, number][]) {
+    const to: MetalId = metalUnlocked(metal, state) ? metal : 'gold';
+    burst[to] = (burst[to] ?? 0) + n;
+  }
+  return burst;
 }

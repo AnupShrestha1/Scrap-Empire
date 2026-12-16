@@ -1,4 +1,5 @@
 import { LINE_OUTPUT } from '../../data/balance';
+import { contractNeeds } from './contracts';
 import { isProduct, type MetalId, type ProductId } from '../../data/items';
 import { RECIPES, recipeMetals } from '../../data/recipes';
 import { lineBatchTicks, productUnlocked } from '../effective';
@@ -101,6 +102,11 @@ export function autoAssignLines(factory: FactoryDef, binDefs: ReadonlyMap<string
     if ((bay.phase === 'waiting' || bay.phase === 'arriving') && bay.item && isProduct(bay.item)) {
       need.set(bay.item, (need.get(bay.item) ?? 0) + bay.want - bay.have);
     }
+  }
+  // And what the big contract still wants (data/endgame.ts).
+  for (const product of Object.keys(state.contract.wants) as ProductId[]) {
+    const left = contractNeeds(state, product);
+    if (left > 0) need.set(product, (need.get(product) ?? 0) + left);
   }
   for (const line of factory.lines) {
     const st = state.lines[line.id]!;

@@ -7,7 +7,7 @@ import { GAP_TARGETS, LEVEL_TARGETS } from './targets';
 
 declare const process: { stdout: { write(text: string): void }; env: Record<string, string | undefined> };
 
-const MINUTES = 75;
+const MINUTES = Number(process.env.BALANCE_MINUTES ?? 75);
 
 const pad = (s: string | number, n: number) => String(s).padStart(n);
 
@@ -31,7 +31,7 @@ test('balance report', () => {
     );
   }
 
-  const sources: IncomeSource[] = ['metal', 'product', 'order', 'staffSales', 'objective', 'chest'];
+  const sources: IncomeSource[] = ['metal', 'product', 'order', 'contract', 'staffSales', 'objective', 'chest'];
   out.push('', `Income per ${stats.windowS / 60} min     ${sources.map((k) => pad(k, 10)).join('')}     total   $/min`);
   stats.income.forEach((w, i) => {
     const total = sources.reduce((a, k) => a + w[k], 0);
@@ -58,6 +58,12 @@ test('balance report', () => {
       .map((lvl) => `Lv ${lvl} ${casual.levelAt[Number(lvl)] === undefined ? '--:--' : formatTime(casual.levelAt[Number(lvl)]!)}`)
       .join(', ')}`,
   );
+
+  const statue = (at: Record<number, number>) =>
+    [1, 2, 3, 4, 5].map((n) => `${n} ${at[n] === undefined ? '--:--' : formatTime(at[n]!)}`).join(', ');
+  out.push(`Statue stages: ${statue(stats.statueAt)}   (casual: ${statue(casual.statueAt)})`);
+  const contracts = timeline.filter((e) => e.what.startsWith('contract'));
+  out.push(`Contracts: ${contracts.filter((e) => e.what.includes('filled')).length} filled, ${contracts.filter((e) => e.what.includes('expired')).length} expired; golden wrecks: ${timeline.filter((e) => e.what.startsWith('golden')).length}`);
 
   const firstLine = timeline.find((e) => e.what.startsWith('built line'));
   out.push(`First factory line at ${firstLine ? formatTime(firstLine.seconds) : 'never'}`);

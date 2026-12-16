@@ -148,6 +148,10 @@ export const STATIONS: readonly StationDef[] = [
   bay('bay-f', 16, 8),
   // The staff hut below the dump site; hire employees on the pad in front of it (a dead end).
   { id: 'staff-hut', kind: 'staffHut', rect: { x: 16, y: 21, w: 2, h: 2 }, zones: { hire: { x: 16, y: 23, w: 2, h: 1 } } },
+  // The late game (data/endgame.ts): the contract dock along the north fence, a dead end above the factory,
+  // and the statue's plot in the south-east corner, a dead end past the stall. Both are off every route.
+  { id: 'contract-dock', kind: 'dock', rect: { x: 35, y: 4, w: 6, h: 1 }, zones: { load: { x: 36, y: 5, w: 4, h: 1 } } },
+  { id: 'monument', kind: 'monument', rect: { x: 39, y: 20, w: 4, h: 3 }, zones: { deliver: { x: 40, y: 23, w: 2, h: 1 } } },
   { id: 'outlet', kind: 'outlet', rect: { x: 44, y: 19, w: 2, h: 1 }, zones: { sell: { x: 44, y: 19, w: 2, h: 1 } } },
 ];
 

@@ -19,7 +19,13 @@ export const PRODUCTS = [
 ] as const;
 export type ProductId = (typeof PRODUCTS)[number];
 
-export const ITEM_IDS = ['scrap', ...METALS, ...PRODUCTS] as const;
+/**
+ * A golden wreck (jackpot scrap, data/endgame.ts): goes into a shredder like scrap and gives a burst of rare
+ * metal. Last, so older saves' item order is unchanged.
+ */
+export const WRECK = 'wreck';
+
+export const ITEM_IDS = ['scrap', ...METALS, ...PRODUCTS, WRECK] as const;
 export type ItemId = (typeof ITEM_IDS)[number];
 
 export function isItemId(value: unknown): value is ItemId {
@@ -32,6 +38,11 @@ export function isMetal(item: ItemId): item is MetalId {
 
 export function isProduct(item: ItemId): item is ProductId {
   return (PRODUCTS as readonly string[]).includes(item);
+}
+
+/** What a shredder takes: scrap, and golden wrecks. */
+export function isShredderInput(item: ItemId): boolean {
+  return item === 'scrap' || item === WRECK;
 }
 
 /** A count of every item, all zero. */

@@ -11,31 +11,36 @@
 // else walk back to a spot in their area to wait.
 // Holding something, they deliver it: products to a truck that wants them or else the stall, metal to its
 // bin or else the Scrap Dealer, scrap to a shredder (collecting more first if their hands aren't full).
-import { CARRY, ORDERS, PRICES, STAFF } from '../../data/balance';
+import { CARRY, ORDERS, STAFF } from '../../data/balance';
 import { STAFF_HOMES } from '../../data/layout';
-import { isMetal, isProduct, ITEM_IDS, type ItemId } from '../../data/items';
+import { isMetal, isProduct, isShredderInput, ITEM_IDS, WRECK, type ItemId } from '../../data/items';
 import { LINE_OUTPUT } from '../../data/balance';
 import { PIECE_KINDS, pieceItem } from '../../data/scrap';
 import { SIM } from '../../config';
-import { binCapacity, hopperCapacity, processorCycleTicks, staffCapacity, staffScrapCapacity, staffSpeed, trayCapacity } from '../effective';
+import { binCapacity, hopperCapacity, priceOf, processorCycleTicks, staffCapacity, staffScrapCapacity, staffSpeed, trayCapacity } from '../effective';
 import type { SimEvent } from '../events';
 import type { Grid } from '../grid';
 import { findPath, nearestWalkableIn } from '../path';
 import { secondsToTicks, type Employee, type GameState } from '../state';
-import type { BayDef, BinDef, DealerDef, DumpDef, FactoryDef, LineDef, OutletDef, ProcessorDef, Rect } from '../stations';
+import type { BayDef, BinDef, DealerDef, DockDef, DumpDef, FactoryDef, LineDef, MonumentDef, OutletDef, ProcessorDef, Rect } from '../stations';
 import type { Vec2 } from '../vec';
 import { loadOrder } from './bays';
+import { contractNeeds, loadContract } from './contracts';
+import { deliverMonument, monumentNeeds } from './monument';
 import { trayTotal } from './processing';
 
 export type StaffTarget =
   | { kind: 'piece'; pieceId: number }
   | { kind: 'tray'; shredderId: string; overflow: boolean }
-  | { kind: 'line'; lineId: string; bayId: string | null }
+  /** Products off a line: for a truck (bayId), for the contract, or to clear a stuck line (neither). */
+  | { kind: 'line'; lineId: string; bayId: string | null; contract?: true }
   | { kind: 'bay'; bayId: string }
   | { kind: 'bin'; binId: string }
   | { kind: 'hopper'; shredderId: string }
   | { kind: 'dealer' }
-  | { kind: 'stall' };
+  | { kind: 'stall' }
+  | { kind: 'dock' }
+  | { kind: 'monument' };
 
 /** Per-employee plans; not saved (rebuilt after a load). */
 export interface Brain {
@@ -55,6 +60,8 @@ export interface StaffWorld {
   bays: readonly BayDef[];
   dealer?: DealerDef;
   outlet?: OutletDef;
+  dock?: DockDef;
+  monument?: MonumentDef;
 }
 
 const REACH = 0.35;
@@ -91,7 +98,7 @@ function truckWanting(world: StaffWorld, state: GameState, item: ItemId): BayDef
 /** A line whose products are stuck on its spot: output full, or from an old recipe, with no truck wanting them. */
 function stuckLine(world: StaffWorld, state: GameState, line: LineDef): boolean {
   const st = state.lines[line.id]!;
-  if (st.out === 0 || !st.outItem || truckWanting(world, state, st.outItem)) return false;
+  if (st.out === 0 || !st.outItem || truckWanting(world, state, st.outItem) || contractNeeds(state, st.outItem) > 0) return false;
   return st.out >= LINE_OUTPUT || st.outItem !== st.product;
 }
 
@@ -174,7 +181,7 @@ const HELP_LAG = 0.5;
 /** Whether an employee is free to answer an emergency: idle or collecting scrap, holding nothing but scrap. */
 function available(e: Employee, brains: ReadonlyMap<number, Brain>): boolean {
   const t = brains.get(e.id)?.target;
-  return (!t || t.kind === 'piece') && e.stack.every((i) => i === 'scrap');
+  return (!t || t.kind === 'piece') && e.stack.every(isShredderInput);
 }
 
 /**
@@ -193,7 +200,7 @@ function chooseTarget(
 ): StaffTarget | null {
   const taken = claims(brains, e.id);
   const areas = workAreas(state, e);
-  const scrapOnly = e.stack.every((i) => i === 'scrap');
+  const scrapOnly = e.stack.every(isShredderInput);
   const room = (scrapOnly ? staffScrapCapacity(state) : staffCapacity(state)) - e.stack.length;
   const shredders = builtShredders(world, state);
   const hopperRoom = (s: ProcessorDef) => hopperCapacity(s, state) - state.processors[s.id]!.hopper;
@@ -204,8 +211,9 @@ function chooseTarget(
     let best: { id: number; d: number } | undefined;
     for (const p of state.field.pieces) {
       if (taken.pieces.has(p.id) || p.locked) continue;
-      if (pieceItem(p.kind) !== 'scrap' || PIECE_KINDS[p.kind]!.units > room) continue;
-      const d = Math.hypot(p.x - e.x, p.y - e.y);
+      if (!isShredderInput(pieceItem(p.kind)) || PIECE_KINDS[p.kind]!.units > room) continue;
+      // A golden wreck comes before any scrap, wherever it lies.
+      const d = Math.hypot(p.x - e.x, p.y - e.y) - (pieceItem(p.kind) === WRECK ? 1000 : 0);
       if (!best || d < best.d) best = { id: p.id, d };
     }
     return best;
@@ -243,10 +251,21 @@ function chooseTarget(
     return stuck ? { kind: 'line', lineId: stuck.id, bayId: null } : null;
   };
 
-  // Factory work in order: a waiting truck's load, then a line stuck with products nobody wants.
+  /** A line with products the contract still wants, if nobody's already fetching them. */
+  const contractJob = (): StaffTarget | null => {
+    if (!world.dock) return null;
+    const line = lines(world).find((l) => {
+      const st = state.lines[l.id]!;
+      return !taken.lineClear.has(l.id) && st.out > 0 && !!st.outItem && contractNeeds(state, st.outItem) > 0;
+    });
+    return line ? { kind: 'line', lineId: line.id, bayId: null, contract: true } : null;
+  };
+
+  // Factory work in order: a waiting truck's load, the contract's products, then a line stuck with products
+  // nobody wants (they go to the statue if it needs them, otherwise to the stall).
   const factoryJob = (): StaffTarget | null => {
     if (!areas.has('factory')) return null;
-    return truckJobs()[0]?.job ?? stuckJob();
+    return truckJobs()[0]?.job ?? contractJob() ?? stuckJob();
   };
 
   // Emergencies, wherever they are: left to a free colleague who is nearer, so only one answers.
@@ -290,6 +309,8 @@ function chooseTarget(
       if (isProduct(item)) {
         const bay = truckWanting(world, state, item);
         if (bay) return { kind: 'bay', bayId: bay.id };
+        if (world.dock && contractNeeds(state, item) > 0) return { kind: 'dock' };
+        if (world.monument && monumentNeeds(state, item) > 0) return { kind: 'monument' };
         if (world.outlet) return { kind: 'stall' };
       } else if (isMetal(item)) {
         const bin = binFor(world, item);
@@ -297,7 +318,7 @@ function chooseTarget(
         if (world.dealer) return { kind: 'dealer' };
       }
     }
-    if (e.stack.every((i) => i === 'scrap')) {
+    if (e.stack.every(isShredderInput)) {
       const target = roomiest();
       const space = target ? hopperRoom(target) : 0;
       // Collecting scrap comes last: with other work waiting, drop what's in hand at the shredder first.
@@ -359,6 +380,10 @@ function destination(e: Employee, target: StaffTarget, state: GameState, world: 
       return world.dealer && zone(world.dealer.zones.sell);
     case 'stall':
       return world.outlet && zone(world.outlet.zones.sell);
+    case 'dock':
+      return world.dock && zone(world.dock.zones.load);
+    case 'monument':
+      return world.monument && zone(world.monument.zones.deliver);
   }
 }
 
@@ -369,7 +394,10 @@ function stillValid(target: StaffTarget, state: GameState): boolean {
       return state.field.pieces.some((p) => p.id === target.pieceId);
     case 'bay':
       return state.bays[target.bayId]!.phase === 'waiting' && state.bays[target.bayId]!.have < state.bays[target.bayId]!.want;
+    case 'dock':
+      return state.contract.phase === 'active';
     case 'line': {
+      if (target.contract) return state.contract.phase === 'active';
       if (!target.bayId) return true;
       const bay = state.bays[target.bayId]!;
       return bay.phase === 'waiting' && bay.have < bay.want;
@@ -386,9 +414,10 @@ function sellOne(e: Employee, state: GameState, events: SimEvent[], station: str
   if (index < 0) return 'done';
   const item = e.stack[index]!;
   e.stack.splice(index, 1);
-  state.money += PRICES[item];
-  state.earned += PRICES[item];
-  events.push({ type: 'sold', station, item, value: PRICES[item], staff: true });
+  const value = priceOf(item, state);
+  state.money += value;
+  state.earned += value;
+  events.push({ type: 'sold', station, item, value, staff: true });
   return 'more';
 }
 
@@ -405,16 +434,17 @@ function act(e: Employee, target: StaffTarget, state: GameState, world: StaffWor
       if (i < 0) return 'done';
       const piece = state.field.pieces[i]!;
       const units = PIECE_KINDS[piece.kind]!.units;
-      if (units > staffScrapCapacity(state) - e.stack.length || e.stack.some((i) => i !== 'scrap')) return 'done';
+      if (units > staffScrapCapacity(state) - e.stack.length || !e.stack.every(isShredderInput)) return 'done';
       state.field.pieces.splice(i, 1);
-      for (let u = 0; u < units; u++) e.stack.push('scrap');
-      for (let u = 0; u < units; u++) events.push({ type: 'itemMoved', item: 'scrap', from: world.dump.id, to: place });
+      const got = pieceItem(piece.kind);
+      for (let u = 0; u < units; u++) e.stack.push(got);
+      for (let u = 0; u < units; u++) events.push({ type: 'itemMoved', item: got, from: world.dump.id, to: place });
       return 'done';
     }
     case 'tray': {
       const tray = state.processors[target.shredderId]!.tray;
       // Scrap already in hand doesn't take room here: an employee stuck holding it can still clear the jam.
-      if (staffCapacity(state) - e.stack.filter((i) => i !== 'scrap').length <= 0) return 'done';
+      if (staffCapacity(state) - e.stack.filter((i) => !isShredderInput(i)).length <= 0) return 'done';
       const fits = (i: ItemId) => {
         const bin = binFor(world, i);
         return !!bin && binRoom(state, bin) > e.stack.filter((s) => s === i).length;
@@ -438,6 +468,7 @@ function act(e: Employee, target: StaffTarget, state: GameState, world: StaffWor
         const carried = e.stack.filter((s) => s === item).length;
         if (item !== bay.item || carried >= bay.want - bay.have) return 'done';
       }
+      if (target.contract && e.stack.filter((s) => s === item).length >= contractNeeds(state, item)) return 'done';
       st.out--;
       if (st.out === 0) st.outItem = null;
       e.stack.push(item);
@@ -460,11 +491,14 @@ function act(e: Employee, target: StaffTarget, state: GameState, world: StaffWor
     case 'hopper': {
       const def = world.shredders.find((s) => s.id === target.shredderId)!;
       const machine = state.processors[def.id]!;
-      const index = e.stack.lastIndexOf('scrap');
+      let index = e.stack.length - 1;
+      while (index >= 0 && !isShredderInput(e.stack[index]!)) index--;
       if (index < 0 || machine.hopper >= hopperCapacity(def, state)) return 'done';
+      const item = e.stack[index]!;
       e.stack.splice(index, 1);
       machine.hopper++;
-      events.push({ type: 'itemMoved', item: 'scrap', from: place, to: def.id });
+      if (item === WRECK) machine.wrecks++;
+      events.push({ type: 'itemMoved', item, from: place, to: def.id });
       return 'more';
     }
     case 'dealer':
@@ -473,7 +507,19 @@ function act(e: Employee, target: StaffTarget, state: GameState, world: StaffWor
         ? sellOne(e, state, events, world.dealer.id, (i) => isMetal(i) && !(binFor(world, i) && binRoom(state, binFor(world, i)!) > 0))
         : 'done';
     case 'stall':
-      return world.outlet ? sellOne(e, state, events, world.outlet.id, (i) => isProduct(i) && !truckWanting(world, state, i)) : 'done';
+      return world.outlet
+        ? sellOne(
+            e,
+            state,
+            events,
+            world.outlet.id,
+            (i) => isProduct(i) && !truckWanting(world, state, i) && contractNeeds(state, i) === 0 && monumentNeeds(state, i) === 0,
+          )
+        : 'done';
+    case 'dock':
+      return world.dock && loadContract(state, e.stack, place, world.dock.id, events, true) ? 'more' : 'done';
+    case 'monument':
+      return world.monument && deliverMonument(state, e.stack, place, world.monument.id, events) ? 'more' : 'done';
   }
 }
 

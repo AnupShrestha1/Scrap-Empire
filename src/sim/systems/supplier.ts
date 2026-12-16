@@ -1,10 +1,11 @@
 import { SUPPLIER } from '../../data/balance';
-import { supplyIntervalS, supplyLoad } from '../effective';
+import { metalUnlocked, supplyIntervalS, supplyLoad } from '../effective';
 import { TRUCK_PLACE, type SimEvent } from '../events';
-import { PIECE_KINDS } from '../../data/scrap';
+import { PIECE_KINDS, WRECK_KIND } from '../../data/scrap';
+import { JACKPOT } from '../../data/endgame';
 import { secondsToTicks, type GameState } from '../state';
 import type { DumpDef } from '../stations';
-import { randomKind, scatterPiece } from './field';
+import { nextRandom, randomKind, scatterPiece } from './field';
 
 /** While the dump site is full, how often the depot checks whether to send the truck after all. */
 const FULL_RECHECK_S = 3;
@@ -34,6 +35,15 @@ export function stepSupplier(state: GameState, dump: DumpDef, events: SimEvent[]
       if (--truck.timer > 0) return false;
       truck.phase = 'unloading';
       truck.timer = secondsToTicks(1 / SUPPLIER.unloadPerS);
+      // Now and then, once gold is being found, the load brings a golden wreck (never two on the field).
+      if (
+        metalUnlocked(JACKPOT.requiresMetal, state) &&
+        !field.pieces.some((p) => p.kind === WRECK_KIND) &&
+        nextRandom(field) < JACKPOT.chance
+      ) {
+        const piece = scatterPiece(field, dump.zones.field, WRECK_KIND);
+        events.push({ type: 'wreckArrived', x: piece.x, y: piece.y });
+      }
       return true;
 
     case 'unloading':

@@ -1,17 +1,19 @@
-import { CARRY, PRICES, SELL_PER_S, STAFF } from '../../data/balance';
-import { isMetal, isProduct, ITEM_IDS } from '../../data/items';
+import { CARRY, SELL_PER_S, STAFF } from '../../data/balance';
+import { isMetal, isProduct, isShredderInput, ITEM_IDS, WRECK } from '../../data/items';
 
 /** Shredder tray items, rarest first. */
 const PICKUP_ORDER = [...ITEM_IDS].reverse();
 import { PURCHASE, requiredLevel, UPGRADES, upgradeCost } from '../../data/upgrades';
 import { businessLevel, hireLevel } from '../../data/balance';
 import { SIM } from '../../config';
-import { binCapacity, carryCapacity, hopperCapacity } from '../effective';
+import { binCapacity, carryCapacity, hopperCapacity, priceOf } from '../effective';
 import { PLAYER_PLACE, type SimEvent } from '../events';
 import { secondsToTicks, type GameState } from '../state';
 import { inRect, zoneAt, type BinDef, type CashPadDef, type FactoryDef, type ProcessorDef, type StaffHutDef, type StationDef, type ZoneHit } from '../stations';
 import { nextUnbuiltLine } from './manufacturing';
 import { loadOrder } from './bays';
+import { loadContract } from './contracts';
+import { deliverMonument, nextStage, payMonument, stageOpen, stageReady } from './monument';
 
 /**
  * Zones that sell, spend or open something: they wait for PURCHASE.delayS of standing still, shown by a
@@ -24,7 +26,9 @@ const CHARGED_ZONES: ReadonlySet<string> = new Set(['sell', 'stock', 'buy', 'bui
  * undefined when they aren't waiting on one.
  */
 export function padCharge(inter: InteractionState): number | undefined {
-  if (!inter.zone || !CHARGED_ZONES.has(inter.zone)) return undefined;
+  // The statue's pad only waits on the stand-still once its stage's products are in and the cash is due.
+  if (inter.zone === 'deliver' && !inter.payDue) return undefined;
+  if (!inter.zone || (!CHARGED_ZONES.has(inter.zone) && inter.zone !== 'deliver')) return undefined;
   const fraction = inter.dwell / secondsToTicks(PURCHASE.delayS);
   return fraction < 1 ? Math.max(0, fraction) : undefined;
 }
@@ -41,10 +45,12 @@ export interface InteractionState {
   dwell: number;
   /** Whether a warning was already reported for this visit to the zone. */
   warned: boolean;
+  /** On the statue's pad: its stage's products are all in and its cash is due. */
+  payDue: boolean;
 }
 
 export function newInteractionState(): InteractionState {
-  return { zoneKey: null, zone: null, budget: 0, dwell: 0, warned: false };
+  return { zoneKey: null, zone: null, budget: 0, dwell: 0, warned: false, payDue: false };
 }
 
 /**
@@ -78,7 +84,9 @@ export function stepInteraction(
     // The stand-still timer only runs while the player is actually standing still.
     inter.dwell = moved ? 0 : inter.dwell + 1;
   }
+  inter.payDue = false;
   if (!hit) return false;
+  if (hit.zone === 'deliver') return stepMonumentPad(state, stations, hit, inter, events);
   if (hit.zone === 'buy') return stepPurchase(state, hit.station, inter, events);
   if (hit.zone === 'build') return stepBuild(state, hit.station, inter, events);
   if (hit.zone === 'buildMachine') return stepBuildMachine(state, hit.station, inter, events);
@@ -127,6 +135,36 @@ function warnLocked(inter: InteractionState, events: SimEvent[], why: { level?: 
     inter.warned = true;
   }
   return false;
+}
+
+/**
+ * The statue's pad: products the stage needs come off the player's stack as on any drop-off; once they're all
+ * in, its cash is taken after the usual stand-still, like a purchase.
+ */
+function stepMonumentPad(
+  state: GameState,
+  stations: readonly StationDef[],
+  hit: Extract<ZoneHit, { zone: 'deliver' }>,
+  inter: InteractionState,
+  events: SimEvent[],
+): boolean {
+  let changed = false;
+  while (inter.budget >= 1 && transferOne(state, stations, hit, inter, events)) {
+    inter.budget -= 1;
+    changed = true;
+  }
+  if (!stageReady(state)) {
+    // Something to say once per visit: the stage isn't open yet, or the player carries nothing it needs.
+    const stage = nextStage(state);
+    if (stage && !stageOpen(state)) warnLocked(inter, events, { level: stage.level });
+    return changed;
+  }
+  inter.payDue = true;
+  const stage = nextStage(state)!;
+  const pay = takePayment(state, inter, events, stage.cost, state.monument.paid);
+  if (pay === 0) return changed;
+  payMonument(state, pay, events);
+  return true;
 }
 
 /** Pays for the pad's upgrade, all at once after the stand-still. */
@@ -226,14 +264,23 @@ function transferOne(
     case 'input': {
       const machine = state.processors[id]!;
       if (!machine.built) return false;
-      const recipe = hit.station.recipe;
-      const index = stack.lastIndexOf(recipe.input);
+      // Scrap, or a golden wreck (it goes in as one piece of scrap, and pays out its burst when shredded).
+      let index = stack.length - 1;
+      while (index >= 0 && !isShredderInput(stack[index]!)) index--;
       if (index < 0 || machine.hopper >= hopperCapacity(hit.station, state)) return false;
+      const item = stack[index]!;
       stack.splice(index, 1);
       machine.hopper++;
-      events.push({ type: 'itemMoved', item: recipe.input, from: PLAYER_PLACE, to: id });
+      if (item === WRECK) machine.wrecks++;
+      events.push({ type: 'itemMoved', item, from: PLAYER_PLACE, to: id });
       return true;
     }
+
+    case 'contract':
+      return loadContract(state, stack, PLAYER_PLACE, id, events);
+
+    case 'deliver':
+      return deliverMonument(state, stack, PLAYER_PLACE, id, events);
 
     case 'output': {
       const machine = state.processors[id]!;
@@ -270,10 +317,11 @@ function transferOne(
       while (index >= 0 && !wanted(stack[index]!)) index--;
       if (index < 0) return false;
       const item = stack[index]!;
+      const value = priceOf(item, state);
       stack.splice(index, 1);
-      state.money += PRICES[item];
-      state.earned += PRICES[item];
-      events.push({ type: 'sold', station: id, item, value: PRICES[item] });
+      state.money += value;
+      state.earned += value;
+      events.push({ type: 'sold', station: id, item, value });
       return true;
     }
 

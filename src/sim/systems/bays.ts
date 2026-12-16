@@ -1,7 +1,7 @@
-import { businessLevel, ORDERS, PRICES } from '../../data/balance';
+import { businessLevel, ORDERS } from '../../data/balance';
 import { isProduct, PRODUCTS, type ItemId } from '../../data/items';
 import { RECIPES, recipeMetals } from '../../data/recipes';
-import { productUnlocked } from '../effective';
+import { priceOf, productUnlocked } from '../effective';
 import type { SimEvent } from '../events';
 import { secondsToTicks, type BayState, type GameState } from '../state';
 import type { BayDef, FactoryDef } from '../stations';
@@ -50,8 +50,8 @@ function firstProduct(factories: readonly FactoryDef[], state: GameState): ItemI
 }
 
 /** What an order pays for `count` items (the whole order by default): base price plus the order bonus. */
-export function orderValue(bay: BayState, count = bay.want): number {
-  return bay.item ? Math.round(PRICES[bay.item] * count * ORDERS.bonus) : 0;
+export function orderValue(bay: BayState, state: GameState, count = bay.want): number {
+  return bay.item ? Math.round(priceOf(bay.item, state) * count * ORDERS.bonus) : 0;
 }
 
 /**
@@ -96,7 +96,7 @@ export function stepBay(def: BayDef, bay: BayState, state: GameState, factories:
       if (--bay.timer > 0) return false;
       bay.phase = 'leaving';
       bay.timer = secondsToTicks(ORDERS.driveOutS);
-      const value = orderValue(bay, bay.have);
+      const value = orderValue(bay, state, bay.have);
       state.money += value;
       state.earned += Math.floor(value / 2);
       events.push({ type: 'orderExpired', bay: def.id, have: bay.have, want: bay.want, value });
@@ -131,7 +131,7 @@ export function loadOrder(
   bay.have++;
   events.push({ type: 'itemMoved', item: bay.item, from, to: def.id });
   if (bay.have >= bay.want) {
-    const value = orderValue(bay);
+    const value = orderValue(bay, state);
     state.money += value;
     state.earned += value;
     events.push({ type: 'orderFilled', bay: def.id, item: bay.item, value, ...(from === 'player' ? {} : { staff: true as const }) });

@@ -106,6 +106,7 @@ async function boot(): Promise<void> {
   const world = new World(gameEl, ctx, models, uiEl);
   loading(100, t('loading.ready'));
   world.player.setLook(settings.value.look);
+  world.setStatueLook(settings.value.look);
   loaderDone();
   uiEl.classList.remove('loading');
   platform.loadingStop();
@@ -192,10 +193,12 @@ async function boot(): Promise<void> {
     (look, name) => {
       settings.set({ look, name });
       world.player.setLook(look);
+      world.setStatueLook(look);
       menuStage?.setLook(look);
       hud.setAvatar(look);
       menu?.setName(name);
     },
+    () => sim.state.contractsDone,
   );
 
   // The settings window (the HUD's gear, Esc or P), with the game frozen behind it.

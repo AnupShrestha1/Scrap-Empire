@@ -26,6 +26,9 @@ function hatShape(look: Look): string {
       return `<path d="M7.5 13.5V7l3.2 3 3.3-4.4 3.3 4.4 3.2-3v6.5z" fill="#ffc84a" ${s}/><circle cx="14" cy="11.2" r="1.3" fill="${c}"/>`;
     case 'party':
       return `<path d="M9.5 13.5 14 2.8l4.5 10.7z" fill="${c}" ${s}/><circle cx="14" cy="2.8" r="1.5" fill="#fff" ${s}/>`;
+    case 'laurel':
+      // A victor's wreath of gold leaves round the head, open at the front.
+      return `<path d="M7 15.5q-1.4-5 3-8.6M21 15.5q1.4-5-3-8.6" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/><path d="M7 15.5q-1.4-5 3-8.6M21 15.5q1.4-5-3-8.6" fill="none" stroke="#ffc84a" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.2" cy="11" r="1.3" fill="#ffc84a" ${s}/><circle cx="20.8" cy="11" r="1.3" fill="#ffc84a" ${s}/>`;
     case 'none':
       return '';
   }
@@ -39,6 +42,8 @@ function glassesShape(look: Look): string {
       return `<rect x="7.6" y="17.4" width="5.4" height="3.4" rx="1.2" fill="${INK}"/><rect x="15" y="17.4" width="5.4" height="3.4" rx="1.2" fill="${INK}"/><path d="M12.6 18.2h2.8" stroke="${INK}" stroke-width="1.2"/>`;
     case 'goggles':
       return `<path d="M6 19h16" stroke="${INK}" stroke-width="2"/><circle cx="10.6" cy="19" r="2.6" fill="#bfe8ff" stroke="#ff7a1a" stroke-width="1.6"/><circle cx="17.4" cy="19" r="2.6" fill="#bfe8ff" stroke="#ff7a1a" stroke-width="1.6"/>`;
+    case 'monocle':
+      return `<circle cx="10.8" cy="19" r="1.2" fill="${INK}"/><circle cx="17.4" cy="19" r="2.6" fill="#cfefff" fill-opacity=".5" stroke="#ffc84a" stroke-width="1.3"/><circle cx="17.4" cy="19" r="1.1" fill="${INK}"/><path d="M19.6 20.6q1.2 3-1 5" fill="none" stroke="#ffc84a" stroke-width=".8"/>`;
     case 'none':
       return `<circle cx="10.8" cy="19" r="1.2" fill="${INK}"/><circle cx="17.2" cy="19" r="1.2" fill="${INK}"/>`;
   }
@@ -55,6 +60,7 @@ const HAT_TOP: Record<Look['hat'], number> = {
   cowboy: 4.4,
   crown: 4.8,
   party: 0.5,
+  laurel: 5.4,
 };
 /** The bottom of the head, outline included. */
 const CHIN = 26.8;

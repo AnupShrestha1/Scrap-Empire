@@ -106,7 +106,30 @@ export interface CashPadDef extends StationBase {
   zones: { buy: Rect };
 }
 
-export type StationDef = DumpDef | ProcessorDef | BinDef | CashPadDef | FactoryDef | BayDef | OutletDef | StaffHutDef | DealerDef;
+/** The contract dock: a flatbed parked for big contracts (systems/contracts.ts); load it from `load`. */
+export interface DockDef extends StationBase {
+  kind: 'dock';
+  zones: { load: Rect };
+}
+
+/** The statue's plot: deliver products (and then cash) on `deliver` to build its next stage. */
+export interface MonumentDef extends StationBase {
+  kind: 'monument';
+  zones: { deliver: Rect };
+}
+
+export type StationDef =
+  | DumpDef
+  | ProcessorDef
+  | BinDef
+  | CashPadDef
+  | FactoryDef
+  | BayDef
+  | OutletDef
+  | StaffHutDef
+  | DealerDef
+  | DockDef
+  | MonumentDef;
 
 export type ZoneHit =
   | { station: ProcessorDef; zone: 'input' | 'output' }
@@ -120,7 +143,9 @@ export type ZoneHit =
   | { station: FactoryDef; zone: 'lineOutput'; line: LineDef }
   | { station: BayDef; zone: 'load' }
   | { station: OutletDef; zone: 'sell' }
-  | { station: StaffHutDef; zone: 'hire' };
+  | { station: StaffHutDef; zone: 'hire' }
+  | { station: DockDef; zone: 'contract' }
+  | { station: MonumentDef; zone: 'deliver' };
 
 export function inRect(r: Rect, x: number, y: number): boolean {
   return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
@@ -158,6 +183,12 @@ export function zoneAt(stations: readonly StationDef[], x: number, y: number): Z
       case 'dealer':
         if (inRect(s.zones.sell, x, y)) return { station: s, zone: 'sell' };
         if (inRect(s.zones.stock, x, y)) return { station: s, zone: 'stock' };
+        break;
+      case 'dock':
+        if (inRect(s.zones.load, x, y)) return { station: s, zone: 'contract' };
+        break;
+      case 'monument':
+        if (inRect(s.zones.deliver, x, y)) return { station: s, zone: 'deliver' };
         break;
     }
   }

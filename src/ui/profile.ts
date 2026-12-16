@@ -4,7 +4,8 @@
 // changes until Save; Cancel or Esc leaves the look as it was.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { GLASSES, HAT_COLORS, HATS, LOOK_OPTIONS, LOOK_PARTS, NAME_MAX, cleanName, type Look } from '../data/looks';
+import { CONTRACTS } from '../data/endgame';
+import { GLASSES, HAT_COLORS, HATS, LOOK_OPTIONS, LOOK_PARTS, NAME_MAX, cleanName, lookRewardNeeds, type Look, type LookReward } from '../data/looks';
 import { t, type StringKey } from '../i18n';
 import type { Models } from '../view/assets';
 import { Character } from '../view/character';
@@ -45,6 +46,8 @@ export class ProfileEditor {
     private readonly models: Models,
     private readonly current: () => { look: Look; name: string },
     private readonly save: (look: Look, name: string) => void,
+    /** Big contracts filled so far: some looks are earned with them (data/looks.ts LOOK_REWARDS). */
+    private readonly contractsDone: () => number = () => 0,
   ) {
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
@@ -78,7 +81,21 @@ export class ProfileEditor {
 
     // Right: a row per choice.
     const rows = el('div', 'profile-rows');
-    const chips = (title: string, options: readonly string[], prefix: string, read: () => string, write: (v: string) => void) => {
+    // A look earned with contracts stays locked, showing how many it takes, until they're filled.
+    const lock = (b: HTMLButtonElement, part: LookReward['part'], value: number | string) => {
+      const need = lookRewardNeeds(part, value, CONTRACTS.rewardsAt);
+      const locked = need > this.contractsDone();
+      b.disabled = locked;
+      b.classList.toggle('locked', locked);
+      if (locked) {
+        b.dataset.need = String(need);
+        b.title = t('look.locked', { count: need });
+      } else {
+        delete b.dataset.need;
+        b.removeAttribute('title');
+      }
+    };
+    const chips = (title: string, options: readonly string[], prefix: 'hat' | 'glasses', read: () => string, write: (v: string) => void) => {
       const row = el('div', 'profile-row');
       row.append(el('span', 'profile-lb', title));
       const list = el('div', 'profile-chips');
@@ -93,12 +110,15 @@ export class ProfileEditor {
         return [option, b] as const;
       });
       this.repaints.push(() => {
-        for (const [option, b] of buttons) b.classList.toggle('on', option === read());
+        for (const [option, b] of buttons) {
+          b.classList.toggle('on', option === read());
+          lock(b, prefix, option);
+        }
       });
       row.append(list);
       rows.append(row);
     };
-    const swatches = (title: string, colors: readonly number[], read: () => number, write: (v: number) => void) => {
+    const swatches = (title: string, colors: readonly number[], read: () => number, write: (v: number) => void, part?: 'hatColor' | 'shirt') => {
       const row = el('div', 'profile-row');
       row.append(el('span', 'profile-lb', title));
       const list = el('div', 'profile-swatches');
@@ -115,16 +135,19 @@ export class ProfileEditor {
         return [color, b] as const;
       });
       this.repaints.push(() => {
-        for (const [color, b] of buttons) b.classList.toggle('on', color === read());
+        for (const [color, b] of buttons) {
+          b.classList.toggle('on', color === read());
+          if (part) lock(b, part, color);
+        }
       });
       row.append(list);
       rows.append(row);
     };
     chips(t('look.hat'), HATS, 'hat', () => this.draft.hat, (v) => (this.draft.hat = v as Look['hat']));
-    swatches(t('look.hatColor'), HAT_COLORS, () => this.draft.hatColor, (v) => (this.draft.hatColor = v));
+    swatches(t('look.hatColor'), HAT_COLORS, () => this.draft.hatColor, (v) => (this.draft.hatColor = v), 'hatColor');
     chips(t('look.glasses'), GLASSES, 'glasses', () => this.draft.glasses, (v) => (this.draft.glasses = v as Look['glasses']));
     for (const part of LOOK_PARTS) {
-      swatches(t(`look.${part}` as StringKey), LOOK_OPTIONS[part], () => this.draft[part], (v) => (this.draft[part] = v));
+      swatches(t(`look.${part}` as StringKey), LOOK_OPTIONS[part], () => this.draft[part], (v) => (this.draft[part] = v), part === 'shirt' ? 'shirt' : undefined);
     }
 
     const body = el('div', 'profile-body');

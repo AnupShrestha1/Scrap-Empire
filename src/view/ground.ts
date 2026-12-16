@@ -55,6 +55,11 @@ export function floorRect(def: StationDef): Rect | null {
     case 'dealer':
       // The booth, its sell pad and the sell-from-storage pad beside it.
       return grow(def.rect, 1, 1, 3, 2);
+    case 'dock':
+      // The flatbed's spot and its loading pad.
+      return grow(def.rect, 0, 0, 0, 1);
+    case 'monument':
+      return grow(def.rect, 0, 0, 0, 1);
     case 'bay':
       // The truck's lane, from the loading spot to the east gate.
       return { x: def.zones.load.x - 1, y: def.rect.y - 1, w: def.lane.startX - def.zones.load.x, h: def.rect.h + 2 };

@@ -29,6 +29,8 @@ export const STATION_LEVELS: Readonly<Record<string, number>> = {
   'bin-titanium': 5,
   'bin-gold': 6,
   'bin-platinum': 7,
+  'contract-dock': 6,
+  monument: 6,
 };
 
 export function stationLevel(id: string): number {

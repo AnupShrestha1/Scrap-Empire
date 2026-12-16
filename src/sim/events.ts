@@ -1,4 +1,4 @@
-import type { ItemId } from '../data/items';
+import type { ItemId, MetalId, ProductId } from '../data/items';
 import type { UpgradeId } from '../data/upgrades';
 
 export type ProcessorStatus = 'idle' | 'processing' | 'ready' | 'blocked';
@@ -39,4 +39,14 @@ export type SimEvent =
   | { type: 'objectiveDone'; objective: string; reward: number }
   | { type: 'truckArriving' }
   | { type: 'truckWaiting' }
-  | { type: 'truckLeaving' };
+  | { type: 'truckLeaving' }
+  /** A golden wreck was shredded: its burst of rare metal is on the tray. */
+  | { type: 'jackpot'; station: string; metals: Partial<Record<MetalId, number>> }
+  /** The supplier truck tipped a golden wreck onto the dump site. */
+  | { type: 'wreckArrived'; x: number; y: number }
+  | { type: 'contractArrived'; wants: Partial<Record<ProductId, number>> }
+  /** `count` is contracts filled ever; `reward` the index of a look it unlocked (LOOK_REWARDS), if any. */
+  | { type: 'contractDone'; value: number; count: number; reward?: number; staff?: true }
+  | { type: 'contractExpired'; value: number }
+  /** The statue's stage `stage` (1-based) is built. */
+  | { type: 'monumentBuilt'; stage: number };
