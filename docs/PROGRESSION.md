@@ -350,6 +350,14 @@ The balance run is now 75 minutes; levels 9 and 10 land at about 48 and 65 minut
 - **Shredder tray:** a finished piece now needs tray room for its iron and one rarer metal, not for every metal it could give. A controlled 20-minute run (late yard, staff only) earned the same or up to 20% more with the new rule.
 - **Staff areas you can see:** each employee has a badge over their head with the area they cover (scrap, storage, factory); one employee alone covers everything and has none. With nothing to do, an empty-handed employee walks back to a spot in their own area (`STAFF_HOMES` in layout.ts, up to three per area, set apart so the camera doesn't stack them) and waits there, still looking for work on the way, instead of standing wherever the last job ended. Over 14 random 15-minute runs with seven staff, income was within noise of before (−3%, runs vary ±10%).
 
+### 8.3d Bottlenecks (2026-12-16)
+
+`npm run stalls` runs the bot and reports, per 5 minutes, how long each shredder, line and bin sat stuck and why. It found:
+
+- **Shredders standing empty 20–50% of the time** while the scrap field was full all game: scrap hands only set off for the dump once a hopper had room, and carried two pieces at a time. They now fetch a load while the hoppers are full and wait by the shredder with it, and carry **twice as much scrap** as metal or products (`STAFF.scrapLoad`). Late on the shredders now almost never run dry.
+- **Auto lines stuck on an order they had no metal for**, while another truck wanted something the bins could supply. Such a line now switches to the order it can make right away; with no makeable order it keeps waiting on its own (making unordered products instead filled the output spots and slowed orders down).
+- The yard runs faster with both, so business levels 3, 8, 9 and 10 moved to $940, $130,000, $240,000 and $414,000.
+
 ### 8.4 Still to check by playing
 
 - The bot fills truck orders well; real players may miss more of them early, before employees are upgraded.

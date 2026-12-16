@@ -251,6 +251,22 @@ describe('Auto lines', () => {
     expect(state.lines['line-1']!.product).toBe('toolbox');
   });
 
+  it('move off an order they have no metal for to another order they can make now', () => {
+    const state = withTruck('toolbox');
+    Object.assign(state.bays['bay-b']!, { phase: 'waiting', timer: 2000, item: 'can', want: 3, have: 0 });
+    state.employees.push({ id: 0, x: 10.5, y: 12.5, facing: 'down', stack: [] });
+    state.lines['line-1']!.product = 'toolbox';
+    state.bins['bin-aluminium']!.count = 4;
+    // No iron for toolboxes, but aluminium for cans: the line switches.
+    autoAssignLines(factory, binDefs, state);
+    expect(state.lines['line-1']!.product).toBe('can');
+    // With nothing makeable it keeps waiting on its own order.
+    state.lines['line-1']!.product = 'toolbox';
+    state.bins['bin-aluminium']!.count = 0;
+    autoAssignLines(factory, binDefs, state);
+    expect(state.lines['line-1']!.product).toBe('toolbox');
+  });
+
   it('leave a line alone once the player picks its product by hand', () => {
     const state = withTruck('can');
     state.employees.push({ id: 0, x: 10.5, y: 12.5, facing: 'down', stack: [] });

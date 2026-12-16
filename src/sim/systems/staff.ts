@@ -17,7 +17,7 @@ import { isMetal, isProduct, ITEM_IDS, type ItemId } from '../../data/items';
 import { LINE_OUTPUT } from '../../data/balance';
 import { PIECE_KINDS, pieceItem } from '../../data/scrap';
 import { SIM } from '../../config';
-import { binCapacity, hopperCapacity, processorCycleTicks, staffCapacity, staffSpeed, trayCapacity } from '../effective';
+import { binCapacity, hopperCapacity, processorCycleTicks, staffCapacity, staffScrapCapacity, staffSpeed, trayCapacity } from '../effective';
 import type { SimEvent } from '../events';
 import type { Grid } from '../grid';
 import { findPath, nearestWalkableIn } from '../path';
@@ -193,7 +193,8 @@ function chooseTarget(
 ): StaffTarget | null {
   const taken = claims(brains, e.id);
   const areas = workAreas(state, e);
-  const room = staffCapacity(state) - e.stack.length;
+  const scrapOnly = e.stack.every((i) => i === 'scrap');
+  const room = (scrapOnly ? staffScrapCapacity(state) : staffCapacity(state)) - e.stack.length;
   const shredders = builtShredders(world, state);
   const hopperRoom = (s: ProcessorDef) => hopperCapacity(s, state) - state.processors[s.id]!.hopper;
   const roomiest = () => shredders.reduce<ProcessorDef | undefined>((best, s) => (hopperRoom(s) > (best ? hopperRoom(best) : 0) ? s : best), undefined);
@@ -320,8 +321,9 @@ function chooseTarget(
   if (factory) return factory;
   const tray = areas.has('storage') ? trayJob() : null;
   if (tray) return tray;
-  const target = roomiest();
-  if (areas.has('scrap') && target && hopperRoom(target) > 0) {
+  // Scrap hands fetch a load even while the hoppers are full, and wait by the shredder with it: walking to
+  // the dump only once a hopper has room left the shredders standing empty for a while each time.
+  if (areas.has('scrap') && shredders.length > 0) {
     const piece = nearestPiece();
     if (piece) return { kind: 'piece', pieceId: piece.id };
   }
@@ -403,7 +405,7 @@ function act(e: Employee, target: StaffTarget, state: GameState, world: StaffWor
       if (i < 0) return 'done';
       const piece = state.field.pieces[i]!;
       const units = PIECE_KINDS[piece.kind]!.units;
-      if (units > room) return 'done';
+      if (units > staffScrapCapacity(state) - e.stack.length || e.stack.some((i) => i !== 'scrap')) return 'done';
       state.field.pieces.splice(i, 1);
       for (let u = 0; u < units; u++) e.stack.push('scrap');
       for (let u = 0; u < units; u++) events.push({ type: 'itemMoved', item: 'scrap', from: world.dump.id, to: place });

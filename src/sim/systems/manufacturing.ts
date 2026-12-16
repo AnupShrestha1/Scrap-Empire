@@ -106,15 +106,21 @@ export function autoAssignLines(factory: FactoryDef, binDefs: ReadonlyMap<string
     const st = state.lines[line.id]!;
     if (st.outItem && need.has(st.outItem)) need.set(st.outItem, need.get(st.outItem)! - st.out);
   }
+  const makeable = (p: ProductId) => !missingInput(p, binDefs, state.bins);
   let changed = false;
   for (const line of factory.lines) {
     const st = state.lines[line.id]!;
-    if (!st.built || !st.auto || st.progress > 0 || (need.get(st.product) ?? 0) > 0) continue;
+    if (!st.built || !st.auto || st.progress > 0) continue;
+    const needed = (need.get(st.product) ?? 0) > 0;
+    const starved = !makeable(st.product);
+    if (needed && !starved) continue;
     const taken = new Set(factory.lines.filter((l) => l !== line && state.lines[l.id]!.built).map((l) => state.lines[l.id]!.product));
     const wanted = [...need.entries()]
       .filter(([p, n]) => n > 0 && !taken.has(p) && productUnlocked(p, state))
-      .sort((a, b) => Number(!!missingInput(a[0], binDefs, state.bins)) - Number(!!missingInput(b[0], binDefs, state.bins)) || b[1] - a[1]);
-    const pick = wanted[0]?.[0];
+      .sort((a, b) => Number(!makeable(a[0])) - Number(!makeable(b[0])) || b[1] - a[1]);
+    let pick = wanted[0]?.[0];
+    // A line waiting on metal for an order keeps waiting, unless another order can be made right away.
+    if (needed && pick && !makeable(pick)) pick = undefined;
     if (pick && pick !== st.product) {
       st.product = pick;
       changed = true;

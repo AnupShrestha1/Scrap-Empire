@@ -90,7 +90,13 @@ export interface Profile {
 
 export const PROFILES = { efficient: { walk: 1, pauseS: 0 }, casual: { walk: 1.35, pauseS: 1 } } as const satisfies Record<string, Profile>;
 
-export function runBot(minutes: number, windowS = 300, profile: Profile = PROFILES.efficient): { timeline: TimelineEntry[]; stats: BotStats } {
+export function runBot(
+  minutes: number,
+  windowS = 300,
+  profile: Profile = PROFILES.efficient,
+  /** Called after every tick, for measuring (tools/probe). */
+  probe?: (sim: Simulation) => void,
+): { timeline: TimelineEntry[]; stats: BotStats } {
   const sim = new Simulation(createNewGame(grid, STATIONS), grid, STATIONS, TRUCK_ROUTE.dump);
   const s = sim.state;
   const timeline: TimelineEntry[] = [];
@@ -123,6 +129,7 @@ export function runBot(minutes: number, windowS = 300, profile: Profile = PROFIL
   const tick = () => {
     const before = s.money;
     sim.advance(TICK_MS);
+    probe?.(sim);
     for (const e of sim.drainEvents(events)) {
       if (e.type === 'upgraded') {
         timeline.push({ seconds: now(), what: `${e.upgrade} → Lv ${e.level}`, purchase: true });

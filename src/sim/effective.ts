@@ -25,6 +25,11 @@ export function staffCapacity(state: GameState): number {
   return STAFF.capacity + FX.staffCarryPerLevel * state.upgrades.staffCarry;
 }
 
+/** Scrap an employee carries at once: scrap is light, so twice their usual load (it kept the shredders fed). */
+export function staffScrapCapacity(state: GameState): number {
+  return staffCapacity(state) * STAFF.scrapLoad;
+}
+
 /**
  * Whether a station is open: unlocked by business level (unlocks.ts), and for a bin, its metal unlocked
  * too. Stations that aren't open aren't drawn, solid or usable.

@@ -130,6 +130,8 @@ export const STAFF = {
   speed: 2,
   /** Items an employee carries before Staff carry upgrades. */
   capacity: 2,
+  /** Scrap counts this many times over: employees carry twice as much scrap as metal or products. */
+  scrapLoad: 2,
   /** How often an employee with nothing to do looks again. */
   thinkEveryTicks: 10,
 };
@@ -182,7 +184,7 @@ export const SELL_PER_S = 10;
  * Lifetime earnings needed for each business level (index 0 is level 1). Levels unlock purchases, so new
  * options arrive at a steady pace instead of all at once.
  */
-export const BUSINESS_LEVELS: readonly number[] = [0, 300, 900, 4000, 10000, 24000, 52000, 125000, 220000, 378000];
+export const BUSINESS_LEVELS: readonly number[] = [0, 300, 940, 4000, 10000, 24000, 52000, 130000, 240000, 414000];
 
 /** Business level (1-based) for lifetime earnings. */
 export function businessLevel(earned: number): number {
