@@ -25,16 +25,25 @@ Added 2026-12-18. The CrazyGames build (`npm run build:cg`) is unchanged; Playga
 | Audio off / paused (3.3.4, 3.3.5) | Silent while `isAudioEnabled` is false, while the platform pauses the game, and during ads; `PAUSE_STATE_CHANGED` also freezes the yard |
 | Interstitials (2.1.2, 2.1.3) | Only at natural pauses: PLAY on the main menu and CONTINUE in the settings window. Bridge decides how often; we add no cooldown |
 | Rewarded (2.2.x) | The offline "double it" video, shown only if `isRewardedSupported`; paid only on the `rewarded` state; declining is always possible |
+| Sound from audio files (3.3.2) | This build plays MP3 recordings of every sound and song (`portal/playgama/audio`, 16 files, 1.55 MB), not synthesised Web Audio. The CrazyGames build still synthesises and ships no audio files |
 | No Esc key (1.5.2) | Esc does nothing in this build; P opens and closes settings, and the hints say "P" |
+
+## Re-recording the audio
+
+The recordings are made from the same code that synthesises the sounds (`src/audio/sfx.ts`,
+`src/audio/music.ts`), so after changing a sound or a song, record again:
+
+1. `npm run record:audio` (or the "record-audio" launch config), then open
+   http://127.0.0.1:5178/tools/record-audio.html in a browser.
+2. The page renders every sound and song offline and the script converts them to 64 kbps mono MP3 with
+   Windows' own encoder (`tools/wav-to-mp3.ps1`, nothing to install) into `portal/playgama/audio/`, then exits.
+3. `npm run build:playgama` and zip as usual.
 
 ## Still open before submitting
 
-1. **Sound files (3.3.2).** Playgama says sound must be real audio files (ogg or mp3), and that
-   code-synthesized Web Audio "is not accepted". All of the game's music and sounds are made in code. To
-   pass, they would have to be rendered to audio files and played from those in the Playgama build.
-2. **Language selector (3.4.4).** The game has no language menu: it follows the platform's language.
+1. **Language selector (3.4.4).** The game has no language menu: it follows the platform's language.
    Check whether Playgama requires a selector or only rules on one if it exists.
-3. **In the submission form:** set the title to "Scrap Empire Tycoon" (3.5.1), set the orientation to
+2. **In the submission form:** set the title to "Scrap Empire Tycoon" (3.5.1), set the orientation to
    landscape so their rotate placeholder shows on phones held upright (1.4.3), and declare the 9 languages
    (en, de, es, fr, it, pl, pt, ru, tr).
 

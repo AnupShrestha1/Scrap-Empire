@@ -1,6 +1,9 @@
-// Background music, synthesised with WebAudio like the sound effects: no audio files to download. A mellow
-// title theme for the main menu, and four loops for play: one is picked at random, and each time it comes
-// round to its start it closes on a held chord and a different one fades in. Menu and game cross-fade.
+// Background music, synthesised with WebAudio like the sound effects. A mellow title theme for the main
+// menu, and four loops for play: one is picked at random, and each time it comes round to its start it
+// closes on a held chord and a different one fades in. Menu and game cross-fade. The Playgama build plays
+// the same songs recorded to files (tools/record-audio), as its rules require.
+
+import type { Recording } from './files';
 
 /** Loudness of the whole mix: well under the sound effects. */
 const VOLUME = 0.32;
@@ -16,10 +19,10 @@ const SONG_FADE_IN_S = 2.5;
 
 /** What's playing: the menu's theme, or the game's songs at random. */
 export type SongId = 'menu' | 'game';
-type TrackId = 'menu' | 'yard' | 'workshop' | 'nightShift' | 'conveyor';
+export type TrackId = 'menu' | 'yard' | 'workshop' | 'nightShift' | 'conveyor';
 
 /** The game's songs, played in random order. */
-const GAME_TRACKS: readonly TrackId[] = ['yard', 'workshop', 'nightShift', 'conveyor'];
+export const GAME_TRACKS: readonly TrackId[] = ['yard', 'workshop', 'nightShift', 'conveyor'];
 
 interface Song {
   bpm: number;
@@ -212,21 +215,137 @@ function hz(midi: number): number {
   return 440 * 2 ** ((midi - 69) / 12);
 }
 
+// ---- The instruments, shared by the live player and the recorder (tools/record-audio) ----
+
+/** One eighth note of `track`, in seconds. */
+export function eighthOf(track: TrackId): number {
+  return 60 / SONGS[track].bpm / 2;
+}
+
+/** How long `track` takes to come round to its start, in seconds. */
+export function loopSeconds(track: TrackId): number {
+  return SONGS[track].melody.length * 8 * eighthOf(track);
+}
+
+/** Half a second of white noise, for the hi-hat. */
+export function makeNoise(ctx: BaseAudioContext): AudioBuffer {
+  const noise = ctx.createBuffer(1, Math.round(ctx.sampleRate / 2), ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return noise;
+}
+
+/** Every instrument's notes for eighth `step` of `track`, at `at`. */
+export function playStep(ctx: BaseAudioContext, noise: AudioBuffer, track: TrackId, step: number, at: number, out: AudioNode): void {
+  const song = SONGS[track];
+  const eighth = eighthOf(track);
+  const bar = Math.floor(step / 8);
+  const beat = step % 8;
+  const chord = song.chords[bar % song.chords.length]!;
+  if (song.harmony === 'pluck') {
+    // Bass on the beats, the octave bouncing on the off-beats of beats 2 and 4; a plucked arpeggio.
+    if (beat % 4 === 0) note(ctx, hz(chord.root), at, eighth * 1.6, 'triangle', 0.5, 0.01, out);
+    if (beat % 4 === 3) note(ctx, hz(chord.root + 12), at, eighth * 0.7, 'triangle', 0.3, 0.01, out);
+    const walk = [0, 1, 2, 3, 2, 1, 2, 1][beat]!;
+    note(ctx, hz(chord.tones[walk]!), at, eighth * 0.8, 'triangle', 0.14, 0.01, out);
+  } else if (beat === 0) {
+    // A long, soft bass note and the chord held through the bar, swelling in.
+    note(ctx, hz(chord.root + 12), at, eighth * 8, 'sine', 0.42, 0.05, out);
+    for (const tone of chord.tones) note(ctx, hz(tone), at, eighth * 7.8, 'triangle', 0.045, 0.35, out);
+  }
+  const tune = song.melody[bar]?.[beat];
+  if (tune) note(ctx, hz(tune), at, eighth * (song.harmony === 'pad' ? 2.4 : 1.4), song.tuneWave, song.tuneVolume, 0.01, out);
+  if (song.kick && (beat === 0 || beat === 4)) kick(ctx, at, out);
+  if (beat % 2 === 1) hat(ctx, noise, at, song.hatVolume, out);
+}
+
+/** A song's close: its home chord and bass, held and dying away over RING_S, with a last soft kick. */
+export function playEnding(ctx: BaseAudioContext, track: TrackId, at: number, out: AudioNode): void {
+  const song = SONGS[track];
+  const home = song.chords[0]!;
+  note(ctx, hz(home.root), at, RING_S, 'triangle', 0.45, 0.01, out);
+  note(ctx, hz(home.root + 12), at, RING_S, 'sine', 0.25, 0.02, out);
+  for (const tone of home.tones) note(ctx, hz(tone), at, RING_S, 'triangle', 0.07, 0.02, out);
+  if (song.kick) kick(ctx, at, out);
+  // The tune lands on the chord's top note, an octave up from where the arpeggio sits.
+  note(ctx, hz(home.tones[0]! + 12), at, eighthOf(track) * 4, song.tuneWave, song.tuneVolume, 0.01, out);
+}
+
+function note(ctx: BaseAudioContext, freq: number, at: number, duration: number, wave: OscillatorType, volume: number, attack: number, out: AudioNode): void {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = wave;
+  osc.frequency.setValueAtTime(freq, at);
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(volume, at + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+  osc.connect(gain).connect(out);
+  osc.start(at);
+  osc.stop(at + duration + 0.02);
+}
+
+function kick(ctx: BaseAudioContext, at: number, out: AudioNode): void {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.frequency.setValueAtTime(120, at);
+  osc.frequency.exponentialRampToValueAtTime(45, at + 0.12);
+  gain.gain.setValueAtTime(0.45, at);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
+  osc.connect(gain).connect(out);
+  osc.start(at);
+  osc.stop(at + 0.18);
+}
+
+function hat(ctx: BaseAudioContext, noise: AudioBuffer, at: number, volume: number, out: AudioNode): void {
+  const source = ctx.createBufferSource();
+  source.buffer = noise;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'highpass';
+  filter.frequency.value = 7000;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(volume, at);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.04);
+  source.connect(filter).connect(gain).connect(out);
+  source.start(at);
+  source.stop(at + 0.05);
+}
+
+// ---- Recorded songs (the Playgama build: its rules want audio files, not synthesised sound) ----
+
+/**
+ * The recorder writes the songs this much quieter than they're played (the mix peaks above 1 before the
+ * master volume, which a file can't hold); the player turns them back up by as much.
+ */
+export const RECORD_GAIN = 0.5;
+/** The menu theme's file is one seamless loop; a game song's file is the song once, then its ending. */
+export const MUSIC_FILES: Readonly<Record<TrackId, string>> = {
+  menu: 'music-menu.mp3',
+  yard: 'music-yard.mp3',
+  workshop: 'music-workshop.mp3',
+  nightShift: 'music-night-shift.mp3',
+  conveyor: 'music-conveyor.mp3',
+};
+/** A game song's file runs this long past its loop: the ending chord ringing out. */
+export const ENDING_TAIL_S = RING_S + 0.1;
+
 /** One song playing on its own channel, so two can overlap while one fades out and the other in. */
 interface Voice {
   track: TrackId;
   gain: GainNode;
-  /** Next eighth to schedule, counted from the start of the loop, and when it plays. */
+  /** Next eighth to schedule, counted from the start of the loop, and when it plays (with files: when the file starts). */
   step: number;
   nextAt: number;
   /** No more notes from this time on (it's fading out); the voice is dropped once past it. */
   stopAt: number;
+  /** With files: the playing file. */
+  source?: AudioBufferSourceNode;
 }
 
 /**
  * Plays the songs through the sound effects' AudioContext once it exists (after the first tap or key).
  * Muting fades it out; it pauses while the tab is hidden. Changes are smooth: menu and game cross-fade, and
  * in play a song that comes round to its end closes on a held chord while the next fades in under it.
+ * With `files` (the recorded songs, see MUSIC_FILES) it plays those instead of synthesising, the same way.
  */
 export class Music {
   private master: GainNode | null = null;
@@ -240,6 +359,7 @@ export class Music {
   constructor(
     private readonly context: () => AudioContext | null,
     private readonly muted: () => boolean,
+    private readonly files?: (track: TrackId) => Recording | undefined,
   ) {
     setInterval(() => this.tick(), TICK_MS);
   }
@@ -268,48 +388,98 @@ export class Music {
       master.gain.cancelScheduledValues(now);
       master.gain.setTargetAtTime(muted ? 0 : VOLUME, now, FADE_S / 3);
       // Coming back, carry on from where the music is now rather than catching up on missed notes.
-      if (!muted) for (const v of this.voices) v.nextAt = Math.max(v.nextAt, now + 0.05);
+      // (A file keeps playing silently meanwhile, so its timing stands.)
+      if (!muted) for (const v of this.voices) if (!v.source) v.nextAt = Math.max(v.nextAt, now + 0.05);
     }
     if (muted) return;
     for (const v of [...this.voices]) {
-      while (v.nextAt < now + LOOKAHEAD_S && v.nextAt < v.stopAt) {
-        const song = SONGS[v.track];
-        const eighth = 60 / song.bpm / 2;
-        this.schedule(ctx, song, v.step, v.nextAt, eighth, v.gain);
-        v.step = (v.step + 1) % (song.melody.length * 8);
-        v.nextAt += eighth;
-        // In play, when a song comes round to its start it closes on its home chord, held and fading, and
-        // a different song fades in under it a bar later.
-        if (v.step === 0 && this.mood === 'game' && v.stopAt === Infinity) {
-          this.ending(ctx, song, v.nextAt, eighth, v.gain);
-          v.stopAt = v.nextAt;
-          this.track = randomTrack(v.track);
-          this.voices.push(this.voice(ctx, this.track, v.nextAt + eighth * 6, SONG_FADE_IN_S));
-        }
-      }
+      if (this.files) this.playFile(ctx, v, now);
+      else this.playNotes(ctx, v, now);
       // Done: past its last note and its fade.
       if (v.stopAt !== Infinity && now > v.stopAt + RING_S + 0.5) {
+        v.source?.stop();
         v.gain.disconnect();
         this.voices.splice(this.voices.indexOf(v), 1);
       }
     }
   }
 
+  /** Synthesised: schedules the voice's notes a little ahead. */
+  private playNotes(ctx: AudioContext, v: Voice, now: number): void {
+    while (v.nextAt < now + LOOKAHEAD_S && v.nextAt < v.stopAt) {
+      playStep(ctx, this.noise!, v.track, v.step, v.nextAt, v.gain);
+      v.step = (v.step + 1) % (SONGS[v.track].melody.length * 8);
+      v.nextAt += eighthOf(v.track);
+      // In play, when a song comes round to its start it closes on its home chord, held and fading, and
+      // a different song fades in under it a bar later.
+      if (v.step === 0 && this.mood === 'game' && v.stopAt === Infinity) {
+        playEnding(ctx, v.track, v.nextAt, v.gain);
+        this.next(ctx, v, v.nextAt);
+      }
+    }
+  }
+
+  /** Recorded: starts the voice's file once it has loaded; a game song's file ends with its own ending. */
+  private playFile(ctx: AudioContext, v: Voice, now: number): void {
+    if (!v.source) {
+      if (v.stopAt !== Infinity) return;
+      const recording = this.files!(v.track);
+      // Not loaded yet: start it once it is, from its beginning.
+      if (!recording) {
+        v.nextAt = Math.max(v.nextAt, now + 0.05);
+        return;
+      }
+      v.source = ctx.createBufferSource();
+      v.source.buffer = recording.buffer;
+      if (v.track === 'menu') {
+        // The menu theme's file is exactly one loop, after any lead-in the decoder left. (Chrome trims the
+        // encoder's lead-in itself, and the theme starts quietly enough to look like one: never let the
+        // loop run past the file's end.)
+        const loop = loopSeconds('menu');
+        v.source.loop = true;
+        v.source.loopStart = Math.max(0, Math.min(recording.offset, recording.buffer.duration - loop));
+        v.source.loopEnd = v.source.loopStart + loop;
+      }
+      v.source.connect(v.gain);
+      v.nextAt = Math.max(v.nextAt, now);
+      v.source.start(v.nextAt, v.source.loop ? v.source.loopStart : recording.offset);
+    }
+    const end = v.nextAt + loopSeconds(v.track);
+    if (!v.source.loop && this.mood === 'game' && v.stopAt === Infinity && end < now + LOOKAHEAD_S) this.next(ctx, v, end);
+  }
+
+  /** `v` comes to its end at `end` (its ending rings on): a different game song fades in a bar later. */
+  private next(ctx: AudioContext, v: Voice, end: number): void {
+    v.stopAt = end;
+    this.track = randomTrack(v.track);
+    this.voices.push(this.voice(ctx, this.track, end + eighthOf(v.track) * 6, SONG_FADE_IN_S));
+  }
+
   private setUp(ctx: AudioContext): void {
     this.master = ctx.createGain();
     this.master.gain.value = 0;
     this.master.connect(ctx.destination);
-    // Half a second of white noise, for the hi-hat.
-    this.noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
-    const data = this.noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    let out: AudioNode = this.master;
+    if (this.files) {
+      // The files were recorded quieter (RECORD_GAIN): turn them back up.
+      const boost = ctx.createGain();
+      boost.gain.value = 1 / RECORD_GAIN;
+      boost.connect(this.master);
+      out = boost;
+    } else {
+      this.noise = makeNoise(ctx);
+    }
+    this.out = out;
     this.voices.push(this.voice(ctx, this.track, ctx.currentTime + 0.1, 0));
   }
+
+  /** Where the voices play into. */
+  private out: AudioNode | null = null;
 
   /** A new voice for `track`, starting at `at` and fading in over `fade` seconds (0: at once). */
   private voice(ctx: AudioContext, track: TrackId, at: number, fade: number): Voice {
     const gain = ctx.createGain();
-    gain.connect(this.master!);
+    gain.connect(this.out!);
     if (fade > 0) {
       gain.gain.value = 0;
       gain.gain.setValueCurveAtTime(fadeCurve(1, 'in'), at, fade);
@@ -323,77 +493,5 @@ export class Music {
     v.gain.gain.cancelScheduledValues(0);
     v.gain.gain.setValueCurveAtTime(fadeCurve(from, 'out'), at, fade);
     v.stopAt = Math.min(v.stopAt, at + fade);
-  }
-
-  /** A song's close: its home chord and bass, held and dying away, with a last soft kick. */
-  private ending(ctx: AudioContext, song: Song, at: number, eighth: number, out: AudioNode): void {
-    const home = song.chords[0]!;
-    this.note(ctx, hz(home.root), at, RING_S, 'triangle', 0.45, 0.01, out);
-    this.note(ctx, hz(home.root + 12), at, RING_S, 'sine', 0.25, 0.02, out);
-    for (const tone of home.tones) this.note(ctx, hz(tone), at, RING_S, 'triangle', 0.07, 0.02, out);
-    if (song.kick) this.kick(ctx, at, out);
-    // The tune lands on the chord's top note, an octave up from where the arpeggio sits.
-    this.note(ctx, hz(home.tones[0]! + 12), at, eighth * 4, song.tuneWave, song.tuneVolume, 0.01, out);
-  }
-
-  /** Every instrument's notes for one eighth. */
-  private schedule(ctx: AudioContext, song: Song, step: number, at: number, eighth: number, out: AudioNode): void {
-    const bar = Math.floor(step / 8);
-    const beat = step % 8;
-    const chord = song.chords[bar % song.chords.length]!;
-    if (song.harmony === 'pluck') {
-      // Bass on the beats, the octave bouncing on the off-beats of beats 2 and 4; a plucked arpeggio.
-      if (beat % 4 === 0) this.note(ctx, hz(chord.root), at, eighth * 1.6, 'triangle', 0.5, 0.01, out);
-      if (beat % 4 === 3) this.note(ctx, hz(chord.root + 12), at, eighth * 0.7, 'triangle', 0.3, 0.01, out);
-      const walk = [0, 1, 2, 3, 2, 1, 2, 1][beat]!;
-      this.note(ctx, hz(chord.tones[walk]!), at, eighth * 0.8, 'triangle', 0.14, 0.01, out);
-    } else if (beat === 0) {
-      // A long, soft bass note and the chord held through the bar, swelling in.
-      this.note(ctx, hz(chord.root + 12), at, eighth * 8, 'sine', 0.42, 0.05, out);
-      for (const tone of chord.tones) this.note(ctx, hz(tone), at, eighth * 7.8, 'triangle', 0.045, 0.35, out);
-    }
-    const tune = song.melody[bar]?.[beat];
-    if (tune) this.note(ctx, hz(tune), at, eighth * (song.harmony === 'pad' ? 2.4 : 1.4), song.tuneWave, song.tuneVolume, 0.01, out);
-    if (song.kick && (beat === 0 || beat === 4)) this.kick(ctx, at, out);
-    if (beat % 2 === 1) this.hat(ctx, at, song.hatVolume, out);
-  }
-
-  private note(ctx: AudioContext, freq: number, at: number, duration: number, wave: OscillatorType, volume: number, attack: number, out: AudioNode): void {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = wave;
-    osc.frequency.setValueAtTime(freq, at);
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(volume, at + attack);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
-    osc.connect(gain).connect(out);
-    osc.start(at);
-    osc.stop(at + duration + 0.02);
-  }
-
-  private kick(ctx: AudioContext, at: number, out: AudioNode): void {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.setValueAtTime(120, at);
-    osc.frequency.exponentialRampToValueAtTime(45, at + 0.12);
-    gain.gain.setValueAtTime(0.45, at);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
-    osc.connect(gain).connect(out);
-    osc.start(at);
-    osc.stop(at + 0.18);
-  }
-
-  private hat(ctx: AudioContext, at: number, volume: number, out: AudioNode): void {
-    const source = ctx.createBufferSource();
-    source.buffer = this.noise;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.value = 7000;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(volume, at);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.04);
-    source.connect(filter).connect(gain).connect(out);
-    source.start(at);
-    source.stop(at + 0.05);
   }
 }

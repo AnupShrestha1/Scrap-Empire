@@ -15,8 +15,9 @@ import { SAVE_KEYS, SaveManager } from './save/saveManager';
 import { parseGrid } from './sim/grid';
 import { Simulation } from './sim/simulation';
 import { createNewGame, isGameState, sanitizeState } from './sim/state';
-import { Music } from './audio/music';
-import { Sfx } from './audio/sfx';
+import { Music, MUSIC_FILES } from './audio/music';
+import { AUDIO_FILES, Recordings } from './audio/files';
+import { SOUND_IDS, Sfx, soundFile } from './audio/sfx';
 import { SETTINGS_KEY, SettingsStore } from './settings';
 import { isEscape, setEscapeKey } from './keys';
 import { Hud } from './ui/hud';
@@ -99,8 +100,17 @@ async function boot(): Promise<void> {
   const input = new InputManager(window, gameEl, uiEl);
 
   const settings = new SettingsStore(platform.storage);
-  const sfx = new Sfx(() => !settings.value.sound || platform.audioMuted());
-  const music = new Music(() => sfx.context, () => !settings.value.music || platform.audioMuted());
+  // The Playgama build plays recordings of the sounds and songs; elsewhere they're synthesised.
+  const recordings = AUDIO_FILES ? new Recordings([...SOUND_IDS.map(soundFile), ...Object.values(MUSIC_FILES)]) : undefined;
+  const sfx = new Sfx(
+    () => !settings.value.sound || platform.audioMuted(),
+    recordings && ((id) => recordings.get(sfx.context, soundFile(id))),
+  );
+  const music = new Music(
+    () => sfx.context,
+    () => !settings.value.music || platform.audioMuted(),
+    recordings && ((track) => recordings.get(sfx.context, MUSIC_FILES[track])),
+  );
   // The settings window is created once the world exists; the HUD's gear reaches it through this.
   let openSettings = (): void => {};
   let openProfile = (): void => {};

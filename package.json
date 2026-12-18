@@ -17,7 +17,8 @@
     "test:watch": "vitest",
     "balance": "vitest run --config tools/vitest.config.ts balance",
     "stalls": "vitest run --config tools/vitest.config.ts stalls",
-    "dev:phone": "vite --host --port 5174"
+    "dev:phone": "vite --host --port 5174",
+    "record:audio": "node tools/record-audio.mjs"
   },
   "dependencies": {
     "@fontsource/lilita-one": "5.3.0",

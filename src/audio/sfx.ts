@@ -1,4 +1,7 @@
-// Tiny sound effects synthesised with WebAudio: no audio files to download.
+import type { Recording } from './files';
+
+// Tiny sound effects synthesised with WebAudio: no audio files to download. The Playgama build plays the
+// same sounds recorded to files (tools/record-audio), as its rules require.
 
 export type SoundId = 'pickup' | 'drop' | 'cash' | 'upgrade' | 'warn' | 'horn' | 'objective' | 'chunk' | 'pop' | 'combo' | 'full';
 
@@ -12,6 +15,8 @@ interface Note {
   wave: OscillatorType;
   volume: number;
 }
+
+export const SOUND_IDS = ['pickup', 'drop', 'cash', 'upgrade', 'warn', 'horn', 'objective', 'chunk', 'pop', 'combo', 'full'] as const satisfies readonly SoundId[];
 
 const SOUNDS: Readonly<Record<SoundId, readonly Note[]>> = {
   pickup: [{ from: 520, to: 780, at: 0, duration: 0.06, wave: 'square', volume: 0.05 }],
@@ -59,6 +64,33 @@ const SOUNDS: Readonly<Record<SoundId, readonly Note[]>> = {
   ],
 };
 
+/** A sound's recording: name in the build. */
+export function soundFile(id: SoundId): string {
+  return `sfx-${id}.mp3`;
+}
+
+/** How long sound `id` lasts, in seconds. */
+export function soundSeconds(id: SoundId): number {
+  return Math.max(...SOUNDS[id].map((n) => n.at + n.duration)) + 0.03;
+}
+
+/** Plays sound `id` at `now` into `out`; `pitch` scales every frequency. Shared with the recorder. */
+export function playSound(ctx: BaseAudioContext, id: SoundId, now: number, out: AudioNode, pitch = 1): void {
+  for (const note of SOUNDS[id]) {
+    const start = now + note.at;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = note.wave;
+    osc.frequency.setValueAtTime(note.from * pitch, start);
+    if (note.to !== note.from) osc.frequency.exponentialRampToValueAtTime(note.to * pitch, start + note.duration);
+    gain.gain.setValueAtTime(note.volume, start);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + note.duration);
+    osc.connect(gain).connect(out);
+    osc.start(start);
+    osc.stop(start + note.duration + 0.02);
+  }
+}
+
 /** Minimum gap between two plays of the same sound, so fast transfers don't turn into a buzz. */
 const MIN_GAP_S = 0.06;
 
@@ -70,7 +102,14 @@ export class Sfx {
   private ctx: AudioContext | null = null;
   private readonly lastPlayed = new Map<SoundId, number>();
 
-  constructor(private readonly muted: () => boolean) {
+  /**
+   * With `files` (the recordings, see soundFile), plays those instead of synthesising; a pitch other than 1
+   * plays the recording faster or slower.
+   */
+  constructor(
+    private readonly muted: () => boolean,
+    private readonly files?: (id: SoundId) => Recording | undefined,
+  ) {
     const unlock = () => this.unlock();
     // Capture phase: menus and buttons stop their taps from reaching the joystick, but not this.
     window.addEventListener('pointerdown', unlock, true);
@@ -86,19 +125,17 @@ export class Sfx {
     if (now - (this.lastPlayed.get(id) ?? -1) < MIN_GAP_S) return;
     this.lastPlayed.set(id, now);
 
-    for (const note of SOUNDS[id]) {
-      const start = now + note.at;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = note.wave;
-      osc.frequency.setValueAtTime(note.from * pitch, start);
-      if (note.to !== note.from) osc.frequency.exponentialRampToValueAtTime(note.to * pitch, start + note.duration);
-      gain.gain.setValueAtTime(note.volume, start);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + note.duration);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + note.duration + 0.02);
+    if (!this.files) {
+      playSound(ctx, id, now, ctx.destination, pitch);
+      return;
     }
+    const recording = this.files(id);
+    if (!recording) return;
+    const source = ctx.createBufferSource();
+    source.buffer = recording.buffer;
+    source.playbackRate.value = pitch;
+    source.connect(ctx.destination);
+    source.start(now, recording.offset);
   }
 
   /** The audio context, once the first tap or key press has started it (the music plays through it too). */

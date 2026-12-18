@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vitest/config';
 import { flatModels } from './build/flat-models.mjs';
-import { portalFiles } from './build/portal-files.mjs';
+import { folderFiles, portalFiles } from './build/portal-files.mjs';
 
 /**
  * The portal's SDK script, added first in <head> only for its build (`--mode crazygames`, `--mode playgama`).
@@ -11,11 +11,15 @@ const PORTAL_SDK: Readonly<Record<string, string>> = {
   crazygames: 'https://sdk.crazygames.com/crazygames-sdk-v3.js',
   playgama: 'playgama-bridge.js',
 };
-/** Files a portal build ships beside index.html: name in the build → source path. */
+/**
+ * Files a portal build ships beside index.html: name in the build → source path. Playgama's also has the
+ * recorded sounds and songs (its rules want audio files; `npm run record:audio` makes them).
+ */
 const PORTAL_FILES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   playgama: {
     'playgama-bridge.js': 'node_modules/@playgama/bridge/dist/playgama-bridge.js',
     'playgama-bridge-config.json': 'portal/playgama/playgama-bridge-config.json',
+    ...folderFiles('portal/playgama/audio'),
   },
 };
 
