@@ -1,16 +1,29 @@
 import { ADS_LIVE, CrazyGamesPlatform } from './crazygames';
 import { LocalPlatform } from './local';
+import { bridgeStorage, PlaygamaPlatform } from './playgama';
 import type { Platform } from './Platform';
+import type { PlaygamaBridge } from '@playgama/bridge';
 
 export type { KeyValueStore, Platform } from './Platform';
 
 const SDK_INIT_TIMEOUT_MS = 5000;
 
 /**
- * Uses the CrazyGames SDK when the page loaded it (`--mode crazygames` builds). Anything else, including a
- * failed or slow SDK, falls back to the local platform so the game still runs.
+ * Uses the portal SDK the page loaded: Playgama Bridge (`--mode playgama`) or CrazyGames (`--mode
+ * crazygames`). Anything else, including a failed or slow SDK, falls back to the local platform so the
+ * game still runs. `keys` are every storage key the game uses (Playgama reads them all up front).
  */
-export async function createPlatform(): Promise<Platform> {
+export async function createPlatform(keys: readonly string[]): Promise<Platform> {
+  const bridge = (window as { bridge?: PlaygamaBridge }).bridge;
+  if (bridge) {
+    try {
+      await withTimeout(bridge.initialize(), SDK_INIT_TIMEOUT_MS * 2);
+      const storage = await withTimeout(bridgeStorage(bridge, keys), SDK_INIT_TIMEOUT_MS);
+      return new PlaygamaPlatform(bridge, storage);
+    } catch (err) {
+      console.warn('Playgama Bridge failed to start; using the local platform', err);
+    }
+  }
   const sdk = window.CrazyGames?.SDK;
   if (sdk) {
     try {

@@ -5,6 +5,7 @@
 // and land straight in the tutorial.
 
 import { SOUND_ICON, type SoundSwitch } from './sound-icons';
+import { isEscape } from '../keys';
 import { t } from '../i18n';
 
 export interface MenuInfo {
@@ -208,7 +209,7 @@ export class Menu {
     if (this.closed || document.body.classList.contains('profile-open')) return;
     e.stopImmediatePropagation();
     if (this.settingsOpen) {
-      if (e.code === 'Escape') {
+      if (isEscape(e)) {
         e.preventDefault();
         this.setSettings(false);
       }

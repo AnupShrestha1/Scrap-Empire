@@ -7,8 +7,10 @@
   "scripts": {
     "dev": "vite",
     "dev:cg": "vite --mode crazygames",
+    "dev:playgama": "vite --mode playgama",
     "build": "tsc --noEmit && vite build",
     "build:cg": "tsc --noEmit && vite build --mode crazygames",
+    "build:playgama": "tsc --noEmit && vite build --mode playgama",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -23,6 +25,7 @@
     "three": "0.186.0"
   },
   "devDependencies": {
+    "@playgama/bridge": "2.5.3",
     "@types/three": "0.186.0",
     "typescript": "7.0.2",
     "vite": "8.3.5",

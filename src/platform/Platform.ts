@@ -9,18 +9,24 @@ export interface KeyValueStore {
  * Everything the game needs from the site it runs on. Nothing outside src/platform talks to a portal SDK.
  */
 export interface Platform {
-  readonly name: 'local' | 'crazygames';
+  readonly name: 'local' | 'crazygames' | 'playgama';
   readonly storage: KeyValueStore;
   /** BCP 47 locale such as "en-US". */
   readonly locale: string;
   /** The device as the portal sees it, or undefined where there's no portal to ask. */
   readonly device: 'desktop' | 'tablet' | 'mobile' | undefined;
   loadingStart(): void;
+  /** Loading screen progress, 0..100, for portals that show their own (Playgama). */
+  loadingProgress?(percent: number): void;
   loadingStop(): void;
   /** Call when play starts or resumes after a menu or pause. */
   gameplayStart(): void;
   /** Call at every break in play (menu, pause). Not for tab switches; the portal handles those. */
   gameplayStop(): void;
+  /** The portal paused or resumed the game (Playgama: tab hidden, its own overlays). */
+  onPauseChange?(listener: (paused: boolean) => void): void;
+  /** False where the portal forbids the Esc key (Playgama: it leaves fullscreen there). Default true. */
+  readonly escapeKey?: boolean;
   /** A moment worth celebrating (a level-up); the portal may mark it. */
   happytime(): void;
   /** How far through the game the player is, 0..100 (only ever moves forward). */
@@ -29,6 +35,8 @@ export interface Platform {
   audioMuted(): boolean;
   /** Whether rewarded videos are on offer here. */
   readonly rewardedAds: boolean;
+  /** A full-screen ad at a natural pause, where the portal asks for them (Playgama); resolves when it's over or skipped. */
+  interstitialBreak?(): Promise<void>;
   /** A rewarded video the player chose; resolves true when it played to the end and the reward is due. */
   rewardedBreak(): Promise<boolean>;
 }

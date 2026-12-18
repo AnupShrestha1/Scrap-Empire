@@ -1,9 +1,22 @@
 import { defineConfig, type Plugin } from 'vitest/config';
 import { flatModels } from './build/flat-models.mjs';
+import { portalFiles } from './build/portal-files.mjs';
 
-/** The portal's SDK script, added to <head> only for its build (`--mode crazygames`). */
+/**
+ * The portal's SDK script, added first in <head> only for its build (`--mode crazygames`, `--mode playgama`).
+ * CrazyGames serves its own; Playgama's Bridge ships inside the zip (everything must, by its rules), copied
+ * from the npm package next to index.html with its config file.
+ */
 const PORTAL_SDK: Readonly<Record<string, string>> = {
   crazygames: 'https://sdk.crazygames.com/crazygames-sdk-v3.js',
+  playgama: 'playgama-bridge.js',
+};
+/** Files a portal build ships beside index.html: name in the build → source path. */
+const PORTAL_FILES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  playgama: {
+    'playgama-bridge.js': 'node_modules/@playgama/bridge/dist/playgama-bridge.js',
+    'playgama-bridge-config.json': 'portal/playgama/playgama-bridge-config.json',
+  },
 };
 
 function portalSdk(mode: string): Plugin {
@@ -40,7 +53,7 @@ function classicScript(): Plugin {
 export default defineConfig(({ mode }) => ({
   // Portals require relative paths.
   base: './',
-  plugins: [portalSdk(mode), classicScript(), flatModels()],
+  plugins: [portalSdk(mode), portalFiles(PORTAL_FILES[mode] ?? {}), classicScript(), flatModels()],
   server: { port: 5173, strictPort: true },
   build: {
     target: 'es2022',

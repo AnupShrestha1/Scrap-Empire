@@ -4,6 +4,7 @@
 // About note. Esc, Space, Enter or CONTINUE closes it.
 
 import { isTouchDevice } from '../device';
+import { escapeKeyOn, isEscape } from '../keys';
 import { SOUND_ICON, type SoundSwitch } from './sound-icons';
 import { t, type StringKey } from '../i18n';
 
@@ -78,7 +79,7 @@ export class PauseMenu {
       if (key) b.append(el('span', 'key', key));
       return b;
     };
-    this.resumeBtn = bigButton('pause-continue', ICON.play, t('pause.continue'), t('pause.continueKey'));
+    this.resumeBtn = bigButton('pause-continue', ICON.play, t('pause.continue'), escapeKeyOn() ? t('pause.continueKey') : 'P');
     this.resumeBtn.addEventListener('click', () => this.close());
     const menu = bigButton('pause-menu', ICON.home, t('pause.menu'));
     menu.addEventListener('click', () => {
@@ -93,7 +94,7 @@ export class PauseMenu {
     this.howto.hidden = true;
     const controls = el('dl', 'pause-controls');
     const touch = isTouchDevice();
-    for (const [what, how] of touch ? TOUCH : DESKTOP) controls.append(el('dt', '', t(what)), el('dd', '', t(how)));
+    for (const [what, how] of touch ? TOUCH : DESKTOP) controls.append(el('dt', '', t(what)), el('dd', '', how === 'howto.settingsKeys' && !escapeKeyOn() ? 'P' : t(how)));
     this.howto.append(el('p', 'pause-howto-goal', t('howto.goal')), controls);
     this.howtoBtn.addEventListener('click', () => this.setHowto(!this.howtoOpen));
 
@@ -187,7 +188,7 @@ export class PauseMenu {
   private onKey = (e: KeyboardEvent): void => {
     if (!this.shown) return;
     e.stopImmediatePropagation();
-    if (['Escape', 'KeyP', 'Space', 'Enter', 'NumpadEnter'].includes(e.code)) {
+    if (isEscape(e) || ['KeyP', 'Space', 'Enter', 'NumpadEnter'].includes(e.code)) {
       e.preventDefault();
       if (!e.repeat) this.close();
     }

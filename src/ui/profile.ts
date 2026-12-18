@@ -3,6 +3,7 @@
 // you can drag to turn. Opened from the HUD's profile button, the settings window and the main menu. Nothing
 // changes until Save; Cancel or Esc leaves the look as it was.
 import * as THREE from 'three';
+import { isEscape } from '../keys';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CONTRACTS } from '../data/endgame';
 import { GLASSES, HAT_COLORS, HATS, LOOK_OPTIONS, LOOK_PARTS, NAME_MAX, cleanName, lookRewardNeeds, type Look, type LookReward } from '../data/looks';
@@ -279,7 +280,7 @@ export class ProfileEditor {
   private onKey = (e: KeyboardEvent): void => {
     if (!this.shown) return;
     e.stopImmediatePropagation();
-    if (e.code === 'Escape') {
+    if (isEscape(e)) {
       e.preventDefault();
       this.close(false);
     } else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && e.target === this.nameInput) {

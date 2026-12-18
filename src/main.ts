@@ -17,7 +17,8 @@ import { Simulation } from './sim/simulation';
 import { createNewGame, isGameState, sanitizeState } from './sim/state';
 import { Music } from './audio/music';
 import { Sfx } from './audio/sfx';
-import { SettingsStore } from './settings';
+import { SETTINGS_KEY, SettingsStore } from './settings';
+import { isEscape, setEscapeKey } from './keys';
 import { Hud } from './ui/hud';
 import { PauseMenu } from './ui/pause';
 import { Menu, type MenuInfo } from './ui/menu';
@@ -41,7 +42,11 @@ const loaderFill = loader?.querySelector<HTMLElement>('.fill');
 const loaderStatus = loader?.querySelector<HTMLElement>('.status');
 
 /** Moves the loading bar to `pct` (0..100), with a status line under it. */
+/** The portal, once it's up, hears of loading progress too. */
+let reportLoading: ((pct: number) => void) | undefined;
+
 function loading(pct: number, text: string): void {
+  reportLoading?.(pct);
   if (loaderFill) loaderFill.style.width = `${Math.max(5, Math.min(100, pct))}%`;
   loader?.setAttribute('aria-valuenow', String(Math.round(pct)));
   if (loaderStatus) loaderStatus.textContent = text;
@@ -63,10 +68,12 @@ async function boot(): Promise<void> {
   setLocale(langParam ?? navigator.language ?? 'en');
   loading(8, t('loading.start'));
 
-  const platform = await createPlatform();
+  const platform = await createPlatform([...Object.values(SAVE_KEYS), SETTINGS_KEY]);
+  if (platform.loadingProgress) reportLoading = (pct) => platform.loadingProgress!(pct);
+  setEscapeKey(platform.escapeKey !== false);
   setLocale(langParam ?? platform.locale);
   setTouchDevice(platform.device ? platform.device !== 'desktop' : isTouchDevice());
-  // CrazyGames handles orientation itself (the orientations chosen at submission); elsewhere phones held
+  // The portals handle orientation themselves (the orientation chosen at submission); elsewhere phones held
   // upright are asked to turn.
   if (platform.name === 'local') new RotateHint();
   platform.loadingStart();
@@ -147,6 +154,13 @@ async function boot(): Promise<void> {
     return settings.value[key];
   };
 
+  /** A full-screen ad where the portal wants them (Playgama only), with the yard frozen and silent for it. */
+  const adBreak = async (): Promise<void> => {
+    if (!platform.interstitialBreak) return;
+    world.paused = true;
+    await platform.interstitialBreak().catch(() => {});
+  };
+
   // The main menu: returning players see it first (one click to play), with the welcome-back summary
   // after PLAY; the settings window's MAIN MENU brings it back. Gameplay starts, for the portal, on PLAY
   // (or at once for a new player, who starts in the yard). No ads here: CrazyGames doesn't allow them on
@@ -173,6 +187,7 @@ async function boot(): Promise<void> {
         menuStage = null;
         music.setSong('game');
         world.menu = false;
+        await adBreak();
         world.paused = false;
         platform.gameplayStart();
         if (!back) welcome(awayMs);
@@ -219,8 +234,9 @@ async function boot(): Promise<void> {
     settingsWindow.show();
     platform.gameplayStop();
   };
-  const resume = (): void => {
+  const resume = async (): Promise<void> => {
     if (!world.paused) return;
+    await adBreak();
     world.paused = false;
     platform.gameplayStart();
   };
@@ -236,7 +252,18 @@ async function boot(): Promise<void> {
     });
   };
   window.addEventListener('keydown', (e) => {
-    if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat && !settingsWindow.open) pause();
+    if ((isEscape(e) || e.code === 'KeyP') && !e.repeat && !settingsWindow.open) pause();
+  });
+  // The portal pausing the game (Playgama): the yard stands still and stays silent until it resumes.
+  let portalPaused = false;
+  platform.onPauseChange?.((paused) => {
+    if (paused && !world.paused) {
+      portalPaused = true;
+      world.paused = true;
+    } else if (!paused && portalPaused) {
+      portalPaused = false;
+      world.paused = false;
+    }
   });
 
   if (loaded && state.earned > 0) openMenu(false);

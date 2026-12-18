@@ -16,7 +16,8 @@ export interface Settings {
   moved: boolean;
 }
 
-const KEY = `${SAVE.keyPrefix}settings`;
+export const SETTINGS_KEY = `${SAVE.keyPrefix}settings`;
+const KEY = SETTINGS_KEY;
 const DEFAULTS: Settings = { sound: true, music: true, hints: true, look: DEFAULT_LOOK, name: '', moved: false };
 
 export class SettingsStore {
