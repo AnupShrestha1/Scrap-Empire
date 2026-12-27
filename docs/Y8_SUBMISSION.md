@@ -20,6 +20,7 @@ By 31 December:
 
 1. Create a developer account at https://developer.y8.com/ (18 or older) and read and accept the terms yourself.
 2. Create a studio: a name of 4–32 characters (permanent once published) and a 175×175 logo. Y8 approves studios.
+   Pick one of the three logos in `store-assets/y8/studio-logo/` (see "Studio name and logo" below).
    If the portal won't let you create a game until then, this wait is the risk, so start early.
 3. My Games → create the game. It asks only for the name: **Scrap Empire Tycoon**. This is the step the date applies to.
 
@@ -33,6 +34,20 @@ Afterwards, in any order you like:
 7. Request Review. After a rejection the wait before resubmitting grows: 0, 6, 12, 24 hours, then 2 and 5 days.
 
 Revenue is 50% of ad revenue. Minimum payout: $100 by PayPal, $500 by wire.
+
+## Studio name and logo
+
+The studio is for all your games, so neither mentions Scrap Empire. Upload one file from `store-assets/y8/studio-logo/`;
+all three are 175×175 PNG and far under Y8's 2 MB limit ([studio page](https://docs.y8.com/studio/studio/)).
+
+| Logo | Name ideas that suit it |
+|---|---|
+| `1-pixel-spark-175x175.png` | Pixel Ember Games, Sparkcrate Games |
+| `2-play-critter-175x175.png` | Blinkbeast Games |
+| `3-button-block-175x175.png` | Odd Button Games, Tumbleblock Games |
+
+A quick web search on 2026-12-27 found no game studio using these names. That isn't a trademark check, and Y8 itself
+decides whether a name is free there. SVG and 1400 px versions are in `source/`; `python tools/studio-logos.py` redraws them.
 
 ## Texts
 
