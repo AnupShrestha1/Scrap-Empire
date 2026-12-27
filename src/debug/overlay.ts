@@ -35,7 +35,7 @@ export class DebugOverlay {
   ) {
     this.el = document.createElement('div');
     this.el.className = 'debug-overlay';
-    const allowed = import.meta.env.DEV || new URLSearchParams(location.search).has('debug');
+    const allowed = import.meta.env.DEV || (import.meta.env.MODE !== 'y8' && new URLSearchParams(location.search).has('debug')); // Y8 allows no debug menus
     this.el.hidden = !allowed;
     this.readout = document.createElement('pre');
 

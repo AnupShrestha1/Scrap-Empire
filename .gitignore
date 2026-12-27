@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-crazygames/
 dist-playgama/
+dist-y8/
 coverage/
 .vite/
 *.log
@@ -17,3 +18,4 @@ store-assets/**/*.mp4
 # The zip built for the CrazyGames upload.
 dist-crazygames-upload.zip
 dist-playgama-upload.zip
+dist-y8-upload.zip

@@ -9,7 +9,7 @@ export interface KeyValueStore {
  * Everything the game needs from the site it runs on. Nothing outside src/platform talks to a portal SDK.
  */
 export interface Platform {
-  readonly name: 'local' | 'crazygames' | 'playgama';
+  readonly name: 'local' | 'crazygames' | 'playgama' | 'y8';
   readonly storage: KeyValueStore;
   /** BCP 47 locale such as "en-US". */
   readonly locale: string;
@@ -23,7 +23,7 @@ export interface Platform {
   gameplayStart(): void;
   /** Call at every break in play (menu, pause). Not for tab switches; the portal handles those. */
   gameplayStop(): void;
-  /** The portal paused or resumed the game (Playgama: tab hidden, its own overlays). */
+  /** The portal paused or resumed the game (Playgama: tab hidden, its own overlays; Y8: focus lost, an ad). */
   onPauseChange?(listener: (paused: boolean) => void): void;
   /** False where the portal forbids the Esc key (Playgama: it leaves fullscreen there). Default true. */
   readonly escapeKey?: boolean;
@@ -35,7 +35,7 @@ export interface Platform {
   audioMuted(): boolean;
   /** Whether rewarded videos are on offer here. */
   readonly rewardedAds: boolean;
-  /** A full-screen ad at a natural pause, where the portal asks for them (Playgama); resolves when it's over or skipped. */
+  /** A full-screen ad at a natural pause, where the portal asks for them (Playgama, Y8); resolves when it's over or skipped. */
   interstitialBreak?(): Promise<void>;
   /** A rewarded video the player chose; resolves true when it played to the end and the reward is due. */
   rewardedBreak(): Promise<boolean>;

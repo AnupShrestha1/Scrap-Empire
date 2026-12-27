@@ -3,13 +3,15 @@ import { flatModels } from './build/flat-models.mjs';
 import { folderFiles, portalFiles } from './build/portal-files.mjs';
 
 /**
- * The portal's SDK script, added first in <head> only for its build (`--mode crazygames`, `--mode playgama`).
- * CrazyGames serves its own; Playgama's Bridge ships inside the zip (everything must, by its rules), copied
+ * The portal's SDK script, added first in <head> only for its build (`--mode crazygames`, `--mode playgama`,
+ * `--mode y8`).
+ * CrazyGames and Y8 serve their own; Playgama's Bridge ships inside the zip (everything must, by its rules), copied
  * from the npm package next to index.html with its config file.
  */
 const PORTAL_SDK: Readonly<Record<string, string>> = {
   crazygames: 'https://sdk.crazygames.com/crazygames-sdk-v3.js',
   playgama: 'playgama-bridge.js',
+  y8: 'https://cdn.y8.com/minimal-sdk/2-0/y8.min.js',
 };
 /**
  * Files a portal build ships beside index.html: name in the build → source path. Playgama's also has the
@@ -29,7 +31,7 @@ function portalSdk(mode: string): Plugin {
     transformIndexHtml() {
       const src = PORTAL_SDK[mode];
       if (!src) return;
-      return [{ tag: 'script', attrs: { src }, injectTo: 'head-prepend' }];
+      return [{ tag: 'script', attrs: { src, defer: mode === 'y8' }, injectTo: 'head-prepend' }];
     },
   };
 }

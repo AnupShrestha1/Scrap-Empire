@@ -74,9 +74,9 @@ async function boot(): Promise<void> {
   setEscapeKey(platform.escapeKey !== false);
   setLocale(langParam ?? platform.locale);
   setTouchDevice(platform.device ? platform.device !== 'desktop' : isTouchDevice());
-  // The portals handle orientation themselves (the orientation chosen at submission); elsewhere phones held
+  // The portals handle orientation themselves (the orientation chosen at submission); elsewhere (Y8 too) phones held
   // upright are asked to turn.
-  if (platform.name === 'local') new RotateHint();
+  if (platform.name === 'local' || platform.name === 'y8') new RotateHint();
   platform.loadingStart();
 
   const grid = parseGrid(YARD, STATIONS);
@@ -164,7 +164,7 @@ async function boot(): Promise<void> {
     return settings.value[key];
   };
 
-  /** A full-screen ad where the portal wants them (Playgama only), with the yard frozen and silent for it. */
+  /** A full-screen ad where the portal wants them (Playgama, Y8), with the yard frozen and silent for it. */
   const adBreak = async (): Promise<void> => {
     if (!platform.interstitialBreak) return;
     world.paused = true;
@@ -264,7 +264,7 @@ async function boot(): Promise<void> {
   window.addEventListener('keydown', (e) => {
     if ((isEscape(e) || e.code === 'KeyP') && !e.repeat && !settingsWindow.open) pause();
   });
-  // The portal pausing the game (Playgama): the yard stands still and stays silent until it resumes.
+  // The portal pausing the game (Playgama, Y8): the yard stands still and stays silent until it resumes.
   let portalPaused = false;
   platform.onPauseChange?.((paused) => {
     if (paused && !world.paused) {
